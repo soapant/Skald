@@ -65,6 +65,27 @@ TEST(settings_editbox_persists_missing_defaults) {
   free(value);
 }
 
+TEST(settings_parsers_report_failure_without_fallback) {
+  int value_i = 7;
+  float value_f = 7.5f;
+  ASSERT_TRUE(sk_parse_int("42", &value_i));
+  ASSERT_EQ_INT(value_i, 42);
+  ASSERT_FALSE(sk_parse_int("bad", &value_i));
+  ASSERT_EQ_INT(value_i, 42);
+
+  ASSERT_TRUE(sk_parse_float("3.5", &value_f));
+  ASSERT_TRUE(value_f > 3.49f && value_f < 3.51f);
+  ASSERT_FALSE(sk_parse_float("bad", &value_f));
+  ASSERT_TRUE(value_f > 3.49f && value_f < 3.51f);
+}
+
+TEST(settings_get_string_leaves_buffer_on_missing) {
+  char buf[32] = "caller-fallback";
+  ASSERT_FALSE(
+      sk_config_get_setting_string("__missing_settings_key", buf, sizeof(buf)));
+  ASSERT_EQ_STR(buf, "caller-fallback");
+}
+
 static char SETTINGS_TMP[512];
 
 static void settings_cleanup(void) {
@@ -79,5 +100,7 @@ int main(void) {
   TEST_GLOBAL_TEARDOWN(settings_cleanup);
   RUN(settings_editbox_group_get_and_set);
   RUN(settings_editbox_persists_missing_defaults);
+  RUN(settings_parsers_report_failure_without_fallback);
+  RUN(settings_get_string_leaves_buffer_on_missing);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

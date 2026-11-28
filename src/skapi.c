@@ -2647,16 +2647,12 @@ int sk_get_screen_height(void) {
   return h;
 }
 
-int sk_parse_int(const char *text, int fallback) {
-  int out = fallback;
-  setting_parse_int(text, &out);
-  return out;
+bool sk_parse_int(const char *text, int *out) {
+  return setting_parse_int(text, out);
 }
 
-float sk_parse_float(const char *text, float fallback) {
-  float out = fallback;
-  setting_parse_float(text, &out);
-  return out;
+bool sk_parse_float(const char *text, float *out) {
+  return setting_parse_float(text, out);
 }
 
 bool ski_add_to_cc(const SkCcEntrySpec *spec) {
@@ -2966,13 +2962,15 @@ bool sk_config_set_setting_float(const char *key, float value) {
 
 char *sk_config_get_setting(const char *key) { return config_setting_get(key); }
 
-bool sk_config_get_setting_string(const char *key, char *out, size_t out_len,
-                                  const char *fallback) {
+bool sk_config_get_setting_string(const char *key, char *out, size_t out_len) {
   if (!out || out_len == 0)
     return false;
   char *saved = sk_config_get_setting(key);
-  const char *value = (saved && saved[0]) ? saved : (fallback ? fallback : "");
-  safe_copy(out, out_len, value);
+  if (!saved || !saved[0]) {
+    free(saved);
+    return false;
+  }
+  safe_copy(out, out_len, saved);
   free(saved);
   return true;
 }
@@ -2990,11 +2988,7 @@ int sk_config_get_setting_int(const char *key) {
 }
 
 float sk_config_get_setting_float(const char *key) {
-  return sk_config_get_setting_float_or(key, 0.0f);
-}
-
-float sk_config_get_setting_float_or(const char *key, float fallback) {
-  float value = fallback;
+  float value = 0;
   config_setting_get_value(key, config_parse_float_value, &value);
   return value;
 }

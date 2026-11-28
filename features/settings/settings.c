@@ -132,7 +132,9 @@ static void cfg_commit(void) { sk_commit_config(); }
   static char cfg_buf_##cfg_name[64];                                          \
   static void cfg_##cfg_name##_change(const char *field, const char *value) {  \
     (void)field;                                                               \
-    cfg_name = sk_parse_int(value, cfg_name);                                  \
+    int parsed = cfg_name;                                                     \
+    if (sk_parse_int(value, &parsed))                                          \
+      cfg_name = parsed;                                                       \
     cfg_commit();                                                              \
   }                                                                            \
   static void cfg_add_##cfg_name(SkSettingsEntry *entry) {                     \
@@ -151,7 +153,9 @@ static void cfg_commit(void) { sk_commit_config(); }
   static char cfg_buf_##cfg_name[64];                                          \
   static void cfg_##cfg_name##_change(const char *field, const char *value) {  \
     (void)field;                                                               \
-    cfg_name = sk_parse_float(value, cfg_name);                                \
+    float parsed = cfg_name;                                                   \
+    if (sk_parse_float(value, &parsed))                                        \
+      cfg_name = parsed;                                                       \
     cfg_commit();                                                              \
   }                                                                            \
   static void cfg_add_##cfg_name(SkSettingsEntry *entry) {                     \

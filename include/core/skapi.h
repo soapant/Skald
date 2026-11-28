@@ -1200,8 +1200,7 @@ bool sk_config_set_setting_float(const char *key, float value);
 
 char *sk_config_get_setting(const char *key);
 
-bool sk_config_get_setting_string(const char *key, char *out, size_t out_len,
-                                  const char *fallback);
+bool sk_config_get_setting_string(const char *key, char *out, size_t out_len);
 
 bool sk_config_get_setting_bool(const char *key);
 
@@ -1209,11 +1208,9 @@ int sk_config_get_setting_int(const char *key);
 
 float sk_config_get_setting_float(const char *key);
 
-float sk_config_get_setting_float_or(const char *key, float fallback);
+bool sk_parse_int(const char *text, int *out);
 
-int sk_parse_int(const char *text, int fallback);
-
-float sk_parse_float(const char *text, float fallback);
+bool sk_parse_float(const char *text, float *out);
 
 bool sk_config_has_setting(const char *key);
 
