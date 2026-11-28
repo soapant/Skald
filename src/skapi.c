@@ -610,8 +610,11 @@ void sk_enable_global_hotkeys(void) { hotkey_set_suspended(false); }
 
 void sk_hotkey_capture_begin(void) { hotkey_capture_begin(); }
 
-bool sk_hotkey_capture_poll(char *out, size_t cap) {
-  return hotkey_capture_poll(out, cap);
+char *sk_hotkey_capture_poll(void) {
+  char combo[64] = "";
+  if (!hotkey_capture_poll(combo, sizeof(combo)))
+    return NULL;
+  return strdup(combo);
 }
 
 const char *sk_hotkey_capture_preview(void) { return hotkey_capture_preview(); }
@@ -2961,19 +2964,6 @@ bool sk_config_set_setting_float(const char *key, float value) {
 }
 
 char *sk_config_get_setting(const char *key) { return config_setting_get(key); }
-
-bool sk_config_get_setting_string(const char *key, char *out, size_t out_len) {
-  if (!out || out_len == 0)
-    return false;
-  char *saved = sk_config_get_setting(key);
-  if (!saved || !saved[0]) {
-    free(saved);
-    return false;
-  }
-  safe_copy(out, out_len, saved);
-  free(saved);
-  return true;
-}
 
 bool sk_config_get_setting_bool(const char *key) {
   bool value = false;

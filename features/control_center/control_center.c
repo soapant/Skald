@@ -1685,13 +1685,14 @@ static SkTimer cc_flash_timer;
 static bool cc_flashing;
 
 static void cc_hotkey_capture_render(PromptState *state) {
-  char combo[128] = "";
-  if (sk_hotkey_capture_poll(combo, sizeof(combo))) {
+  char *combo = sk_hotkey_capture_poll();
+  if (combo) {
     cc_bind_hotkey(cc_register_target, combo);
     cc_copy(cc_captured_hotkey, sizeof(cc_captured_hotkey), combo);
     cc_flashing = true;
     cc_flash_timer = sk_timer_start();
     sk_hotkey_capture_begin();
+    free(combo);
   }
   if (cc_flashing && sk_timer_end(cc_flash_timer) >= 1.0)
     cc_flashing = false;

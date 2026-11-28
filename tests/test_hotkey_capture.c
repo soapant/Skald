@@ -1,8 +1,10 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "test.h"
 
 #include "core/hotkey_capture.h"
+#include "core/skapi.h"
 #include "core/types/keys.h"
 #include "helpers/helpers_input_state.h"
 
@@ -88,11 +90,29 @@ TEST(capture_poll_live_mods) {
   hotkey_capture_end();
 }
 
+TEST(skapi_capture_poll_returns_dup) {
+  input_state_clear();
+  hotkey_capture_begin();
+  capture_press(VK_CONTROL);
+  capture_press('A');
+
+  char *combo = sk_hotkey_capture_poll();
+  ASSERT_TRUE(combo != NULL);
+  ASSERT_EQ_STR(combo, "Ctrl+A");
+  free(combo);
+
+  ASSERT_TRUE(sk_hotkey_capture_poll() == NULL);
+  capture_release('A');
+  capture_release(VK_CONTROL);
+  hotkey_capture_end();
+}
+
 int main(void) {
   RUN(capture_begin_end);
   RUN(capture_poll_combo);
   RUN(capture_poll_modifier_preview);
   RUN(capture_poll_bare_key);
   RUN(capture_poll_live_mods);
+  RUN(skapi_capture_poll_returns_dup);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

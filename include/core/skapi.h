@@ -1200,8 +1200,6 @@ bool sk_config_set_setting_float(const char *key, float value);
 
 char *sk_config_get_setting(const char *key);
 
-bool sk_config_get_setting_string(const char *key, char *out, size_t out_len);
-
 bool sk_config_get_setting_bool(const char *key);
 
 int sk_config_get_setting_int(const char *key);
@@ -1324,7 +1322,7 @@ void sk_enable_global_hotkeys(void);
 
 void sk_hotkey_capture_begin(void);
 
-bool sk_hotkey_capture_poll(char *out, size_t cap);
+char *sk_hotkey_capture_poll(void);
 
 const char *sk_hotkey_capture_preview(void);
 
