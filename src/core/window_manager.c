@@ -230,7 +230,6 @@ char *WindowManager_ShowPrompt(WindowManager *wm, const PromptSpec *spec) {
     ctx->window.listbox_placed = false;
     ctx->window.band_active = false;
   }
-  event_bus_trigger(EVENT_PROMPT_OPEN);
   return prompt_user_run(wm, spec);
 }
 

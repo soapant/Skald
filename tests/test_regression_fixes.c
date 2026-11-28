@@ -7,6 +7,7 @@
 #include "core/owner_purge.h"
 #include "core/prompt_geometry.h"
 #include "core/reload_lib.h"
+#include "core/window_manager.h"
 #include "helpers/helpers_ui.h"
 
 static char REGRESSION_TMP[512];
@@ -87,6 +88,27 @@ TEST(metrics_get_tracks_font_size) {
   (void)metrics_get();
 }
 
+static int event_a_calls;
+static int event_b_calls;
+
+static void event_a_cb(void) { event_a_calls++; }
+static void event_b_cb(void) { event_b_calls++; }
+
+TEST(event_bus_runs_all_registered_callbacks) {
+  event_a_calls = 0;
+  event_b_calls = 0;
+  event_bus_register(EVENT_PROMPT_OPEN, event_a_cb);
+  event_bus_register(EVENT_PROMPT_OPEN, event_b_cb);
+  event_bus_trigger(EVENT_PROMPT_OPEN);
+  ASSERT_EQ_INT(event_a_calls, 1);
+  ASSERT_EQ_INT(event_b_calls, 1);
+  event_bus_unregister(EVENT_PROMPT_OPEN, event_a_cb);
+  event_bus_unregister(EVENT_PROMPT_OPEN, event_b_cb);
+  event_bus_trigger(EVENT_PROMPT_OPEN);
+  ASSERT_EQ_INT(event_a_calls, 1);
+  ASSERT_EQ_INT(event_b_calls, 1);
+}
+
 int main(void) {
   test_tmp_path(REGRESSION_TMP, sizeof(REGRESSION_TMP), "regression_fixes");
   test_tmp_make(REGRESSION_TMP);
@@ -96,5 +118,6 @@ int main(void) {
   RUN(owner_purge_registry_invokes_hooks);
   RUN(library_track_remove_checked);
   RUN(metrics_get_tracks_font_size);
+  RUN(event_bus_runs_all_registered_callbacks);
   return TEST_SUMMARY();
 }

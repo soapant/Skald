@@ -1081,7 +1081,6 @@ char *ski_edit_text_popup(const SkEditPopupSpec *spec) {
       ctx->window.band_active = false;
     }
   }
-  event_bus_trigger(EVENT_PROMPT_OPEN);
   char *r = prompt_user_run(wm, &pspec);
   if (r && out_index)
     *out_index = true_idx;

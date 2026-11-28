@@ -23,6 +23,8 @@ static char *out_path(const char *rel) {
 }
 
 static void clean(char *s);
+static void normalize_sig(char *out, size_t cap, const char *ret,
+                          const char *args);
 static const char *resolve_alias_base(const char *t);
 static bool is_scalar_type(const char *t);
 static bool is_builtin_scalar(const char *t);
@@ -551,6 +553,76 @@ static const char *cb_kind_for_sig(const char *sig) {
   if (strncmp(sig, "bool(", 5) == 0)
     return "LCB_B";
   return "LCB_V";
+}
+
+static int cb_kind_index_for_sig(const char *sig) {
+  const char *k = cb_kind_for_sig(sig);
+  if (!k)
+    return -1;
+  if (strcmp(k, "LCB_V") == 0)
+    return 0;
+  if (strcmp(k, "LCB_P1") == 0)
+    return 1;
+  if (strcmp(k, "LCB_BP1") == 0)
+    return 2;
+  return 3;
+}
+
+static void inline_callback_type(const char *seg, char *out, size_t cap) {
+  const char *lp = strstr(seg, "(*");
+  if (!lp) {
+    snprintf(out, cap, "%s", seg);
+    return;
+  }
+  const char *name_end = strchr(lp + 2, ')');
+  if (!name_end) {
+    snprintf(out, cap, "%s", seg);
+    return;
+  }
+  snprintf(out, cap, "%.*s(*)%s", (int)(lp - seg), seg, name_end + 1);
+  clean(out);
+}
+
+static void inline_callback_name(const char *seg, char *out, size_t cap) {
+  out[0] = '\0';
+  const char *lp = strstr(seg, "(*");
+  if (!lp)
+    return;
+  const char *start = lp + 2;
+  const char *end = strchr(start, ')');
+  if (!end || end == start)
+    return;
+  size_t n = (size_t)(end - start);
+  if (n >= cap)
+    n = cap - 1;
+  memcpy(out, start, n);
+  out[n] = '\0';
+}
+
+static int inline_callback_kind(const char *t) {
+  const char *lp = strstr(t, "(*");
+  if (!lp)
+    return -1;
+  char ret[256];
+  size_t rn = (size_t)(lp - t);
+  if (rn >= sizeof(ret))
+    rn = sizeof(ret) - 1;
+  memcpy(ret, t, rn);
+  ret[rn] = '\0';
+  clean(ret);
+  const char *close = strchr(lp, ')');
+  if (!close)
+    return -1;
+  char args[512];
+  snprintf(args, sizeof(args), "%s", close + 1);
+  size_t an = strlen(args);
+  if (an >= 2 && args[0] == '(' && args[an - 1] == ')') {
+    args[an - 1] = '\0';
+    memmove(args, args + 1, strlen(args) + 1);
+  }
+  char sig[512];
+  normalize_sig(sig, sizeof(sig), ret, args);
+  return cb_kind_index_for_sig(sig);
 }
 
 static void normalize_sig(char *out, size_t cap, const char *ret,
@@ -1096,18 +1168,11 @@ static int callback_kind_for_type(const char *t) {
   for (int i = 0; i < cb_type_count; i++) {
     if (strcmp(base, cb_types[i].name) != 0)
       continue;
-    const char *k = cb_kind_for_sig(cb_types[i].sig);
-    if (!k)
-      return -1;
-    if (strcmp(k, "LCB_V") == 0)
-      return 0;
-    if (strcmp(k, "LCB_P1") == 0)
-      return 1;
-    if (strcmp(k, "LCB_BP1") == 0)
-      return 2;
-    return 3;
+    return cb_kind_index_for_sig(cb_types[i].sig);
   }
-  if (strstr(t, "Callback") || strstr(t, "Fn") || strstr(t, "(*"))
+  if (strstr(t, "(*"))
+    return inline_callback_kind(t);
+  if (strstr(t, "Callback") || strstr(t, "Fn"))
     return 0;
   return -1;
 }
@@ -1175,8 +1240,13 @@ static bool can_thunk(const FuncDesc *fd) {
     const char *p = segs[i];
     if (strchr(p, '[') || strstr(p, "...") || strstr(p, "**"))
       return false;
-    if (strstr(p, "(*"))
+    if (strstr(p, "(*")) {
+      char ctype[512];
+      inline_callback_type(p, ctype, sizeof(ctype));
+      if (callback_kind_for_type(ctype) < 0)
+        return false;
       continue;
+    }
     char ptype[256] = {0};
     char pname[NAME_SZ] = {0};
     const char *pend = p + strlen(p);
@@ -1227,6 +1297,12 @@ static int parse_params(const char *params, ParamDesc out[16]) {
     const char *p = segs[i];
     if (strcmp(p, "void") == 0)
       continue;
+    if (strstr(p, "(*")) {
+      ParamDesc *pd = &out[count++];
+      inline_callback_name(p, pd->name, sizeof(pd->name));
+      inline_callback_type(p, pd->type, sizeof(pd->type));
+      continue;
+    }
     const char *end = p + strlen(p);
     const char *start = end;
     while (start > p && (isalnum((unsigned char)start[-1]) || start[-1] == '_'))

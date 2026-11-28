@@ -155,6 +155,7 @@ static void prompt_popup_on_show(Popup *self) {
   ctx2->window.editbox_placed = true;
   ctx2->window.listbox_placed = false;
   ctx2->window.band_active = false;
+  event_bus_trigger(EVENT_PROMPT_OPEN);
   if (data->spec.refresh)
     data->spec.refresh(data->state);
   if (ctx2->window.auto_enter_pending) {

@@ -65,6 +65,14 @@ TEST(lua_bindings_generated_structs) {
   free(hdr);
 }
 
+TEST(lua_bindings_inline_callback_arguments) {
+  char *hdr = read_text("include/core/skapi_lua_generated.h");
+  ASSERT_TRUE(hdr);
+  ASSERT_TRUE(contains(hdr, "slua_callback(L, 2, 0);"));
+  ASSERT_TRUE(contains(hdr, "typedef void (*fn_t)(SkEvent, void (*)(void));"));
+  free(hdr);
+}
+
 static lua_State *binding_lua = NULL;
 
 static void close_binding_lua(void) {
@@ -178,6 +186,7 @@ TEST(lua_bindings_runtime_wrappers) {
 int main(void) {
   RUN(lua_bindings_generated_wrappers);
   RUN(lua_bindings_generated_structs);
+  RUN(lua_bindings_inline_callback_arguments);
   RUN(lua_bindings_runtime_wrappers);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }
