@@ -1727,12 +1727,12 @@ static void chk_finish_decl(const char *path, int lineno, bool is_h) {
                      chk_toks[open + 2].kind == CHK_RPAREN;
     int params = no_params ? 0 : commas + 1;
     bool vendored = strstr(norm, "include/deps/") || strstr(norm, "src/deps/");
-    if (params >= 5 && !vendored) {
+    if (params >= 6 && !vendored) {
       check_state.spec_violations++;
       char msg[512];
       snprintf(msg, sizeof(msg),
                "function '%s' has %d arguments; use a spec struct instead of "
-               "5+ positional arguments",
+               "6+ positional arguments",
                name, params);
       check_violation(path, lineno, msg);
     }

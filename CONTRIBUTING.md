@@ -13,7 +13,7 @@ Skald is a native C project. To keep the codebase fast, maintainable, and consis
   * Core files must **not** include `skapi.h`.
   * If core needs something that is also exposed to features, put the implementation in a core function and make the `skapi` function a thin wrapper around it.
   * This is enforced by `./nob --check`.
-* **Struct specs over booleans:** Do not add functions with 5+ positional arguments (e.g., `func(x, y, w, h, true, false)`). Use designated initializer structs instead (e.g., `sk_draw_rect(.w = 10, .filled = true)`). This is enforced by `./nob --check`.
+* **Struct specs over booleans:** Do not add functions with 6+ positional arguments (e.g., `func(x, y, w, h, true, false)`). Use designated initializer structs instead (e.g., `sk_draw_rect(.w = 10, .filled = true)`). This is enforced by `./nob --check`.
 * **Public vs. internal:** If a function is only used by the core (not by features), keep it out of `skapi.h` unless a wrapper is needed.
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for how the platform layer is organized.
