@@ -119,6 +119,8 @@ void WindowManager_PopPopup(WindowManager *wm) {
   if (popup->vtable && popup->vtable->destroy) {
     popup->vtable->destroy(popup);
   }
+  if (popup->type == POPUP_PROMPT)
+    event_bus_trigger(EVENT_PROMPT_CLOSE);
   if (wm->popup_count == 0) {
     Platform_OnPopEmpty();
   }

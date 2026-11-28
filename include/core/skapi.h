@@ -1378,6 +1378,8 @@ SkMetrics *sk_get_metrics(void);
 
 void *sk_get_active_prompt(void);
 
+char *sk_last_feature_opened(void);
+
 void sk_register_event(SkEvent event, void (*cb)(void));
 
 void sk_unregister_event(SkEvent event, void (*cb)(void));

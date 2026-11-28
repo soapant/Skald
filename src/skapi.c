@@ -2818,6 +2818,14 @@ bool sk_feature_window_open(const char *title) {
   return WindowManager_IsFeatureWindowOpen(WindowManager_Get(), title);
 }
 
+char *sk_last_feature_opened(void) {
+  static char empty_feature_name[] = "";
+  SkaldContext *ctx = SkaldContext_Get();
+  if (!ctx || !ctx->window.last_feature_opened)
+    return empty_feature_name;
+  return ctx->window.last_feature_opened;
+}
+
 void sk_register_event(SkEvent event, void (*cb)(void)) {
   event_bus_register(event, cb);
 }

@@ -35,6 +35,7 @@ typedef struct {
   char output_buffer[1024];
   char *current_feature;
   bool current_feature_owned;
+  char *last_feature_opened;
   const char *title;
   const PromptCallbacks *prompt_callbacks;
   HeadlessDispatch headless;

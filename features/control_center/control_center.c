@@ -1630,7 +1630,7 @@ static void cc_open_control(void) {
   cc_state_changed = false;
   cc_compact_mode = CompactMode;
   cc_compact_expanded = false;
-  sk_window(.title = "Control", .h = cc_compact_mode ? CC_COMPACT_HEIGHT : PromptH,
+  sk_window(.title = "Control Center", .h = cc_compact_mode ? CC_COMPACT_HEIGHT : PromptH,
             .anchor_y_to_prompt_h = cc_compact_mode,
             .refresh = cc_refresh, .enter = cc_enter,
             .ctrl_enter = cc_ctrl_enter, .shift_enter = cc_shift_enter,
