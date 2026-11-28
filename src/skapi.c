@@ -2983,9 +2983,9 @@ bool sk_config_get_setting_bool(const char *key) {
   return value;
 }
 
-int sk_config_get_setting_int(const char *key, int fallback) {
-  int value = fallback;
-  config_setting_get_value(key, config_parse_int_value, &value);
+int sk_config_get_setting_int(const char *key) {
+  int value = 0;
+  config_setting_get_value(key, config_parse_int_value,&value);
   return value;
 }
 

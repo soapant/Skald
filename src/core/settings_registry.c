@@ -511,7 +511,7 @@ static int settings_view_height(int base_off_y) {
 #define SETTINGS_DROPDOWN_OPT_MIN_W 64
 
 typedef struct {
-  char config_key[SETTINGS_CONFIG_KEY_MAX];
+  char key[SETTINGS_CONFIG_KEY_MAX];
   char default_value[SETTINGS_EDITBOX_VALUE_MAX];
   unsigned char value_type;
   float min_value;
@@ -968,9 +968,9 @@ static void settings_editbox_field_copy(char *dst, size_t dst_cap,
 }
 
 static void settings_editbox_persist(const SettingsEditboxFieldBlock *f) {
-  if (!f || !f->meta || !f->meta->config_key[0] || !f->buffer)
+  if (!f || !f->meta || !f->meta->key[0] || !f->buffer)
     return;
-  settings_config_set(f->meta->config_key, f->buffer);
+  settings_config_set(f->meta->key, f->buffer);
 }
 
 SettingsEditboxGroup settings_entry_add_editbox(SettingsEntry *entry,
@@ -982,7 +982,7 @@ SettingsEditboxGroup settings_entry_add_editbox(SettingsEntry *entry,
     const SettingsEditboxField *src = &spec->fields[i];
     if (!src->name || !src->name[0])
       return invalid;
-    if (src->config_key && src->config_key[0]) {
+    if (src->key && src->key[0]) {
       if (src->type > SETTINGS_EDITBOX_FLOAT)
         return invalid;
       continue;
@@ -1023,12 +1023,12 @@ SettingsEditboxGroup settings_entry_add_editbox(SettingsEntry *entry,
       key_len += name_len;
     }
     dst->key[key_len] = '\0';
-    if (src->config_key && src->config_key[0]) {
+    if (src->key && src->key[0]) {
       SettingsEditboxFieldMeta *meta = calloc(1, sizeof(*meta));
       if (!meta)
         return invalid;
-      snprintf(meta->config_key, sizeof(meta->config_key), "%s",
-               src->config_key);
+      snprintf(meta->key, sizeof(meta->key), "%s",
+               src->key);
       snprintf(meta->default_value, sizeof(meta->default_value), "%s",
                src->default_value ? src->default_value : "");
       meta->value_type = (unsigned char)src->type;
@@ -1040,12 +1040,14 @@ SettingsEditboxGroup settings_entry_add_editbox(SettingsEntry *entry,
         return invalid;
       dst->buffer_size = SETTINGS_EDITBOX_VALUE_MAX;
       dst->owns_buffer = true;
-      char *saved = settings_config_get(meta->config_key);
+      char *saved = settings_config_get(meta->key);
       const char *initial =
           saved && saved[0]
               ? saved
               : (meta->default_value[0] ? meta->default_value : "");
       settings_value_normalize(dst, initial, dst->buffer, dst->buffer_size);
+      if (!saved || !saved[0])
+        settings_editbox_persist(dst);
       free(saved);
     } else {
       dst->buffer = src->buffer;

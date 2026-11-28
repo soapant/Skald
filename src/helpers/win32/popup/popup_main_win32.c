@@ -407,6 +407,8 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
       steps = delta > 0 ? 1 : -1;
     int notches = -steps;
     int mx = 0, my = 0;
+    WindowManager *wm = WindowManager_Get();
+    const Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
     if (Platform_GetMousePos(&mx, &my)) {
       listbox_publish_mouse_pos(mx, my);
       ScrollEvent scroll = {0};
@@ -414,7 +416,9 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
       scroll.y = my;
       scroll.dy = notches;
       global_scroll_push(&scroll);
-      if (!scroll_area_dispatch_wheel(mx, my, 0, notches))
+      ScrollWheelDispatch wheel = {
+          .top = top, .root_x = mx, .root_y = my, .dy = notches};
+      if (!scroll_area_dispatch_wheel(&wheel))
         listbox_queue_scroll(notches * LISTBOX_WHEEL_ROWS);
     }
     InvalidateRect(hwnd, NULL, FALSE);

@@ -1,8 +1,11 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "test.h"
+#include "test_tmp.h"
 
 #include "core/skapi.h"
+#include "helpers/helpers_fs.h"
 
 TEST(settings_editbox_group_get_and_set) {
   static char first[16] = "one";
@@ -36,7 +39,45 @@ TEST(settings_editbox_group_get_and_set) {
   ASSERT_TRUE(sk_settings_editbox_get(group, "missing") == NULL);
 }
 
+TEST(settings_editbox_persists_missing_defaults) {
+  const char *key = "__test_widgets_font_size";
+  ASSERT_FALSE(sk_config_has_setting(key));
+
+  SkSettingsEditboxField field = {
+      .name = "font_size",
+      .label = "Size:",
+      .key = key,
+      .default_value = "14",
+      .type = SK_SETTINGS_EDITBOX_INT,
+      .min_value = 6.0f,
+  };
+  SkSettingsEntry *entry =
+      sk_add_settings_entry(.name = "__test_defaults", .icon = "", .desc = "");
+  ASSERT_TRUE(entry != NULL);
+  SkSettingsEditboxGroup group = sk_settings_entry_add_editbox(
+      entry, .title = "Font Size", .fields = &field, .field_count = 1);
+  ASSERT_TRUE(group.entry >= 0);
+  ASSERT_TRUE(sk_config_has_setting(key));
+
+  char *value = sk_config_get_setting(key);
+  ASSERT_TRUE(value != NULL);
+  ASSERT_EQ_STR(value, "14");
+  free(value);
+}
+
+static char SETTINGS_TMP[512];
+
+static void settings_cleanup(void) {
+  test_tmp_remove_tree(SETTINGS_TMP);
+  data_dir_set_override(NULL);
+}
+
 int main(void) {
+  test_tmp_path(SETTINGS_TMP, sizeof(SETTINGS_TMP), "settings_editbox");
+  test_tmp_make(SETTINGS_TMP);
+  data_dir_set_override(SETTINGS_TMP);
+  TEST_GLOBAL_TEARDOWN(settings_cleanup);
   RUN(settings_editbox_group_get_and_set);
+  RUN(settings_editbox_persists_missing_defaults);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

@@ -31,6 +31,7 @@ typedef struct {
   int content_h;
   int wheel_px;
   OwnerTag tag;
+  const Popup *popup;
   unsigned long seq;
 } ScrollSlot;
 
@@ -118,12 +119,15 @@ static int scroll_slot_alloc(void) {
   return (int)oldest;
 }
 
-static void scroll_area_window_origin(int *out_x, int *out_y) {
+static void scroll_area_window_origin(int *out_x, int *out_y,
+                                      const Popup **out_popup) {
   SkaldContext *ctx = SkaldContext_Get();
+  WindowManager *wm = WindowManager_Get();
+  const Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+  if (out_popup)
+    *out_popup = top;
   if (ctx && Platform_WindowToRoot(ctx->window.hPopupWnd, out_x, out_y))
     return;
-  WindowManager *wm = WindowManager_Get();
-  Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
   if (top && Platform_WindowToRoot(top->handle, out_x, out_y))
     return;
   *out_x = 0;
@@ -136,7 +140,8 @@ bool scroll_area_begin(const ScrollArea *spec) {
   int base_off_x = 0, base_off_y = 0;
   get_draw_offset(&base_off_x, &base_off_y);
   int origin_x = 0, origin_y = 0;
-  scroll_area_window_origin(&origin_x, &origin_y);
+  const Popup *popup = NULL;
+  scroll_area_window_origin(&origin_x, &origin_y, &popup);
 
   int off_x = spec->off_x ? *spec->off_x : 0;
   int off_y = spec->off_y ? *spec->off_y : 0;
@@ -176,6 +181,7 @@ bool scroll_area_begin(const ScrollArea *spec) {
   slot->wheel_px =
       spec->wheel_px > 0 ? spec->wheel_px : SCROLL_DEFAULT_WHEEL_PX;
   owner_tag_set(&slot->tag, spec->owner, 0);
+  slot->popup = popup;
   slot->seq = ++g_seq;
 
   ScrollDrawFrame *frame = arraddnptr(g_draw_stack, 1);
@@ -204,8 +210,8 @@ void scroll_area_end(void) {
     set_draw_offset(base_off_x, base_off_y);
 }
 
-bool scroll_area_dispatch_wheel(int root_x, int root_y, int dx, int dy) {
-  if (dx == 0 && dy == 0)
+bool scroll_area_dispatch_wheel(const ScrollWheelDispatch *spec) {
+  if (!spec || (spec->dx == 0 && spec->dy == 0))
     return false;
 
   bool consumed = false;
@@ -216,9 +222,12 @@ bool scroll_area_dispatch_wheel(int root_x, int root_y, int dx, int dy) {
     ScrollSlot *slot = g_slots[i];
     if (!slot->used || slot->seq <= best_seq)
       continue;
-    if (root_x < slot->root_x || root_y < slot->root_y)
+    if (slot->popup != spec->top)
       continue;
-    if (root_x >= slot->root_x + slot->w || root_y >= slot->root_y + slot->h)
+    if (spec->root_x < slot->root_x || spec->root_y < slot->root_y)
+      continue;
+    if (spec->root_x >= slot->root_x + slot->w ||
+        spec->root_y >= slot->root_y + slot->h)
       continue;
     best = (int)i;
     best_seq = slot->seq;
@@ -227,8 +236,10 @@ bool scroll_area_dispatch_wheel(int root_x, int root_y, int dx, int dy) {
     ScrollSlot *slot = g_slots[best];
     int off_x = slot->off_x ? *slot->off_x : 0;
     int off_y = slot->off_y ? *slot->off_y : 0;
-    off_x = clamp_scroll(off_x + dx * slot->wheel_px, slot->content_w, slot->w);
-    off_y = clamp_scroll(off_y + dy * slot->wheel_px, slot->content_h, slot->h);
+    off_x = clamp_scroll(off_x + spec->dx * slot->wheel_px, slot->content_w,
+                         slot->w);
+    off_y = clamp_scroll(off_y + spec->dy * slot->wheel_px, slot->content_h,
+                         slot->h);
     if (slot->off_x)
       *slot->off_x = off_x;
     if (slot->off_y)

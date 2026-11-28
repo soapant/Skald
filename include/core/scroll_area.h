@@ -5,6 +5,16 @@
 
 #include "helpers/helpers_owner.h"
 
+typedef struct Popup Popup;
+
+typedef struct {
+  const Popup *top;
+  int root_x;
+  int root_y;
+  int dx;
+  int dy;
+} ScrollWheelDispatch;
+
 typedef struct {
   const char *name;
   int x, y, w, h;
@@ -17,7 +27,7 @@ typedef struct {
 
 bool scroll_area_begin(const ScrollArea *spec);
 void scroll_area_end(void);
-bool scroll_area_dispatch_wheel(int root_x, int root_y, int dx, int dy);
+bool scroll_area_dispatch_wheel(const ScrollWheelDispatch *spec);
 void scroll_area_purge_owner(const char *path_a, const char *path_b);
 
 #endif

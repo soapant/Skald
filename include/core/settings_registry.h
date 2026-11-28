@@ -29,7 +29,7 @@ typedef struct {
   char *buffer;
   size_t buffer_size;
   int width;
-  const char *config_key;
+  const char *key;
   const char *default_value;
   SettingsEditboxType type;
   float min_value;

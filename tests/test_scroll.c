@@ -1,6 +1,7 @@
 #include "test.h"
 #include "core/skapi.h"
 #include "core/scroll_area.h"
+#include "core/window_manager.h"
 #include "helpers/helpers_input_state.h"
 
 TEST(scroll_event_queue_roundtrip) {
@@ -45,21 +46,55 @@ TEST(scroll_area_wheel_clamps_offset) {
   };
   ASSERT_TRUE(ski_scroll_begin(&spec));
   ASSERT_EQ_INT(off_y, 0);
-  ASSERT_TRUE(scroll_area_dispatch_wheel(10, 10, 0, 1));
+  ScrollWheelDispatch wheel = {.root_x = 10, .root_y = 10, .dy = 1};
+  ASSERT_TRUE(scroll_area_dispatch_wheel(&wheel));
   ASSERT_EQ_INT(off_y, 48);
-  ASSERT_TRUE(scroll_area_dispatch_wheel(10, 10, 0, 100));
+  wheel.dy = 100;
+  ASSERT_TRUE(scroll_area_dispatch_wheel(&wheel));
   ASSERT_EQ_INT(off_y, 400);
-  ASSERT_TRUE(scroll_area_dispatch_wheel(10, 10, 0, -100));
+  wheel.dy = -100;
+  ASSERT_TRUE(scroll_area_dispatch_wheel(&wheel));
   ASSERT_EQ_INT(off_y, 0);
-  ASSERT_FALSE(scroll_area_dispatch_wheel(500, 500, 0, 1));
+  wheel.root_x = 500;
+  wheel.root_y = 500;
+  wheel.dy = 1;
+  ASSERT_FALSE(scroll_area_dispatch_wheel(&wheel));
   sk_scroll_end();
   SkPos off = sk_get_draw_offset();
   ASSERT_EQ_INT(off.x, 0);
   ASSERT_EQ_INT(off.y, 0);
 }
 
+TEST(scroll_area_wheel_ignores_stale_popup) {
+  sk_set_draw_offset(SK_POS(0, 0));
+  int off_y = 0;
+  SkScrollSpec spec = {
+      .name = "stale-popup-scroll",
+      .x = 0,
+      .y = 0,
+      .w = 100,
+      .h = 100,
+      .content_h = 500,
+      .off_y = &off_y,
+      .wheel_px = 48,
+  };
+  ASSERT_TRUE(ski_scroll_begin(&spec));
+
+  Popup stale = {0};
+  ScrollWheelDispatch wheel = {
+      .top = &stale, .root_x = 10, .root_y = 10, .dy = 1};
+  ASSERT_FALSE(scroll_area_dispatch_wheel(&wheel));
+  ASSERT_EQ_INT(off_y, 0);
+  wheel.top = NULL;
+  ASSERT_TRUE(scroll_area_dispatch_wheel(&wheel));
+  ASSERT_EQ_INT(off_y, 48);
+
+  sk_scroll_end();
+}
+
 int main(void) {
   RUN(scroll_event_queue_roundtrip);
   RUN(scroll_area_wheel_clamps_offset);
+  RUN(scroll_area_wheel_ignores_stale_popup);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

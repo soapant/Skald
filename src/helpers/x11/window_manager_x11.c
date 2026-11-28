@@ -217,7 +217,9 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
         scroll.dy = notches;
         scroll.mods = remap_current_mods();
         global_scroll_push(&scroll);
-        if (!scroll_area_dispatch_wheel(wx, wy, 0, notches)) {
+        ScrollWheelDispatch wheel = {
+            .top = top, .root_x = wx, .root_y = wy, .dy = notches};
+        if (!scroll_area_dispatch_wheel(&wheel)) {
           listbox_queue_scroll(notches * LISTBOX_WHEEL_ROWS);
         }
       }
