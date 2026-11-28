@@ -269,8 +269,23 @@ void listbox_scroll_to_selection(ListBox *lb) {
   int old_top = UI_LB_GetViewTop(lb);
   int new_top =
       listbox_scroll_top_for(lb->selected_index, visible, lb->item_count);
-  if (new_top != old_top)
-    UI_LB_ScrollToTop(lb, new_top);
+  if (lb->selected_index >= lb->item_count - 1) {
+    int last_top = lb->item_count - visible + 1;
+    if (last_top < 0)
+      last_top = 0;
+    if (last_top > lb->item_count - 1)
+      last_top = lb->item_count - 1;
+    if (last_top > new_top)
+      new_top = last_top;
+  }
+  if (new_top != old_top) {
+    if (new_top < 0)
+      new_top = 0;
+    if (new_top > lb->item_count - 1)
+      new_top = lb->item_count - 1;
+    lb->view_offset = new_top;
+    UI_LB_RequestRepaint();
+  }
 }
 
 void listbox_set_geometry(int top_y, int row_h, int rows_visible) {
@@ -297,8 +312,13 @@ void listbox_navigate_up(ListBox *lb) {
   int sel = lb->selected_index;
   if (sel >= 0)
     sel--;
-  if (sel == lb->selected_index)
+  if (sel == lb->selected_index) {
+    if (lb->view_offset > 0) {
+      lb->view_offset--;
+      UI_LB_RequestRepaint();
+    }
     return;
+  }
   UI_NavigateTo(lb, sel);
 }
 
@@ -317,8 +337,13 @@ void listbox_navigate_down(ListBox *lb) {
     sel = count - 1;
   else
     sel++;
-  if (sel == lb->selected_index)
+  if (sel == lb->selected_index) {
+    if (lb->view_offset < count - 1) {
+      lb->view_offset++;
+      UI_LB_RequestRepaint();
+    }
     return;
+  }
   UI_NavigateTo(lb, sel);
 }
 

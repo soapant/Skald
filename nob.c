@@ -2188,7 +2188,7 @@ int main(int argc, char **argv) {
           "                 .c externs must match the directory prefix or be\n"
           "                 declared in a header; statics are exempt),\n"
           "                 sk_ / Sk namesquatting outside the skapi layer,\n"
-          "                 and 5+ positional arguments (use a spec struct)\n"
+          "                 and 6+ positional arguments (use a spec struct)\n"
           "                 (case insensitive)\n");
       printf("  -h, --help     Show this help\n");
       return 0;

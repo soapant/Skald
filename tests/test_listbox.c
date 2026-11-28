@@ -190,6 +190,46 @@ TEST(populate_grows_beyond_fixed_limits) {
   listbox_info_free(&lb);
 }
 
+TEST(listbox_direct_selection_last_row_scrolls_fully) {
+  static ListBox lb;
+  static const char *items[] = {"0", "1", "2", "3", "4", "5",
+                                "6", "7", "8", "9", "10"};
+  listbox_info_init(&lb);
+  POPULATE(&lb, "", items, 11, NULL);
+  listbox_set_geometry(0, 10, 3);
+
+  lb.selected_index = 10;
+  lb.view_offset = 0;
+  listbox_scroll_to_selection(&lb);
+  ASSERT_EQ_INT(lb.view_offset, 9);
+
+  listbox_info_free(&lb);
+}
+
+TEST(listbox_navigate_past_end_scrolls_view_offset) {
+  static ListBox lb;
+  static const char *items[] = {"0", "1", "2", "3", "4", "5",
+                                "6", "7", "8", "9", "10"};
+  listbox_info_init(&lb);
+  POPULATE(&lb, "", items, 11, NULL);
+  listbox_set_geometry(0, 10, 3);
+  UI_SetSelection(&lb, 9);
+  lb.view_offset = 0;
+
+  listbox_navigate_down(&lb);
+  ASSERT_EQ_INT(lb.selected_index, 10);
+  ASSERT_EQ_INT(lb.view_offset, 9);
+
+  listbox_navigate_down(&lb);
+  ASSERT_EQ_INT(lb.view_offset, 10);
+
+  lb.view_offset = lb.item_count - 1;
+  listbox_navigate_down(&lb);
+  ASSERT_EQ_INT(lb.view_offset, lb.item_count - 1);
+
+  listbox_info_free(&lb);
+}
+
 int main(void) {
   RUN(populate_normal_mode_selects_first);
   RUN(populate_insert_mode_empty_filter_no_selection);
@@ -206,5 +246,6 @@ int main(void) {
   RUN(listbox_scroll_top_keeps_rows_above_selection);
   RUN(populate_repairs_selected_text_after_row_rebuild);
   RUN(populate_grows_beyond_fixed_limits);
+  RUN(listbox_navigate_past_end_scrolls_view_offset);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

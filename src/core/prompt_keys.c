@@ -355,9 +355,11 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
     }
     if (state->lb) {
       int before = state->lb->selected_index;
+      int before_offset = state->lb->view_offset;
       log_info("keys: up -> listbox");
       UI_NavigateUp(state->lb);
-      if (state->lb->selected_index == before && focus_has_entries()) {
+      if (state->lb->selected_index == before &&
+          state->lb->view_offset == before_offset && focus_has_entries()) {
         log_info("keys: up -> widget ring (listbox top)");
         if (focus_move(-1))
           prompt_refresh(state);
@@ -394,9 +396,11 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
     }
     if (state->lb) {
       int before = state->lb->selected_index;
+      int before_offset = state->lb->view_offset;
       log_info("keys: down -> listbox");
       UI_NavigateDown(state->lb);
-      if (state->lb->selected_index == before && focus_has_entries()) {
+      if (state->lb->selected_index == before &&
+          state->lb->view_offset == before_offset && focus_has_entries()) {
         log_info("keys: down -> widget ring (listbox bottom)");
         if (focus_move(1))
           prompt_refresh(state);
