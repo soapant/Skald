@@ -13,6 +13,7 @@
 #include "platform/platform.h"
 #include "platform/wm_platform.h"
 #include "helpers/helpers_input_state.h"
+#include "helpers/helpers_text.h"
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wundef"
 #include "deps/stb_ds.h"
@@ -131,6 +132,21 @@ Popup *WindowManager_GetTopPopup(const WindowManager *wm) {
   if (!wm || wm->popup_count == 0)
     return NULL;
   return wm->popups[wm->popup_count - 1];
+}
+
+bool WindowManager_IsFeatureWindowOpen(const WindowManager *wm,
+                                       const char *title) {
+  if (!wm || !title || !title[0])
+    return false;
+  for (int i = 0; i < wm->popup_count; i++) {
+    const Popup *p = wm->popups[i];
+    if (!p || p->type != POPUP_PROMPT || !p->user_data)
+      continue;
+    const PromptState *state = (const PromptState *)p->user_data;
+    if (state->window_title && string_equals_ci(state->window_title, title))
+      return true;
+  }
+  return false;
 }
 
 void WindowManager_DrainSelectionComplete(WindowManager *wm) {

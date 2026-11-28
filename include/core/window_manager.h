@@ -54,6 +54,8 @@ Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup);
 void WindowManager_PopPopup(WindowManager *wm);
 void WindowManager_DrainSelectionComplete(WindowManager *wm);
 Popup *WindowManager_GetTopPopup(const WindowManager *wm);
+bool WindowManager_IsFeatureWindowOpen(const WindowManager *wm,
+                                       const char *title);
 int WindowManager_TopPopupFps(WindowManager *wm);
 void WindowManager_RenderTick(WindowManager *wm);
 void WindowManager_GetMainMonitorGeometry(int *x, int *y, int *w, int *h);

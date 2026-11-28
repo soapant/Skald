@@ -1104,6 +1104,8 @@ char *sk_get_active_window_id(void);
 
 bool sk_is_window_open(const char *title);
 
+bool sk_feature_window_open(const char *title);
+
 SkColor sk_get_pixel_color(SkPos pos);
 
 bool sk_color_matches(SkPos pos, SkColor color, int tolerance);

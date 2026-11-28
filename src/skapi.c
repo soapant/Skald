@@ -2815,6 +2815,10 @@ void *sk_get_active_prompt(void) {
   return NULL;
 }
 
+bool sk_feature_window_open(const char *title) {
+  return WindowManager_IsFeatureWindowOpen(WindowManager_Get(), title);
+}
+
 void sk_register_event(SkEvent event, void (*cb)(void)) {
   event_bus_register(event, cb);
 }
