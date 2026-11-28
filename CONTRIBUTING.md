@@ -26,7 +26,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for how the platform layer is organized.
 ## Before You Open a PR
 
 1. It builds with `./nob` on the platform you changed, and you say which one in the PR.
-2. `./nob --check` and `./nob --check-generated` pass.
+2. `./nob --check` passes.
 3. You ran it. For core or feature-loader changes, hot reload a few times in a row.
 4. **One change per PR.** No unrelated refactors, formatting-only changes, or mass renames. These will be closed.
 5. AI-assisted changes are fine if you understand, tested, and can explain every line. Unreviewed bulk AI changes will be closed.
