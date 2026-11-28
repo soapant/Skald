@@ -710,6 +710,7 @@ static const char *sdk_files[] = {
     "core/search_index.h",
     "core/clipboard_history.h",
     "core/context.h",
+    "core/draw_state.h",
     "core/skapi.h",
     "core/skapi_input.h",
     "core/types.h",
