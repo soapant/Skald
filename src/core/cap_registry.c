@@ -25,13 +25,13 @@ static _Atomic unsigned cap_gen = 1;
 
 static void *cap_mutex = NULL;
 
-static void cap_lock(void) {
-  lazy_mutex_get(&cap_mutex);
-  if (cap_mutex)
-    Platform_MutexLock(cap_mutex);
-  else
-    log_error(
-        "cap registry: could not create mutex, continuing unsynchronized");
+static bool cap_lock(void) {
+  if (!lazy_mutex_get(&cap_mutex)) {
+    log_error("cap registry: mutex unavailable, refusing operation");
+    return false;
+  }
+  Platform_MutexLock(cap_mutex);
+  return true;
 }
 
 static void cap_unlock(void) {
@@ -53,7 +53,8 @@ void cap_register_abi(const char *key, unsigned abi, void *fn) {
   if (!key || !key[0] || !fn)
     return;
   unsigned gen = atomic_load_explicit(&cap_gen, memory_order_acquire);
-  cap_lock();
+  if (!cap_lock())
+    return;
 
   char *owner = owner_resolve_for_func_alloc(fn);
 
@@ -99,7 +100,8 @@ void cap_register_abi(const char *key, unsigned abi, void *fn) {
 void *cap_resolve_abi(const char *key, unsigned abi) {
   if (!key || !key[0])
     return NULL;
-  cap_lock();
+  if (!cap_lock())
+    return NULL;
   for (size_t i = 0; i < cap_count; i++) {
     if (!caps[i].key || strcmp(caps[i].key, key) != 0)
       continue;
@@ -127,7 +129,10 @@ void cap_bind_declare(const char *key, void *consumer_fn) {
     return;
   }
 
-  cap_lock();
+  if (!cap_lock()) {
+    owner_strfree(&consumer);
+    return;
+  }
   for (size_t i = 0; i < cap_count; i++) {
     if (!caps[i].key || strcmp(caps[i].key, key) != 0)
       continue;
@@ -148,10 +153,10 @@ void cap_bind_declare(const char *key, void *consumer_fn) {
       owner_strfree(&consumer);
       return;
     }
-    feature_loader_owner_feature_name(caps[i].tag.owner, provider,
-                                      provider_cap);
+    bool have_provider = feature_loader_owner_feature_name(
+        caps[i].tag.owner, provider, provider_cap);
     cap_unlock();
-    if (!provider[0]) {
+    if (!have_provider || !provider[0]) {
       free(provider);
       owner_strfree(&consumer);
       return;
@@ -168,7 +173,8 @@ void cap_bind_declare(const char *key, void *consumer_fn) {
 OWNER_PURGE_REGISTER2(cap_purge_owner)
 
 void cap_purge_owner(const char *path_a, const char *path_b) {
-  cap_lock();
+  if (!cap_lock())
+    return;
   size_t removed =
       OWNER_PURGE_STRUCT(caps, Cap, path_a, path_b, 0, cap_destroy);
   if (removed > 0) {

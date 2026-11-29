@@ -14,6 +14,7 @@
 #include "platform/wm_platform.h"
 #include "helpers/helpers_input_state.h"
 #include "helpers/helpers_text.h"
+#include "helpers/helpers_misc.h"
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wundef"
 #include "deps/stb_ds.h"
@@ -240,9 +241,26 @@ struct EventSlot {
   OwnerTag tag;
 };
 static struct EventSlot *event_registry[2];
+static void *event_mutex;
+
+static bool event_bus_lock(void) {
+  if (!lazy_mutex_get(&event_mutex)) {
+    log_error("event bus: mutex unavailable, refusing operation");
+    return false;
+  }
+  Platform_MutexLock(event_mutex);
+  return true;
+}
+
+static void event_bus_unlock(void) {
+  if (event_mutex)
+    Platform_MutexUnlock(event_mutex);
+}
 
 void event_bus_register(Event event, void (*cb)(void)) {
   if (event < 0 || event >= 2 || !cb)
+    return;
+  if (!event_bus_lock())
     return;
   struct EventSlot *slot = NULL;
   for (size_t i = 0; i < arrlenu(event_registry[event]); ++i) {
@@ -253,6 +271,11 @@ void event_bus_register(Event event, void (*cb)(void)) {
   }
   if (!slot) {
     slot = arraddnptr(event_registry[event], 1);
+    if (!slot) {
+      log_error("event_bus_register: out of memory");
+      event_bus_unlock();
+      return;
+    }
     memset(slot, 0, sizeof(*slot));
   } else {
     owner_tag_clear(&slot->tag);
@@ -261,21 +284,26 @@ void event_bus_register(Event event, void (*cb)(void)) {
   owner_tag_set_for_func(&slot->tag, cb, 0);
   if (!slot->tag.owner) {
     log_warn("event_bus_register: cannot resolve owner, dropping callback");
+    event_bus_unlock();
     return;
   }
   slot->cb = cb;
+  event_bus_unlock();
 }
 
 void event_bus_unregister(Event event, void (*cb)(void)) {
   if (event < 0 || event >= 2)
     return;
+  if (!event_bus_lock())
+    return;
   for (size_t i = 0; i < arrlenu(event_registry[event]); ++i) {
     if (event_registry[event][i].cb == cb) {
       event_registry[event][i].cb = NULL;
       owner_tag_clear(&event_registry[event][i].tag);
-      return;
+      break;
     }
   }
+  event_bus_unlock();
 }
 
 static void event_slot_destroy(void *element) {
@@ -289,17 +317,40 @@ OWNER_PURGE_REGISTER2(event_bus_purge_owner)
 void event_bus_purge_owner(const char *path_a, const char *path_b) {
   if (owner_purge_inactive(path_a, path_b))
     return;
+  if (!event_bus_lock())
+    return;
   for (int e = 0; e < 2; ++e)
     OWNER_PURGE_STRUCT(event_registry[e], struct EventSlot, path_a, path_b, 0,
                        event_slot_destroy);
+  event_bus_unlock();
 }
 
 void event_bus_trigger(Event event) {
   if (event < 0 || event >= 2)
     return;
-  for (size_t i = 0; i < arrlenu(event_registry[event]); ++i) {
-    if (event_registry[event][i].cb) {
-      event_registry[event][i].cb();
+  if (!event_bus_lock())
+    return;
+  size_t count = 0;
+  for (size_t i = 0; i < arrlenu(event_registry[event]); ++i)
+    if (event_registry[event][i].cb)
+      count++;
+  void (**snapshot)(void) = NULL;
+  if (count) {
+    snapshot = malloc(count * sizeof(*snapshot));
+    if (!snapshot) {
+      log_error("event_bus_trigger: out of memory");
+      event_bus_unlock();
+      return;
     }
+    size_t n = 0;
+    for (size_t i = 0; i < arrlenu(event_registry[event]); ++i)
+      if (event_registry[event][i].cb)
+        snapshot[n++] = event_registry[event][i].cb;
   }
+  event_bus_unlock();
+  for (size_t i = 0; i < count; ++i) {
+    if (snapshot[i])
+      snapshot[i]();
+  }
+  free(snapshot);
 }

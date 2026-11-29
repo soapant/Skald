@@ -361,6 +361,14 @@ void Platform_MutexLock(void *mutex);
 void Platform_MutexUnlock(void *mutex);
 bool Platform_MutexTryLock(void *mutex);
 
+typedef struct PlatformCond PlatformCond;
+
+PlatformCond *Platform_CondCreate(void);
+void Platform_CondDestroy(PlatformCond *cond);
+bool Platform_CondWaitTimed(PlatformCond *cond, void *mutex, long long us);
+void Platform_CondSignal(PlatformCond *cond);
+void Platform_CondBroadcast(PlatformCond *cond);
+
 #define PLATFORM_BUILD_ARGV_MAX 48
 bool Platform_GetFeatureBuildArgv(const char *src, const char *out_tmp,
                                   const char *argv[], size_t argv_cap);

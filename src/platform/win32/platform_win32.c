@@ -1683,6 +1683,39 @@ bool Platform_MutexTryLock(void *mutex) {
   return TryEnterCriticalSection((CRITICAL_SECTION *)mutex) != 0;
 }
 
+struct PlatformCond {
+  CONDITION_VARIABLE cv;
+};
+
+PlatformCond *Platform_CondCreate(void) {
+  PlatformCond *c = malloc(sizeof(*c));
+  if (!c)
+    return NULL;
+  InitializeConditionVariable(&c->cv);
+  return c;
+}
+
+void Platform_CondDestroy(PlatformCond *cond) { free(cond); }
+
+bool Platform_CondWaitTimed(PlatformCond *cond, void *mutex, long long us) {
+  if (!cond || !mutex || us < 0)
+    return false;
+  DWORD ms = (DWORD)((us + 999) / 1000);
+  if (ms < 1)
+    ms = 1;
+  return SleepConditionVariableCS(&cond->cv, (CRITICAL_SECTION *)mutex, ms) != 0;
+}
+
+void Platform_CondSignal(PlatformCond *cond) {
+  if (cond)
+    WakeConditionVariable(&cond->cv);
+}
+
+void Platform_CondBroadcast(PlatformCond *cond) {
+  if (cond)
+    WakeAllConditionVariable(&cond->cv);
+}
+
 void Platform_InvalidatePrompt(void) {
   HWND hwnd = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
   if (hwnd)

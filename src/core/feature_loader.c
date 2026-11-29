@@ -61,10 +61,8 @@ void deferred_init_run_all(void) {
   arrfree(cbs);
 }
 
-static void fl_copy(char *dst, size_t dst_size, const char *src) {
-  if (dst_size == 0)
-    return;
-  safe_copy(dst, dst_size, src);
+static bool fl_copy(char *dst, size_t dst_size, const char *src) {
+  return safe_copy(dst, dst_size, src);
 }
 
 #define MAX_PINS 16
@@ -269,8 +267,8 @@ static bool feature_dir(const char *name, char *out, size_t n) {
   }
   if (!name || !name[0])
     return false;
-  snprintf(out, n, "%s/%s", FeaturePath, name);
-  return true;
+  int written = snprintf(out, n, "%s/%s", FeaturePath, name);
+  return written >= 0 && (size_t)written < n;
 }
 
 static bool manifest_path(const char *name, char *out, size_t n) {
@@ -344,7 +342,8 @@ static void manifest_write_baseline(const char *name) {
   Platform_MkdirIfNotExists(dir);
   FeatureManifest m;
   memset(&m, 0, sizeof(m));
-  safe_copy(m.name, sizeof(m.name), name);
+  if (!safe_copy(m.name, sizeof(m.name), name))
+    return;
   if (!manifest_write_full(name, &m)) {
     log_error("manifest: failed to create baseline for feature '%s'", name);
     return;
@@ -352,22 +351,24 @@ static void manifest_write_baseline(const char *name) {
   log_info("manifest created for feature '%s'", name);
 }
 
-void feature_loader_owner_feature_name(const char *owner_path, char *out,
+bool feature_loader_owner_feature_name(const char *owner_path, char *out,
                                        size_t n) {
   if (!out || n == 0)
-    return;
+    return false;
   out[0] = '\0';
   if (!owner_path || !owner_path[0])
-    return;
+    return false;
   const char *base = strrchr(owner_path, '/');
   const char *bslash = strrchr(owner_path, '\\');
   if (bslash && (!base || bslash > base))
     base = bslash;
   base = base ? base + 1 : owner_path;
-  safe_copy(out, n, base);
+  if (!safe_copy(out, n, base))
+    return false;
   char *dot = strchr(out, '.');
   if (dot)
     *dot = '\0';
+  return true;
 }
 
 static void manifest_add_entry(const char *name, const char *section,
@@ -402,7 +403,8 @@ static void manifest_add_entry(const char *name, const char *section,
     log_warn("manifest add: %s is full in %s", path, section);
     return;
   }
-  safe_copy((char *)items + (size_t)count * item_size, item_size, value);
+  if (!safe_copy((char *)items + (size_t)count * item_size, item_size, value))
+    return;
   if (provides)
     m.provide_count++;
   else
@@ -419,8 +421,8 @@ void feature_loader_manifest_add_provides(const char *owner_path,
   char *name = (char *)malloc(name_cap);
   if (!name)
     return;
-  feature_loader_owner_feature_name(owner_path, name, name_cap);
-  if (!name[0]) {
+  if (!feature_loader_owner_feature_name(owner_path, name, name_cap) ||
+      !name[0]) {
     free(name);
     return;
   }
@@ -436,8 +438,8 @@ void feature_loader_manifest_add_depends(const char *owner_path,
   char *name = (char *)malloc(name_cap);
   if (!name)
     return;
-  feature_loader_owner_feature_name(owner_path, name, name_cap);
-  if (!name[0] || strcmp(name, dep_name) == 0) {
+  if (!feature_loader_owner_feature_name(owner_path, name, name_cap) ||
+      !name[0] || strcmp(name, dep_name) == 0) {
     free(name);
     return;
   }
@@ -449,11 +451,12 @@ static bool load_single(const char *dir, const char *filename) {
   if (!ensure_feature_capacity(feature_count + 1))
     return false;
   char full[1024];
-  safe_copy(full, sizeof(full), dir);
-  safe_cat(full, sizeof(full), "/");
-  safe_cat(full, sizeof(full), filename);
+  if (!safe_copy(full, sizeof(full), dir) || !safe_cat(full, sizeof(full), "/") ||
+      !safe_cat(full, sizeof(full), filename))
+    return false;
   char name[64];
-  fl_copy(name, sizeof(name), filename);
+  if (!fl_copy(name, sizeof(name), filename))
+    return false;
   char *dot = strrchr(name, '.');
   if (dot)
     *dot = '\0';
@@ -484,8 +487,9 @@ static bool load_single(const char *dir, const char *filename) {
 
 static bool load_named(const char *dir, const char *ext, const char *name) {
   char filename[128];
-  safe_copy(filename, sizeof(filename), name);
-  safe_cat(filename, sizeof(filename), ext);
+  if (!safe_copy(filename, sizeof(filename), name) ||
+      !safe_cat(filename, sizeof(filename), ext))
+    return false;
   return load_single(dir, filename);
 }
 
@@ -527,12 +531,15 @@ bool feature_loader_load_all_from_dir(const char *dir) {
     }
 
     char nm[64];
-    safe_copy(nm, sizeof(nm), dname);
+    if (!safe_copy(nm, sizeof(nm), dname))
+      continue;
     char *dot = strrchr(nm, '.');
     if (dot)
       *dot = '\0';
     manifest_write_baseline(nm);
-    safe_copy(names[n_names++], sizeof(names[0]), nm);
+    if (!safe_copy(names[n_names], sizeof(names[0]), nm))
+      continue;
+    n_names++;
   }
   Platform_DirClose(d);
   if (names_oom) {
@@ -645,7 +652,12 @@ static FailedFeature *s_failed;
 static void feature_mark_failed(const char *dir, long long mtime,
                                 const char *src_path) {
   FailedFeature *f = arraddnptr(s_failed, 1);
-  safe_copy(f->dir, sizeof(f->dir), dir);
+  if (!f)
+    return;
+  if (!safe_copy(f->dir, sizeof(f->dir), dir)) {
+    arrdelswap(s_failed, s_failed_count - 1);
+    return;
+  }
   f->src_mtime = mtime;
   f->src_size = 0;
   f->src_hash = 0;
@@ -689,8 +701,13 @@ static void lua_reload_mark(const char *name, long long mtime,
   LuaReloadStamp *stamp = lua_reload_stamp(name);
   if (!stamp) {
     stamp = arraddnptr(g_lua_stamps, 1);
+    if (!stamp)
+      return;
     memset(stamp, 0, sizeof(*stamp));
-    safe_copy(stamp->name, sizeof(stamp->name), name);
+    if (!safe_copy(stamp->name, sizeof(stamp->name), name)) {
+      arrdelswap(g_lua_stamps, g_lua_stamp_count - 1);
+      return;
+    }
   }
   stamp->mtime = mtime;
   stamp->size = 0;
@@ -863,11 +880,17 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
     if (ent_name[0] == '.')
       continue;
     char subpath[1024];
-    snprintf(subpath, sizeof(subpath), "%.255s/%.255s", FeaturePath, ent_name);
+    int sub_written =
+        snprintf(subpath, sizeof(subpath), "%s/%s", FeaturePath, ent_name);
+    if (sub_written < 0 || (size_t)sub_written >= sizeof(subpath))
+      continue;
     if (!Platform_DirExists(subpath))
       continue;
     char luasrc[1024];
-    snprintf(luasrc, sizeof(luasrc), "%.255s/%.255s.lua", subpath, ent_name);
+    int lua_written =
+        snprintf(luasrc, sizeof(luasrc), "%s/%s.lua", subpath, ent_name);
+    if (lua_written < 0 || (size_t)lua_written >= sizeof(luasrc))
+      continue;
     long long lua_mtime = 0;
     if (Platform_FileInfo(luasrc, &lua_mtime, NULL) &&
         lua_reload_changed(ent_name, lua_mtime, luasrc)) {
@@ -880,7 +903,9 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
     }
 
     char src[1024], dll[1024];
-    snprintf(src, sizeof(src), "%.255s/%.255s.c", subpath, ent_name);
+    int src_written = snprintf(src, sizeof(src), "%s/%s.c", subpath, ent_name);
+    if (src_written < 0 || (size_t)src_written >= sizeof(src))
+      continue;
     snprintf(dll, sizeof(dll), "build/features/%.255s%.8s", ent_name, ext);
     long long src_mtime = 0;
     if (!Platform_FileInfo(src, &src_mtime, NULL))
@@ -1238,7 +1263,10 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
     }
     manifest_write_baseline(name);
     char new_src[512];
-    fl_copy(new_src, sizeof(new_src), src_path);
+    if (!fl_copy(new_src, sizeof(new_src), src_path)) {
+      UNLOCK();
+      return false;
+    }
     char *uniquepath = NULL;
     LibHandle h = NULL;
     if (!feature_reload_prepare(src_path, new_src, name,
@@ -1272,7 +1300,12 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
     return true;
   }
   char file[512];
-  snprintf(file, sizeof(file), "%s%s", name, Platform_LibExtension());
+  int written =
+      snprintf(file, sizeof(file), "%s%s", name, Platform_LibExtension());
+  if (written < 0 || (size_t)written >= sizeof(file)) {
+    UNLOCK();
+    return false;
+  }
   bool ok = load_single("build/features", file);
   UNLOCK();
   log_info("feature_loader_reload completed");

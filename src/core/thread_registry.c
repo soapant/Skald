@@ -22,17 +22,18 @@ static int thread_cap = 0;
 static void *thread_mtx = NULL;
 static bool thread_mtx_failed = false;
 
-static void thread_reg_lock(void) {
+static bool thread_reg_lock(void) {
   if (!thread_mtx && !thread_mtx_failed) {
     thread_mtx = lazy_mutex_get(&thread_mtx);
     if (!thread_mtx) {
       thread_mtx_failed = true;
-      log_error("thread_registry: mutex creation failed; registry will run "
-                "unsynchronized");
+      log_error("thread_registry: mutex creation failed; refusing operation");
     }
   }
-  if (thread_mtx)
-    Platform_MutexLock(thread_mtx);
+  if (!thread_mtx)
+    return false;
+  Platform_MutexLock(thread_mtx);
+  return true;
 }
 
 static void thread_reg_unlock(void) {
@@ -43,7 +44,8 @@ static void thread_reg_unlock(void) {
 bool thread_registry_add(void *ctx, const char *owner_path) {
   if (!ctx)
     return false;
-  thread_reg_lock();
+  if (!thread_reg_lock())
+    return false;
   if (thread_count >= thread_cap) {
     int cap = thread_cap > 0 ? thread_cap * 2 : 16;
     ThreadEntry *grown = realloc(threads, (size_t)cap * sizeof(*threads));
@@ -66,7 +68,8 @@ bool thread_registry_add(void *ctx, const char *owner_path) {
 void thread_registry_finish(const void *ctx) {
   if (!ctx)
     return;
-  thread_reg_lock();
+  if (!thread_reg_lock())
+    return;
   for (int i = 0; i < thread_count; i++) {
     if (threads[i].ctx == ctx) {
       owner_tag_clear(&threads[i].tag);
@@ -85,7 +88,8 @@ void thread_registry_finish(const void *ctx) {
 bool thread_registry_owner_active(const char *owner_path) {
   if (!owner_path || !owner_path[0])
     return false;
-  thread_reg_lock();
+  if (!thread_reg_lock())
+    return false;
   bool active = false;
   for (int i = 0; i < thread_count; i++) {
     if (owner_tag_active(&threads[i].tag, owner_path)) {
@@ -144,6 +148,8 @@ typedef struct {
   double seconds;
   void (*callback)(void);
   int stop;
+  void *mutex;
+  PlatformCond *cond;
 } RunEveryArgs;
 
 typedef struct RunEveryEntry {
@@ -156,10 +162,13 @@ typedef struct RunEveryEntry {
 static RunEveryEntry *run_every_head = NULL;
 static void *run_every_mtx = NULL;
 
-static void run_every_lock(void) {
-  lazy_mutex_get(&run_every_mtx);
-  if (run_every_mtx)
-    Platform_MutexLock(run_every_mtx);
+static bool run_every_lock(void) {
+  if (!lazy_mutex_get(&run_every_mtx)) {
+    log_error("thread_registry: timer mutex unavailable; refusing operation");
+    return false;
+  }
+  Platform_MutexLock(run_every_mtx);
+  return true;
 }
 
 static void run_every_unlock(void) {
@@ -170,17 +179,17 @@ static void run_every_unlock(void) {
 static void *run_every_thread(void *arg) {
   RunEveryArgs *args = (RunEveryArgs *)arg;
   for (;;) {
-    if (__atomic_load_n(&args->stop, __ATOMIC_RELAXED))
+    if (__atomic_load_n(&args->stop, __ATOMIC_ACQUIRE))
       return NULL;
-    double remaining = args->seconds;
-    while (remaining > 0.0) {
-      if (__atomic_load_n(&args->stop, __ATOMIC_RELAXED))
-        return NULL;
-      double step = remaining >= 0.05 ? 0.05 : remaining;
-      Platform_SleepSeconds(step);
-      remaining -= step;
-    }
-    if (__atomic_load_n(&args->stop, __ATOMIC_RELAXED))
+    long long us = (long long)(args->seconds * 1000000.0);
+    if (us < 1000)
+      us = 1000;
+    Platform_MutexLock(args->mutex);
+    if (!__atomic_load_n(&args->stop, __ATOMIC_ACQUIRE))
+      Platform_CondWaitTimed(args->cond, args->mutex, us);
+    bool stopped = __atomic_load_n(&args->stop, __ATOMIC_ACQUIRE);
+    Platform_MutexUnlock(args->mutex);
+    if (stopped)
       return NULL;
     args->callback();
   }
@@ -199,9 +208,22 @@ void run_every_start(double seconds, void (*callback)(void)) {
   args->seconds = seconds;
   args->callback = callback;
   args->stop = 0;
+  args->mutex = Platform_MutexCreate();
+  args->cond = Platform_CondCreate();
+  if (!args->mutex || !args->cond) {
+    log_error("sk_timer_every: synchronization allocation failed");
+    if (args->mutex)
+      Platform_MutexDestroy(args->mutex);
+    if (args->cond)
+      Platform_CondDestroy(args->cond);
+    free(args);
+    return;
+  }
   RunEveryEntry *entry = malloc(sizeof(RunEveryEntry));
   if (!entry) {
     log_error("sk_timer_every: malloc failed");
+    Platform_CondDestroy(args->cond);
+    Platform_MutexDestroy(args->mutex);
     free(args);
     return;
   }
@@ -213,11 +235,25 @@ void run_every_start(double seconds, void (*callback)(void)) {
   if (!entry->thread) {
     log_error("sk_timer_every: thread creation failed");
     owner_tag_clear(&entry->tag);
+    Platform_CondDestroy(args->cond);
+    Platform_MutexDestroy(args->mutex);
     free(entry);
     free(args);
     return;
   }
-  run_every_lock();
+  if (!run_every_lock()) {
+    __atomic_store_n(&args->stop, 1, __ATOMIC_RELEASE);
+    Platform_MutexLock(args->mutex);
+    Platform_CondSignal(args->cond);
+    Platform_MutexUnlock(args->mutex);
+    Platform_ThreadJoin(entry->thread);
+    owner_tag_clear(&entry->tag);
+    Platform_CondDestroy(args->cond);
+    Platform_MutexDestroy(args->mutex);
+    free(entry);
+    free(args);
+    return;
+  }
   entry->next = run_every_head;
   run_every_head = entry;
   run_every_unlock();
@@ -227,7 +263,8 @@ OWNER_PURGE_REGISTER2(run_every_purge_owner)
 
 void run_every_purge_owner(const char *path_a, const char *path_b) {
   RunEveryEntry *mine = NULL;
-  run_every_lock();
+  if (!run_every_lock())
+    return;
   RunEveryEntry **pp = &run_every_head;
   while (*pp) {
     RunEveryEntry *e = *pp;
@@ -243,10 +280,15 @@ void run_every_purge_owner(const char *path_a, const char *path_b) {
   while (mine) {
     RunEveryEntry *e = mine;
     mine = e->next;
-    __atomic_store_n(&e->args->stop, 1, __ATOMIC_RELAXED);
+    __atomic_store_n(&e->args->stop, 1, __ATOMIC_RELEASE);
+    Platform_MutexLock(e->args->mutex);
+    Platform_CondSignal(e->args->cond);
+    Platform_MutexUnlock(e->args->mutex);
     if (e->thread)
       Platform_ThreadJoin(e->thread);
     owner_tag_clear(&e->tag);
+    Platform_CondDestroy(e->args->cond);
+    Platform_MutexDestroy(e->args->mutex);
     free(e->args);
     free(e);
   }

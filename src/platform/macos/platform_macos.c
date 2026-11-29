@@ -692,6 +692,55 @@ bool Platform_MutexTryLock(void *mutex) {
   return pthread_mutex_trylock(mutex) == 0;
 }
 
+struct PlatformCond {
+  pthread_cond_t cond;
+};
+
+PlatformCond *Platform_CondCreate(void) {
+  PlatformCond *c = malloc(sizeof(*c));
+  if (!c)
+    return NULL;
+  if (pthread_cond_init(&c->cond, NULL) != 0) {
+    free(c);
+    return NULL;
+  }
+  return c;
+}
+
+void Platform_CondDestroy(PlatformCond *cond) {
+  if (!cond)
+    return;
+  pthread_cond_destroy(&cond->cond);
+  free(cond);
+}
+
+bool Platform_CondWaitTimed(PlatformCond *cond, void *mutex, long long us) {
+  if (!cond || !mutex || us < 0)
+    return false;
+  struct timespec ts;
+  clock_gettime(CLOCK_REALTIME, &ts);
+  ts.tv_sec += (time_t)(us / 1000000LL);
+  ts.tv_nsec += (long)(us % 1000000LL) * 1000L;
+  if (ts.tv_nsec >= 1000000000L) {
+    ts.tv_sec += 1;
+    ts.tv_nsec -= 1000000000L;
+  }
+  int rc = pthread_cond_timedwait(&cond->cond, (pthread_mutex_t *)mutex, &ts);
+  while (rc == EINTR)
+    rc = pthread_cond_timedwait(&cond->cond, (pthread_mutex_t *)mutex, &ts);
+  return rc == 0;
+}
+
+void Platform_CondSignal(PlatformCond *cond) {
+  if (cond)
+    pthread_cond_signal(&cond->cond);
+}
+
+void Platform_CondBroadcast(PlatformCond *cond) {
+  if (cond)
+    pthread_cond_broadcast(&cond->cond);
+}
+
 bool Platform_GetFeatureBuildArgv(const char *src, const char *out_tmp,
                                   const char *argv[], size_t argv_cap) {
   UNUSED(src);

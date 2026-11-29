@@ -113,12 +113,10 @@ char *reload_lib_unique_copy(const char *src, const char *base, int seq,
   char seqbuf[32];
   snprintf(seqbuf, sizeof(seqbuf), ".hot%d", seq);
   char basebuf[1024];
-  size_t base_len = strlen(base);
-  size_t trim = hot_suffix_len(base, base_len);
-  if (trim < sizeof(basebuf))
-    memcpy(basebuf, base, trim), basebuf[trim] = '\0';
-  else
-    snprintf(basebuf, sizeof(basebuf), "%s", base);
+  if (!safe_copy(basebuf, sizeof(basebuf), base))
+    return NULL;
+  size_t base_len = strlen(basebuf);
+  basebuf[hot_suffix_len(basebuf, base_len)] = '\0';
   base = basebuf;
   base_len = strlen(basebuf);
   size_t seq_len = strlen(seqbuf);
@@ -198,11 +196,14 @@ typedef struct {
 static LibraryTrack *library_track;
 static void *library_track_mutex;
 
-static void *library_track_lock(void) {
+static bool library_track_lock(void) {
   library_track_mutex = lazy_mutex_get(&library_track_mutex);
-  if (library_track_mutex)
-    Platform_MutexLock(library_track_mutex);
-  return library_track_mutex;
+  if (!library_track_mutex) {
+    log_error("reload_lib: mutex unavailable, refusing operation");
+    return false;
+  }
+  Platform_MutexLock(library_track_mutex);
+  return true;
 }
 
 static void library_track_unlock(void) {
@@ -211,16 +212,21 @@ static void library_track_unlock(void) {
 }
 
 void library_track_add(void *lib, const char *canon) {
-  library_track_lock();
+  if (!library_track_lock())
+    return;
   LibraryTrack *e = arraddnptr(library_track, 1);
-  e->lib = lib;
-  safe_copy(e->canon, sizeof(e->canon), canon);
+  if (e) {
+    e->lib = lib;
+    if (!safe_copy(e->canon, sizeof(e->canon), canon))
+      arrdelswap(library_track, arrlenu(library_track) - 1);
+  }
   library_track_unlock();
 }
 
 LibraryTrackRemoveResult
 library_track_remove_checked(void *lib, const char *caller_canon) {
-  library_track_lock();
+  if (!library_track_lock())
+    return LIB_TRACK_NOT_FOUND;
   LibraryTrackRemoveResult result = LIB_TRACK_NOT_FOUND;
   size_t found = arrlenu(library_track);
   for (size_t i = 0; i < arrlenu(library_track); i++) {

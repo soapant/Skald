@@ -20,28 +20,31 @@
 static char s_data_dir_override[1024];
 
 void data_dir_set_override(const char *path) {
-  s_data_dir_override[0] = '\0';
-  if (path)
-    safe_copy(s_data_dir_override, sizeof(s_data_dir_override), path);
+  if (!path || !path[0]) {
+    s_data_dir_override[0] = '\0';
+    return;
+  }
+  char tmp[sizeof(s_data_dir_override)];
+  if (!safe_copy(tmp, sizeof(tmp), path))
+    return;
+  memcpy(s_data_dir_override, tmp, strlen(tmp) + 1);
 }
 
 bool data_dir(char *out, size_t out_len) {
   if (!out || out_len == 0)
     return false;
-  if (s_data_dir_override[0]) {
-    safe_copy(out, out_len, s_data_dir_override);
-    return true;
-  }
+  if (s_data_dir_override[0])
+    return safe_copy(out, out_len, s_data_dir_override);
   const char *home = Platform_GetRealHome();
   if (!home || !home[0])
     return false;
-  safe_copy(out, out_len, home);
+  if (!safe_copy(out, out_len, home))
+    return false;
 #if defined(_WIN32)
-  safe_cat(out, out_len, "\\AppData\\Roaming\\Skald");
+  return safe_cat(out, out_len, "\\AppData\\Roaming\\Skald");
 #else
-  safe_cat(out, out_len, "/.local/share/skald");
+  return safe_cat(out, out_len, "/.local/share/skald");
 #endif
-  return true;
 }
 
 static void path_fold_exe(char *out) {
@@ -73,9 +76,10 @@ bool temp_file_write(TempFileWrite *argspec) {
   if (!Platform_TempDirPath(dir, sizeof(dir)))
     return false;
   const char sep[2] = {(char)FEAT_SEP, '\0'};
-  safe_copy(argspec->out_path, argspec->out_len, dir);
-  safe_cat(argspec->out_path, argspec->out_len, sep);
-  safe_cat(argspec->out_path, argspec->out_len, argspec->name);
+  if (!safe_copy(argspec->out_path, argspec->out_len, dir) ||
+      !safe_cat(argspec->out_path, argspec->out_len, sep) ||
+      !safe_cat(argspec->out_path, argspec->out_len, argspec->name))
+    return false;
   FILE *f = fopen(argspec->out_path, "wb");
   if (!f)
     return false;
@@ -100,27 +104,17 @@ bool expand_path(const char *template_path, char *out, size_t out_size) {
        template_path[1] == '\0')) {
     const char *home = Platform_GetRealHome();
     if (home && home[0]) {
-      size_t hn = strlen(home);
-      size_t total = 0;
-      if (hn < out_size) {
-        memcpy(out, home, hn);
-        total = hn;
-      }
-      const char *rest = template_path + 1;
-      while (*rest && total < out_size - 1)
-        out[total++] = *rest++;
-      out[total] = '\0';
+      if (!safe_copy(out, out_size, home))
+        return false;
+      if (!safe_cat(out, out_size, template_path + 1))
+        return false;
       path_fold_exe(out);
       return true;
     }
   }
 
-  size_t o = 0;
-  const char *p = template_path;
-  while (*p != '\0' && o < out_size - 1) {
-    out[o++] = *p++;
-  }
-  out[o] = '\0';
+  if (!safe_copy(out, out_size, template_path))
+    return false;
   path_fold_exe(out);
   return true;
 }
@@ -136,13 +130,13 @@ bool feature_path_get(const char *feature, const char *name, char *out,
   Platform_MkdirIfNotExists(dir_path);
   const char sep[2] = {(char)FEAT_SEP, '\0'};
   char feat_path[720];
-  safe_copy(feat_path, sizeof(feat_path), dir_path);
-  safe_cat(feat_path, sizeof(feat_path), sep);
-  safe_cat(feat_path, sizeof(feat_path), feature);
+  if (!safe_copy(feat_path, sizeof(feat_path), dir_path) ||
+      !safe_cat(feat_path, sizeof(feat_path), sep) ||
+      !safe_cat(feat_path, sizeof(feat_path), feature) ||
+      !safe_copy(out, out_len, feat_path) ||
+      !safe_cat(out, out_len, sep) || !safe_cat(out, out_len, name))
+    return false;
   Platform_MkdirIfNotExists(feat_path);
-  safe_copy(out, out_len, feat_path);
-  safe_cat(out, out_len, sep);
-  safe_cat(out, out_len, name);
   return true;
 }
 
@@ -155,9 +149,10 @@ bool feature_path_data_dir_exists(const char *stem) {
     return false;
   char stemdir[720];
   const char sep[2] = {(char)FEAT_SEP, '\0'};
-  safe_copy(stemdir, sizeof(stemdir), dir_path);
-  safe_cat(stemdir, sizeof(stemdir), sep);
-  safe_cat(stemdir, sizeof(stemdir), stem);
+  if (!safe_copy(stemdir, sizeof(stemdir), dir_path) ||
+      !safe_cat(stemdir, sizeof(stemdir), sep) ||
+      !safe_cat(stemdir, sizeof(stemdir), stem))
+    return false;
   return Platform_DirExists(stemdir);
 }
 
