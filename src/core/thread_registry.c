@@ -193,7 +193,7 @@ void run_every_start(double seconds, void (*callback)(void)) {
     seconds = 0.01;
   RunEveryArgs *args = malloc(sizeof(RunEveryArgs));
   if (!args) {
-    log_error("sk_run_every: malloc failed");
+    log_error("sk_timer_every: malloc failed");
     return;
   }
   args->seconds = seconds;
@@ -201,7 +201,7 @@ void run_every_start(double seconds, void (*callback)(void)) {
   args->stop = 0;
   RunEveryEntry *entry = malloc(sizeof(RunEveryEntry));
   if (!entry) {
-    log_error("sk_run_every: malloc failed");
+    log_error("sk_timer_every: malloc failed");
     free(args);
     return;
   }
@@ -211,7 +211,7 @@ void run_every_start(double seconds, void (*callback)(void)) {
   entry->thread =
       thread_create_ex(run_every_thread, args, (void *)(uintptr_t)callback);
   if (!entry->thread) {
-    log_error("sk_run_every: thread creation failed");
+    log_error("sk_timer_every: thread creation failed");
     owner_tag_clear(&entry->tag);
     free(entry);
     free(args);

@@ -5,7 +5,7 @@
 #include "helpers/helpers_input_state.h"
 
 TEST(scroll_event_queue_roundtrip) {
-  sk_clear_scroll_queue();
+  sk_mouse_wheel_queue_clear();
   ScrollEvent a = {0};
   a.x = 10;
   a.y = 20;
@@ -18,20 +18,20 @@ TEST(scroll_event_queue_roundtrip) {
   b.dx = 2;
   global_scroll_push(&b);
 
-  ASSERT_EQ_INT(sk_scroll_queue_len(), 2);
+  ASSERT_EQ_INT(sk_mouse_wheel_queue_len(), 2);
   SkScrollEvent ev = {0};
-  ASSERT_TRUE(sk_poll_scroll(&ev));
+  ASSERT_TRUE(sk_mouse_wheel_poll(&ev));
   ASSERT_EQ_INT(ev.x, 10);
   ASSERT_EQ_INT(ev.y, 20);
   ASSERT_EQ_INT(ev.dy, -1);
   ASSERT_EQ_INT(ev.mods, 3);
-  ASSERT_TRUE(sk_poll_scroll(&ev));
+  ASSERT_TRUE(sk_mouse_wheel_poll(&ev));
   ASSERT_EQ_INT(ev.dx, 2);
-  ASSERT_FALSE(sk_poll_scroll(&ev));
+  ASSERT_FALSE(sk_mouse_wheel_poll(&ev));
 }
 
 TEST(scroll_area_wheel_clamps_offset) {
-  sk_set_draw_offset(SK_POS(0, 0));
+  sk_draw_set_offset(SK_POS(0, 0));
   int off_y = 0;
   SkScrollSpec spec = {
       .name = "test-scroll-area",
@@ -44,7 +44,7 @@ TEST(scroll_area_wheel_clamps_offset) {
       .off_y = &off_y,
       .wheel_px = 48,
   };
-  ASSERT_TRUE(ski_scroll_begin(&spec));
+  ASSERT_TRUE(ski_scroll_area_begin(&spec));
   ASSERT_EQ_INT(off_y, 0);
   ScrollWheelDispatch wheel = {.root_x = 10, .root_y = 10, .dy = 1};
   ASSERT_TRUE(scroll_area_dispatch_wheel(&wheel));
@@ -59,14 +59,14 @@ TEST(scroll_area_wheel_clamps_offset) {
   wheel.root_y = 500;
   wheel.dy = 1;
   ASSERT_FALSE(scroll_area_dispatch_wheel(&wheel));
-  sk_scroll_end();
-  SkPos off = sk_get_draw_offset();
+  sk_scroll_area_end();
+  SkPos off = sk_draw_get_offset();
   ASSERT_EQ_INT(off.x, 0);
   ASSERT_EQ_INT(off.y, 0);
 }
 
 TEST(scroll_area_wheel_ignores_stale_popup) {
-  sk_set_draw_offset(SK_POS(0, 0));
+  sk_draw_set_offset(SK_POS(0, 0));
   int off_y = 0;
   SkScrollSpec spec = {
       .name = "stale-popup-scroll",
@@ -78,7 +78,7 @@ TEST(scroll_area_wheel_ignores_stale_popup) {
       .off_y = &off_y,
       .wheel_px = 48,
   };
-  ASSERT_TRUE(ski_scroll_begin(&spec));
+  ASSERT_TRUE(ski_scroll_area_begin(&spec));
 
   Popup stale = {0};
   ScrollWheelDispatch wheel = {
@@ -89,7 +89,7 @@ TEST(scroll_area_wheel_ignores_stale_popup) {
   ASSERT_TRUE(scroll_area_dispatch_wheel(&wheel));
   ASSERT_EQ_INT(off_y, 48);
 
-  sk_scroll_end();
+  sk_scroll_area_end();
 }
 
 int main(void) {

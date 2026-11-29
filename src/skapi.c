@@ -122,7 +122,7 @@ const SkClipboardEntry *sk_clipboard_history_get(size_t index) {
   return clipboard_history_get(index);
 }
 
-const SkClipboardEntry *sk_clipboard_latest(void) {
+const SkClipboardEntry *sk_clipboard_history_latest(void) {
 
   size_t n = clipboard_history_count();
   if (n == 0)
@@ -130,9 +130,9 @@ const SkClipboardEntry *sk_clipboard_latest(void) {
   return clipboard_history_get(n - 1);
 }
 
-void sk_clipboard_clear_history(void) { clipboard_clear_history(); }
+void sk_clipboard_history_clear(void) { clipboard_clear_history(); }
 
-bool sk_copy_to_clipboard(const char *text) {
+bool sk_clipboard_copy(const char *text) {
   if (text == NULL)
     return 0;
   bool ok = Platform_CopyToClipboard(text);
@@ -141,7 +141,7 @@ bool sk_copy_to_clipboard(const char *text) {
   return ok;
 }
 
-bool sk_copy_file_path(const char *path) {
+bool sk_clipboard_copy_file_path(const char *path) {
   if (!path)
     return false;
   return clipboard_set_path(path);
@@ -165,7 +165,7 @@ bool ski_dir_scan(const SkDirScanSpec *spec) {
       .max_depth = spec->max_depth});
 }
 
-char *sk_search_file_in_dir(const char *directory, const char *search_string) {
+char *sk_file_find_in_dir(const char *directory, const char *search_string) {
 
   if (!directory)
     return NULL;
@@ -177,7 +177,7 @@ char *sk_search_file_in_dir(const char *directory, const char *search_string) {
   return sk_search_file_in_dir_platform(directory, search_string);
 }
 
-bool sk_launch_with_args(const char *path, const char *args) {
+bool sk_process_launch(const char *path, const char *args) {
   if (!path) {
     return false;
   }
@@ -188,7 +188,7 @@ bool sk_launch_with_args(const char *path, const char *args) {
   return sk_launch_with_args_platform(expanded, args);
 }
 
-bool sk_launch_with_args_as_admin(const char *path, const char *args) {
+bool sk_process_launch_as_admin(const char *path, const char *args) {
   if (!path)
     return false;
   char expanded[MAX_PATH];
@@ -197,7 +197,7 @@ bool sk_launch_with_args_as_admin(const char *path, const char *args) {
   return sk_launch_with_args_as_admin_platform(expanded, args);
 }
 
-bool ski_add_dep(const char *dep_name, const char *owner_file) {
+bool ski_feature_add_dep(const char *dep_name, const char *owner_file) {
   return cc_add_dep(dep_name, owner_file);
 }
 
@@ -223,11 +223,11 @@ void sk_cap_bind_declare(const char *key, void *consumer) {
   cap_bind_declare(key, consumer);
 }
 
-SkStringList sk_load_file_list(const char *filepath) {
+SkStringList sk_file_read_lines(const char *filepath) {
   return load_file_list_from(__builtin_return_address(0), filepath);
 }
 
-char *sk_load_file(const char *filepath) {
+char *sk_file_read_feature(const char *filepath) {
   if (!filepath)
     return NULL;
   char full[MAX_PATH];
@@ -236,12 +236,12 @@ char *sk_load_file(const char *filepath) {
                                .name = filepath,
                                .full = full,
                                .cap = sizeof(full),
-                               .func = "sk_load_file"}))
+                               .func = "sk_file_read_feature"}))
     return NULL;
   return file_read_all_alloc(full);
 }
 
-bool sk_free_list(const char *list[], int count) {
+bool sk_list_free(const char *list[], int count) {
   if (!list || count <= 0)
     return false;
   for (int i = 0; i < count; i++)
@@ -249,7 +249,7 @@ bool sk_free_list(const char *list[], int count) {
   return true;
 }
 
-void sk_free_string_list(SkStringList *list) {
+void sk_string_list_free(SkStringList *list) {
   if (!list) {
     return;
   }
@@ -262,7 +262,7 @@ void sk_free_string_list(SkStringList *list) {
   list->count = 0;
 }
 
-void sk_free_files_list(ListOfFiles *list) {
+void sk_file_list_free(ListOfFiles *list) {
   if (!list) {
     return;
   }
@@ -272,7 +272,7 @@ void sk_free_files_list(ListOfFiles *list) {
   list->capacity = 0;
 }
 
-bool sk_free_window_list(SkWindowList *list) {
+bool sk_window_list_free(SkWindowList *list) {
   if (!list)
     return false;
   if (list->windows) {
@@ -285,7 +285,7 @@ bool sk_free_window_list(SkWindowList *list) {
   return true;
 }
 
-bool sk_append_to_file(const char *filepath, const char *line) {
+bool sk_file_append_line(const char *filepath, const char *line) {
   if (!filepath || !line)
     return false;
   char full[MAX_PATH];
@@ -327,7 +327,7 @@ bool sk_append_to_file(const char *filepath, const char *line) {
   return true;
 }
 
-bool sk_write_to_file(const char *filepath, const char *lines[], int count) {
+bool sk_file_write_lines(const char *filepath, const char *lines[], int count) {
   return write_lines_from(__builtin_return_address(0), filepath, lines, count);
 }
 
@@ -379,7 +379,7 @@ bool ski_store_clear(const char *feature, const char *key) {
   return feature_store_clear(feature, key);
 }
 
-char *sk_write_temp_file(const char *name, const void *data, size_t len) {
+char *sk_file_write_temp(const char *name, const void *data, size_t len) {
   char path[2048];
   if (!temp_file_write(&(TempFileWrite){.name = name,
                                         .data = data,
@@ -390,7 +390,7 @@ char *sk_write_temp_file(const char *name, const void *data, size_t len) {
   return strdup(path);
 }
 
-char *sk_read_file_to_string(const char *path, size_t *out_len) {
+char *sk_file_read_with_len(const char *path, size_t *out_len) {
   if (!path)
     return NULL;
   char expanded[MAX_PATH];
@@ -404,13 +404,13 @@ char *sk_read_file_to_string(const char *path, size_t *out_len) {
   return buf;
 }
 
-char *sk_read_entire_file(const char *full_path) {
+char *sk_file_read(const char *full_path) {
   if (!full_path)
     return NULL;
   return file_read_all_alloc(full_path);
 }
 
-bool sk_write_string_to_file(const char *path, const char *content) {
+bool sk_file_write(const char *path, const char *content) {
   if (!path || !content)
     return false;
   char full[MAX_PATH];
@@ -445,33 +445,33 @@ bool sk_file_exists(const char *path) {
   return false;
 }
 
-bool sk_append_unique_line(const char *path, const char *line) {
+bool sk_file_append_unique_line(const char *path, const char *line) {
   if (!path || !line)
     return false;
-  SkStringList files = sk_load_file_list(path);
+  SkStringList files = sk_file_read_lines(path);
   for (size_t i = 0; i < files.count; i++)
     if (files.items[i] && strcmp(files.items[i], line) == 0) {
-      sk_free_string_list(&files);
+      sk_string_list_free(&files);
       return true;
     }
-  bool ok = sk_append_to_file(path, line);
-  sk_free_string_list(&files);
+  bool ok = sk_file_append_line(path, line);
+  sk_string_list_free(&files);
   return ok;
 }
 
-bool sk_remove_line(const char *path, const char *line) {
+bool sk_file_remove_line(const char *path, const char *line) {
   if (!path || !line)
     return false;
   return filter_lines_from(__builtin_return_address(0), path, line, false);
 }
 
-bool sk_remove_line_contains(const char *path, const char *substr) {
+bool sk_file_remove_line_containing(const char *path, const char *substr) {
   if (!path || !substr)
     return false;
   return filter_lines_from(__builtin_return_address(0), path, substr, true);
 }
 
-char *sk_parse_desktop_file(const char *path, bool *out_nodisplay) {
+char *sk_desktop_file_parse(const char *path, bool *out_nodisplay) {
 
   if (!path)
     return NULL;
@@ -511,7 +511,7 @@ char *sk_parse_desktop_file(const char *path, bool *out_nodisplay) {
   return found ? strdup(name_buf) : NULL;
 }
 
-bool ski_register_remapping(const SkRemappingSpec *spec) {
+bool ski_remap_register(const SkRemappingSpec *spec) {
   if (!spec || !spec->src || !spec->dst)
     return false;
   const char *const *wl = spec->whitelist;
@@ -527,7 +527,7 @@ bool ski_register_remapping(const SkRemappingSpec *spec) {
                                .caller = (void *)__builtin_return_address(0)});
 }
 
-bool ski_register_snippet(const SkSnippetSpec *spec) {
+bool ski_snippet_register(const SkSnippetSpec *spec) {
   if (!spec || !spec->trigger || (!spec->text && !spec->fn))
     return false;
   snippet_set_fire_fn(snippet_fire);
@@ -545,11 +545,11 @@ bool ski_register_snippet(const SkSnippetSpec *spec) {
       .caller = (void *)__builtin_return_address(0)});
 }
 
-bool sk_unregister_snippet(const char *trigger) {
+bool sk_snippet_unregister(const char *trigger) {
   return snippet_unregister_internal(trigger);
 }
 
-SkFeatureList sk_get_feature_list(void) {
+SkFeatureList sk_feature_list(void) {
   SkFeatureList list = {NULL, 0};
   int count = feature_list_count();
   if (count <= 0)
@@ -565,7 +565,7 @@ SkFeatureList sk_get_feature_list(void) {
   return list;
 }
 
-bool ski_register_hotkey(const SkHotkeySpec *spec) {
+bool ski_hotkey_register(const SkHotkeySpec *spec) {
   if (!spec || !spec->hotkey || (!spec->cb && !spec->cb_ud))
     return false;
   const char *const *wl = spec->whitelist;
@@ -589,7 +589,7 @@ bool ski_register_hotkey(const SkHotkeySpec *spec) {
   return true;
 }
 
-bool sk_unregister_hotkey(const char *hotkey) {
+bool sk_hotkey_unregister(const char *hotkey) {
   if (!hotkey)
     return false;
   HotkeyBinding binding = hotkey_convert_into_binding(
@@ -604,9 +604,9 @@ bool sk_unregister_hotkey(const char *hotkey) {
   return hotkey_unregister_internal(binding.vk, binding.modifiers);
 }
 
-void sk_disable_global_hotkeys(void) { hotkey_set_suspended(true); }
+void sk_hotkeys_disable(void) { hotkey_set_suspended(true); }
 
-void sk_enable_global_hotkeys(void) { hotkey_set_suspended(false); }
+void sk_hotkeys_enable(void) { hotkey_set_suspended(false); }
 
 void sk_hotkey_capture_begin(void) { hotkey_capture_begin(); }
 
@@ -635,7 +635,7 @@ char *sk_hotkey_for_ud(void *ud) {
   return hotkey_binding_format(hotkey_find_by_ud(ud));
 }
 
-void sk_register_deferred_init(void (*cb)(void)) { deferred_init_register(cb); }
+void sk_init_deferred(void (*cb)(void)) { deferred_init_register(cb); }
 
 char *sk_hotkey_for_callback(void (*cb)(void)) {
   return hotkey_binding_format(hotkey_find_by_callback((void (*)(void))cb));
@@ -650,7 +650,7 @@ bool sk_hotkey_taken(const char *hotkey) {
   return hotkey_is_taken(key.vk, key.mods);
 }
 
-void sk_free_feature_list(SkFeatureList *list) {
+void sk_feature_list_free(SkFeatureList *list) {
   if (!list)
     return;
   free(list->items);
@@ -658,32 +658,32 @@ void sk_free_feature_list(SkFeatureList *list) {
   list->count = 0;
 }
 
-char *sk_get_icon_path(const char *path) {
+char *sk_icon_path(const char *path) {
   if (!path)
     return NULL;
   return Platform_GetIconPath((char *)path);
 }
 
-bool sk_prewarm_image(const char *path) {
+bool sk_image_prewarm(const char *path) {
   if (!path || !path[0])
     return false;
   return Platform_PrewarmImage((char *)path);
 }
 
-int sk_get_icon_size(const char *icon_path) {
+int sk_icon_size(const char *icon_path) {
   if (!icon_path)
     return 0;
   return Platform_GetIconSize((char *)icon_path);
 }
 
-char *sk_run_terminal_command(const char *command) {
+char *sk_terminal_run(const char *command) {
   if (!command) {
     return NULL;
   }
   return Platform_RunTerminalCommand(command, false);
 }
 
-char *sk_run_argv(const char *const argv[], const char *stdin_data,
+char *sk_process_run_argv(const char *const argv[], const char *stdin_data,
                   int *out_status) {
 
   if (!argv || !argv[0])
@@ -698,27 +698,27 @@ char *sk_which(const char *command) {
   return Platform_FindExecutable(command);
 }
 
-char *sk_run_terminal_command_blocking(const char *command) {
+char *sk_terminal_run_blocking(const char *command) {
   if (!command)
     return NULL;
   return Platform_RunCommandAndGetOutput(command);
 }
 
-char *sk_run_terminal_command_and_open(const char *command) {
+char *sk_terminal_run_and_open(const char *command) {
   if (!command) {
     return NULL;
   }
   return Platform_RunTerminalCommand(command, true);
 }
 
-bool sk_launch_detached(const char *command) {
+bool sk_process_launch_detached(const char *command) {
   if (!command) {
     return false;
   }
   return Platform_LaunchDetached(command);
 }
 
-bool sk_launch_terminal_at_path(const char *path, const char *args) {
+bool sk_terminal_launch_at(const char *path, const char *args) {
   if (!path) {
     return false;
   }
@@ -733,7 +733,7 @@ bool sk_process_running(const char *name) {
   return Platform_ProcessRunning(name);
 }
 
-bool sk_terminate_process_by_name(const char *exe_name) {
+bool sk_process_terminate_by_name(const char *exe_name) {
   if (!exe_name)
     return false;
   return Platform_TerminateProcessByName(exe_name);
@@ -805,9 +805,7 @@ StringList sk_string_split(const char *str, const char *delimiter) {
   return String_Split(str, delimiter);
 }
 
-void sk_string_list_free(StringList *list) { string_list_free(list); }
-
-void ski_populate_listbox(const SkPopulateListbox *spec) {
+void ski_listbox_populate(const SkPopulateListbox *spec) {
   if (!spec)
     return;
   if (search_index_current())
@@ -867,13 +865,13 @@ void sk_search_activate(SkSearchIndex *idx, int hit_i) {
   search_index_activate(idx, hit_i);
 }
 
-bool sk_is_selected(ListBox *lb) {
+bool sk_listbox_has_selection(ListBox *lb) {
   if (!lb)
     return false;
   return lb->selected_index != -1;
 }
 
-void sk_set_edit_text(const char *text) {
+void sk_editbox_main_set_text(const char *text) {
   PromptState *state = current_prompt_state();
   if (!state || !state->eb)
     return;
@@ -881,7 +879,7 @@ void sk_set_edit_text(const char *text) {
   state->eb->cursor = (size_t)strlen(state->eb->filter);
 }
 
-void sk_set_edit_cursor(int position) {
+void sk_editbox_main_set_cursor(int position) {
   PromptState *state = current_prompt_state();
   if (!state || !state->eb)
     return;
@@ -890,12 +888,12 @@ void sk_set_edit_cursor(int position) {
   state->eb->cursor = cursor > len ? len : cursor;
 }
 
-int sk_get_edit_cursor(void) {
+int sk_editbox_main_cursor(void) {
   PromptState *state = current_prompt_state();
   return state && state->eb ? (int)state->eb->cursor : 0;
 }
 
-char *sk_get_edit_text(void) {
+char *sk_editbox_main_text(void) {
   PromptState *state = current_prompt_state();
   return state && state->eb ? strdup(state->eb->filter) : strdup("");
 }
@@ -998,24 +996,24 @@ void ski_message(const SkMessageSpec *spec) {
                                           .no_bg = spec->no_bg});
 }
 
-bool sk_launch_browser(const char *url) {
+bool sk_browser_open(const char *url) {
   if (!url) {
     return false;
   }
   return Platform_LaunchBrowserAtUrl(url, false);
 }
 
-bool sk_query_browser(const char *query) {
+bool sk_browser_search(const char *query) {
   if (!query)
     return false;
   return Platform_QueryBrowser(query);
 }
 
-char *sk_get_last_clipboard_entry(void) {
+char *sk_clipboard_last_text(void) {
   char *current = Platform_GetClipboardEntry();
   if (current) {
     if (current[0]) {
-      const SkClipboardEntry *latest = sk_clipboard_latest();
+      const SkClipboardEntry *latest = sk_clipboard_history_latest();
       if (!latest || latest->type != CLIPBOARD_TEXT || !latest->text ||
           strcmp(latest->text, current) != 0)
         clipboard_history_push_text(current);
@@ -1030,7 +1028,7 @@ char *sk_get_last_clipboard_entry(void) {
   return NULL;
 }
 
-bool sk_paste_from_clipboard(void) {
+bool sk_clipboard_paste(void) {
   char *content = Platform_GetClipboardEntry();
   if (!content)
     return false;
@@ -1039,13 +1037,13 @@ bool sk_paste_from_clipboard(void) {
   return ok;
 }
 
-bool sk_paste(const char *content) {
+bool sk_text_paste(const char *content) {
   if (!content)
     return false;
   return Platform_PasteContent(content);
 }
 
-char *ski_edit_text_popup(const SkEditPopupSpec *spec) {
+char *ski_editbox_popup(const SkEditPopupSpec *spec) {
   if (!spec)
     return NULL;
   const char *initial_text = spec->initial_text;
@@ -1092,14 +1090,14 @@ char *ski_edit_text_popup(const SkEditPopupSpec *spec) {
   return r ? strdup(r) : NULL;
 }
 
-bool sk_replace_line_in_file(const char *filepath, int line_index,
+bool sk_file_replace_line(const char *filepath, int line_index,
                              const char *new_text) {
   if (!filepath || !new_text || line_index < 0)
     return false;
-  SkStringList files = sk_load_file_list(filepath);
+  SkStringList files = sk_file_read_lines(filepath);
   if ((size_t)line_index >= files.count) {
 
-    sk_free_string_list(&files);
+    sk_string_list_free(&files);
     return false;
   }
   free(files.items[line_index]);
@@ -1107,52 +1105,52 @@ bool sk_replace_line_in_file(const char *filepath, int line_index,
   files.items[line_index] = strdup(new_text);
   if (!files.items[line_index]) {
 
-    sk_free_string_list(&files);
+    sk_string_list_free(&files);
     return false;
   }
-  bool ok = sk_write_to_file(filepath, (const char **)files.items, files.count);
-  sk_free_string_list(&files);
+  bool ok = sk_file_write_lines(filepath, (const char **)files.items, files.count);
+  sk_string_list_free(&files);
   return ok;
 }
 
-bool sk_focus_window_by_title(const char *title) {
+bool sk_window_focus_by_title(const char *title) {
   if (!title) {
     return false;
   }
   return Platform_FocusWindow(title);
 }
 
-SkWindowHandle sk_find_window_by_title(const char *title) {
+SkWindowHandle sk_window_find_by_title(const char *title) {
   return Platform_GetWindowByTitle(title);
 }
 
-SkWindowHandle sk_find_window_by_root_atom(const char *atom) {
+SkWindowHandle sk_window_find_by_root_atom(const char *atom) {
   return Platform_GetWindowByRootAtom(atom);
 }
 
-SkWindowHandle sk_find_window_by_id(const char *id) {
+SkWindowHandle sk_window_find_by_id(const char *id) {
   return Platform_GetWindowById(id);
 }
 
-SkWindowHandle sk_get_held_window(void) { return Platform_GetHeldWindow(); }
+SkWindowHandle sk_window_held(void) { return Platform_GetHeldWindow(); }
 
-bool sk_move_window(SkWindowHandle window, SkPos pos) {
+bool sk_window_move(SkWindowHandle window, SkPos pos) {
   return Platform_MoveWindow(window, pos.x, pos.y);
 }
 
-bool sk_set_window_size(SkWindowHandle window, int w, int h) {
+bool sk_window_set_size(SkWindowHandle window, int w, int h) {
   return Platform_SetWindowSize(window, w, h);
 }
 
-bool sk_set_window_opacity(SkWindowHandle window, int percent) {
+bool sk_window_set_opacity(SkWindowHandle window, int percent) {
   return Platform_SetWindowOpacityFor(window, percent);
 }
 
-SkRect sk_get_window_geometry(SkWindowHandle window) {
+SkRect sk_window_geometry(SkWindowHandle window) {
   return Platform_GetWindowGeometry(window);
 }
 
-bool ski_set_window_geometry(SkWindowHandle window, const SkRect *rect) {
+bool ski_window_set_geometry(SkWindowHandle window, const SkRect *rect) {
   if (!rect)
     return false;
   return Platform_SetWindowGeometry(window, *rect);
@@ -1173,9 +1171,9 @@ bool sk_window_send_message(SkWindowHandle window, const char *atom,
   return Platform_SendWindowMessage(window, atom, data);
 }
 
-bool sk_close_active_window(void) { return Platform_CloseActiveWindow(); }
+bool sk_active_close(void) { return Platform_CloseActiveWindow(); }
 
-bool sk_dismiss_message(const char *name) {
+bool sk_message_dismiss(const char *name) {
   return sk_dismiss_message_platform(name);
 }
 
@@ -1183,85 +1181,85 @@ bool sk_message_active(const char *name) {
   return Platform_MessageActive(name);
 }
 
-bool sk_toggle_fullscreen_active(void) {
+bool sk_active_toggle_fullscreen(void) {
   return Platform_ToggleFullscreenActive();
 }
 
-bool sk_move_active_window_to_monitor(bool right) {
+bool sk_active_move_to_monitor(bool right) {
   return Platform_MoveActiveWindowToMonitor(right);
 }
 
-bool sk_move_active_window_left(void) {
+bool sk_active_move_left(void) {
   return Platform_MoveActiveWindowLeft();
 }
 
-bool sk_move_active_window_right(void) {
+bool sk_active_move_right(void) {
   return Platform_MoveActiveWindowRight();
 }
 
-bool sk_focus_window_left(void) { return Platform_FocusWindowLeft(); }
+bool sk_window_focus_left(void) { return Platform_FocusWindowLeft(); }
 
-bool sk_focus_window_right(void) { return Platform_FocusWindowRight(); }
+bool sk_window_focus_right(void) { return Platform_FocusWindowRight(); }
 
-bool sk_move_active_window_up(void) { return Platform_MoveActiveWindowUp(); }
+bool sk_active_move_up(void) { return Platform_MoveActiveWindowUp(); }
 
-bool sk_move_active_window_down(void) {
+bool sk_active_move_down(void) {
   return Platform_MoveActiveWindowDown();
 }
 
-bool sk_focus_window_up(void) { return Platform_FocusWindowUp(); }
+bool sk_window_focus_up(void) { return Platform_FocusWindowUp(); }
 
-bool sk_focus_window_down(void) { return Platform_FocusWindowDown(); }
+bool sk_window_focus_down(void) { return Platform_FocusWindowDown(); }
 
-bool sk_toggle_minimized_active(void) {
+bool sk_active_toggle_minimized(void) {
   return Platform_MinimizeActiveWindow();
 }
 
-bool sk_toggle_maximize_active(void) {
+bool sk_active_toggle_maximized(void) {
   return Platform_ToggleMaximizeActiveWindow();
 }
 
-bool sk_toggle_always_on_top_active(void) {
+bool sk_active_toggle_always_on_top(void) {
   return Platform_ToggleAlwaysOnTopActiveWindow();
 }
 
-bool sk_raise_active_window(void) { return Platform_RaiseActiveWindow(); }
+bool sk_active_raise(void) { return Platform_RaiseActiveWindow(); }
 
-bool sk_lower_active_window(void) { return Platform_LowerActiveWindow(); }
+bool sk_active_lower(void) { return Platform_LowerActiveWindow(); }
 
-bool sk_center_active_window(void) { return Platform_CenterActiveWindow(); }
+bool sk_active_center(void) { return Platform_CenterActiveWindow(); }
 
-bool sk_snap_active_window(SnapPreset preset) {
+bool sk_active_snap(SnapPreset preset) {
   return Platform_SnapActiveWindow(preset);
 }
 
-long sk_get_active_window_pid(void) { return Platform_GetActiveWindowPid(); }
+long sk_active_pid(void) { return Platform_GetActiveWindowPid(); }
 
-bool sk_switch_to_workspace(int index) {
+bool sk_workspace_switch(int index) {
   return Platform_SwitchToWorkspace(index);
 }
 
-bool sk_move_active_window_to_workspace(int index) {
+bool sk_active_move_to_workspace(int index) {
   return Platform_MoveActiveWindowToWorkspace(index);
 }
 
-bool sk_set_active_window_opacity(int percent) {
+bool sk_active_set_opacity(int percent) {
   return Platform_SetActiveWindowOpacity(percent);
 }
 
-bool sk_close_windows_by_title(const char *needle) {
+bool sk_window_close_all_by_title(const char *needle) {
   return Platform_CloseWindowsByTitle(needle);
 }
 
-bool sk_close_windows_by_id(const char *needle) {
+bool sk_window_close_all_by_id(const char *needle) {
   return Platform_CloseWindowsById(needle);
 }
 
-bool sk_reload_config(void) { return config_reload(); }
+bool sk_config_reload(void) { return config_reload(); }
 
-bool sk_save_config(void) { return config_save(); }
+bool sk_config_save(void) { return config_save(); }
 
-void sk_refresh_ui(void) {
+void sk_refresh(void) {
   Platform_ResetUIScale();
   Platform_ApplyUIScale();
   Platform_PrewarmBackgroundPixmap();
@@ -1273,13 +1271,13 @@ void sk_request_refresh(void) {
   UI_RequestPopupRepaint();
 }
 
-bool sk_commit_config(void) {
-  bool ok = sk_save_config();
-  sk_refresh_ui();
+bool sk_config_commit(void) {
+  bool ok = sk_config_save();
+  sk_refresh();
   return ok;
 }
 
-const char *sk_get_theme(void) {
+const char *sk_theme_get(void) {
   const char *theme = atomic_load_explicit(&Theme, memory_order_acquire);
   return (theme && theme[0]) ? theme : NULL;
 }
@@ -1293,7 +1291,7 @@ const char *sk_theme_name_at(int index) {
   return e ? e->name : NULL;
 }
 
-bool sk_set_theme(const char *name) {
+bool sk_theme_set(const char *name) {
   if (!name || !name[0])
     return false;
   const ThemeEntry *e = theme_find(name);
@@ -1426,7 +1424,7 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
     return spec->y;
   WrappedWord *words = NULL;
   int count = 0, cap = 0;
-  int space_w = sk_get_text_width(" ", fs);
+  int space_w = sk_text_width(" ", fs);
   int pending_breaks = 0;
   int lead = 0;
   for (int si = 0; si < nseg; si++) {
@@ -1578,7 +1576,7 @@ int ski_text_wrap_layout(SkiTextWrapLayout *argspec) {
                                             .maxout = argspec->maxout});
 }
 
-int ski_measure_text_wrapped(const SkMeasureSpec *spec) {
+int ski_text_measure_wrapped(const SkMeasureSpec *spec) {
   if (!spec || !spec->text) {
     return 0;
   }
@@ -1603,7 +1601,7 @@ int ski_measure_text_wrapped(const SkMeasureSpec *spec) {
                                             .maxout = cap});
 }
 
-bool ski_place_editbox(const SkEditSpec *spec) {
+bool ski_editbox_place(const SkEditSpec *spec) {
   if (!spec)
     return false;
   EditSpec copy = {
@@ -1693,7 +1691,7 @@ bool ski_draw_image(const SkImageSpec *spec) {
       .path = path, .x = spec->x, .y = spec->y, .w = w, .h = h});
 }
 
-SkSize ski_get_image_size(const char *path, int *w, int *h) {
+SkSize ski_image_size(const char *path, int *w, int *h) {
   SkSize size = {0};
   if (w)
     *w = 0;
@@ -1743,7 +1741,7 @@ bool ski_draw_rect(const DrawRect *spec) {
   return ok;
 }
 
-int sk_rand_num_between(int min, int max) {
+int sk_random_between(int min, int max) {
   if (max < min) {
     int t = min;
     min = max;
@@ -1785,14 +1783,14 @@ SkRect ski_text_bounds(const SkTextBoundsSpec *spec) {
   return r;
 }
 
-int sk_get_text_width(const char *text, int font_size) {
+int sk_text_width(const char *text, int font_size) {
   if (!text)
     return 0;
   return Platform_MeasureTextWidth((MeasureTextWidth){
       .text = text, .len = (int)strlen(text), .font_size = font_size});
 }
 
-int sk_get_text_height(int font_size) {
+int sk_text_height(int font_size) {
   return Platform_GetTextLineHeight(font_size);
 }
 
@@ -1800,15 +1798,15 @@ ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t) {
   return color_lerp_bgr(a, b, t);
 }
 
-void sk_set_draw_offset(SkPos pos) { set_draw_offset(pos.x, pos.y); }
+void sk_draw_set_offset(SkPos pos) { set_draw_offset(pos.x, pos.y); }
 
-SkPos sk_get_draw_offset(void) {
+SkPos sk_draw_get_offset(void) {
   int x = 0, y = 0;
   get_draw_offset(&x, &y);
   return SK_POS(x, y);
 }
 
-bool ski_scroll_begin(const SkScrollSpec *spec) {
+bool ski_scroll_area_begin(const SkScrollSpec *spec) {
   if (!spec)
     return false;
   char *owner =
@@ -1831,7 +1829,7 @@ bool ski_scroll_begin(const SkScrollSpec *spec) {
   return ok;
 }
 
-void sk_scroll_end(void) { scroll_area_end(); }
+void sk_scroll_area_end(void) { scroll_area_end(); }
 
 char *sk_http_get(const char *url) { return http_get(url); }
 
@@ -1904,7 +1902,7 @@ bool sk_listbox_next(SkListItemCtx *out) {
   return listbox_next_common((ListItemCtx *)out);
 }
 
-bool ski_place_listbox(const SkList *spec) {
+bool ski_listbox_place(const SkList *spec) {
   if (!spec) {
     return false;
   }
@@ -1924,31 +1922,31 @@ bool ski_place_listbox(const SkList *spec) {
   return true;
 }
 
-bool sk_checkbox_is_checked(const char *name) {
+bool sk_checkbox_checked(const char *name) {
   return checkbox_is_checked(name, PLACE_CHECKBOX);
 }
 
-bool sk_checkbox_is_hovered(const char *name) {
+bool sk_checkbox_hovered(const char *name) {
   return checkbox_is_hovered(name, PLACE_CHECKBOX);
 }
 
-bool sk_checkbox_is_clicked(const char *name) {
+bool sk_checkbox_clicked(const char *name) {
   return checkbox_is_clicked(name, PLACE_CHECKBOX);
 }
 
-bool sk_button_is_checked(const char *name) {
+bool sk_button_checked(const char *name) {
   return checkbox_is_checked(name, PLACE_BUTTON);
 }
 
-bool sk_button_is_hovered(const char *name) {
+bool sk_button_hovered(const char *name) {
   return checkbox_is_hovered(name, PLACE_BUTTON);
 }
 
-bool sk_button_is_clicked(const char *name) {
+bool sk_button_clicked(const char *name) {
   return checkbox_take_clicked(name, PLACE_BUTTON);
 }
 
-bool ski_place_checkbox(const SkCheckbox *spec) {
+bool ski_checkbox_place(const SkCheckbox *spec) {
   if (!spec)
     return false;
   if (search_index_current()) {
@@ -1970,7 +1968,7 @@ bool ski_place_checkbox(const SkCheckbox *spec) {
   return checkbox_place(spec);
 }
 
-bool ski_place_slider(const SkSlider *spec) {
+bool ski_slider_place(const SkSlider *spec) {
   if (!spec)
     return false;
   if (search_index_current()) {
@@ -2002,25 +2000,25 @@ const char *sk_focus_name(void) { return focus_name(); }
 
 bool sk_focus_move_next(void) { return focus_move(1); }
 
-bool sk_focus_move_before(void) { return focus_move(-1); }
+bool sk_focus_move_prev(void) { return focus_move(-1); }
 
 bool sk_focus_move_dir(SkFocusDir dir) {
   return focus_move_direction((FocusDirection)dir);
 }
 
-bool sk_activate_focused(void) { return focus_activate(); }
+bool sk_focus_activate(void) { return focus_activate(); }
 
 bool sk_focus_adjust(int dir) { return focus_adjust(dir); }
 
-bool sk_set_focus(SkFocusKind kind) { return focus_set_kind((FocusKind)kind); }
+bool sk_focus_set(SkFocusKind kind) { return focus_set_kind((FocusKind)kind); }
 
 void sk_focus_clear(void) { focus_clear(); }
 
-bool sk_slider_is_hovered(const char *name) { return slider_is_hovered(name); }
+bool sk_slider_hovered(const char *name) { return slider_is_hovered(name); }
 
-bool sk_slider_is_clicked(const char *name) { return slider_is_clicked(name); }
+bool sk_slider_clicked(const char *name) { return slider_is_clicked(name); }
 
-bool sk_slider_is_dragging(const char *name) {
+bool sk_slider_dragging(const char *name) {
   return slider_is_dragging(name);
 }
 
@@ -2034,35 +2032,37 @@ bool sk_slider_set_value(const char *name, float value) {
   return slider_set_value(name, value);
 }
 
-SkWindowList sk_get_all_window_titles(void) {
+SkWindowList sk_window_list_titles(void) {
   return Platform_GetWindowTitles();
 }
 
-SkWindowList sk_get_all_window_ids(void) { return Platform_GetWindowIds(); }
+SkWindowList sk_window_list_ids(void) { return Platform_GetWindowIds(); }
 
-SkColor sk_get_pixel_color(SkPos pos) {
+SkColor sk_screen_pixel(SkPos pos) {
   return Platform_GetPixelColor(pos.x, pos.y);
 }
 
-bool sk_move_to_pos(SkPos pos) { return Platform_MoveToPos(pos.x, pos.y); }
+bool sk_mouse_move_to(SkPos pos) { return Platform_MoveToPos(pos.x, pos.y); }
 
-bool sk_click_at(SkPos pos) { return sk_move_to_pos(pos) && sk_click(); }
+bool sk_mouse_click_at(SkPos pos) {
+  return sk_mouse_move_to(pos) && sk_mouse_left_click();
+}
 
-bool sk_left_click(void) { return Platform_ClickButton(1); }
+bool sk_mouse_left_click(void) { return Platform_ClickButton(1); }
 
-bool sk_right_click(void) { return Platform_ClickButton(2); }
+bool sk_mouse_right_click(void) { return Platform_ClickButton(2); }
 
-bool sk_emit_mouse_button(int button, bool down) {
+bool sk_mouse_emit_button(int button, bool down) {
   return Platform_MouseButtonDown(button, down);
 }
 
-bool sk_emit_mouse_button_at(SkPos pos, int button, bool down) {
-  bool moved = sk_move_to_pos(pos);
+bool sk_mouse_emit_button_at(SkPos pos, int button, bool down) {
+  bool moved = sk_mouse_move_to(pos);
   return moved && Platform_MouseButtonDown(button, down);
 }
 
-bool sk_click_button_at(SkPos pos, int button) {
-  bool moved = sk_move_to_pos(pos);
+bool sk_mouse_click_button_at(SkPos pos, int button) {
+  bool moved = sk_mouse_move_to(pos);
   bool down = moved && Platform_MouseButtonDown(button, true);
   if (!down) {
     return false;
@@ -2073,46 +2073,46 @@ bool sk_click_button_at(SkPos pos, int button) {
 
 bool sk_mouse_scroll(int notches) { return Platform_MouseScroll(notches); }
 
-bool sk_move_to_pos_rel(SkPos pos) {
+bool sk_mouse_move_to_rel(SkPos pos) {
   SkPos abs;
   if (!rel_to_abs(pos, &abs)) {
     return false;
   }
-  return sk_move_to_pos(abs);
+  return sk_mouse_move_to(abs);
 }
 
-bool sk_click_at_rel(SkPos pos) {
+bool sk_mouse_click_at_rel(SkPos pos) {
   SkPos abs;
   if (!rel_to_abs(pos, &abs)) {
     return false;
   }
-  return sk_click_at(abs);
+  return sk_mouse_click_at(abs);
 }
 
-bool sk_emit_mouse_button_at_rel(SkPos pos, int button, bool down) {
+bool sk_mouse_emit_button_at_rel(SkPos pos, int button, bool down) {
   SkPos abs;
   if (!rel_to_abs(pos, &abs)) {
     return false;
   }
-  return sk_emit_mouse_button_at(abs, button, down);
+  return sk_mouse_emit_button_at(abs, button, down);
 }
 
-bool sk_click_button_at_rel(SkPos pos, int button) {
+bool sk_mouse_click_button_at_rel(SkPos pos, int button) {
   SkPos abs;
   if (!rel_to_abs(pos, &abs)) {
     return false;
   }
-  return sk_click_button_at(abs, button);
+  return sk_mouse_click_button_at(abs, button);
 }
 
-void sk_emit_key(int vk, bool down) { Platform_EmitKey(vk, down ? 1 : 0); }
+void sk_key_emit(int vk, bool down) { Platform_EmitKey(vk, down ? 1 : 0); }
 
-bool sk_replay_hotkey(SkKey key) {
+bool sk_hotkey_replay(SkKey key) {
   int mods = key.mods ? key.mods : 0;
   return hotkey_process(key.vk, mods);
 }
 
-bool sk_execute_hotkey(SkKey key) {
+bool sk_hotkey_execute(SkKey key) {
   bool handled = hotkey_execute(key.vk, key.mods);
   PromptState *state = current_prompt_state();
   if (!state)
@@ -2136,22 +2136,22 @@ bool sk_execute_hotkey(SkKey key) {
   return handled;
 }
 
-bool sk_type_text(const char *s) { return type_text_common(s); }
+bool sk_key_type_text(const char *s) { return type_text_common(s); }
 
 void sk_sleep(double seconds) { Platform_SleepSeconds(seconds); }
 
-bool sk_color_matches(SkPos pos, SkColor color, int tolerance) {
-  SkColor c = sk_get_pixel_color(pos);
+bool sk_screen_pixel_matches(SkPos pos, SkColor color, int tolerance) {
+  SkColor c = sk_screen_pixel(pos);
   return pixel_color_matches_tol(c, color, tolerance);
 }
 
-bool sk_wait_pixel(SkPos pos, SkColor color, int tolerance, double timeout) {
+bool sk_screen_wait_pixel(SkPos pos, SkColor color, int tolerance, double timeout) {
   if (timeout <= 0.0)
     timeout = 10.0;
   int tol = tolerance > 0 ? tolerance : 0;
   int steps = (int)(timeout / 0.01);
   for (int i = 0;; i++) {
-    SkColor c = sk_get_pixel_color(pos);
+    SkColor c = sk_screen_pixel(pos);
     if (pixel_color_matches_tol(c, color, tol))
       return true;
     if (i >= steps)
@@ -2229,7 +2229,7 @@ void sk_mutex_unlock(SkMutex mutex) {
   Platform_MutexUnlock((void *)mutex);
 }
 
-void sk_send_hotkey(const char *hotkey_string) {
+void sk_hotkey_send(const char *hotkey_string) {
   if (!hotkey_string) {
     return;
   }
@@ -2249,36 +2249,36 @@ SkKey sk_hotkey_from_string(const char *str) {
   return key;
 }
 
-bool sk_is_key_down(int vk) { return input_is_key_down(vk); }
+bool sk_key_down(int vk) { return input_is_key_down(vk); }
 
-bool sk_is_key_pressed(int vk) { return input_was_key_pressed(vk); }
+bool sk_key_pressed(int vk) { return input_was_key_pressed(vk); }
 
-bool sk_is_key_released(int vk) { return input_was_key_released(vk); }
+bool sk_key_released(int vk) { return input_was_key_released(vk); }
 
-bool sk_ctrl_pressed(void) { return key_is_ctrl_pressed(); }
+bool sk_key_ctrl_down(void) { return key_is_ctrl_pressed(); }
 
-bool sk_shift_pressed(void) { return key_is_shift_pressed(); }
+bool sk_key_shift_down(void) { return key_is_shift_pressed(); }
 
-bool sk_alt_pressed(void) { return key_is_alt_pressed(); }
+bool sk_key_alt_down(void) { return key_is_alt_pressed(); }
 
-bool sk_super_pressed(void) { return key_is_super_pressed(); }
+bool sk_key_super_down(void) { return key_is_super_pressed(); }
 
-void sk_on_key(void (*cb)(int vk, bool down, int mods, void *ud), void *ud) {
+void sk_key_on_event(void (*cb)(int vk, bool down, int mods, void *ud), void *ud) {
   input_set_key_callback(cb, ud);
 }
 
-int sk_get_key_pressed(void) { return input_get_pressed_key(); }
+int sk_key_last_pressed(void) { return input_get_pressed_key(); }
 
-char sk_get_char_pressed(void) { return input_get_pressed_char(); }
+char sk_key_last_char(void) { return input_get_pressed_char(); }
 
-char *sk_vk_to_name(int vk) {
+char *sk_key_name(int vk) {
   char tmp[64];
   if (!input_vk_to_name(vk, tmp, sizeof(tmp)))
     return NULL;
   return strdup(tmp);
 }
 
-bool sk_poll_key(SkKeyEvent *out) {
+bool sk_key_poll(SkKeyEvent *out) {
   if (!out)
     return false;
   KeyEvent ev;
@@ -2293,7 +2293,7 @@ bool sk_poll_key(SkKeyEvent *out) {
   return true;
 }
 
-bool sk_poll_mouse(SkMouseEvent *out) {
+bool sk_mouse_poll(SkMouseEvent *out) {
   if (!out)
     return false;
   MouseEvent ev;
@@ -2309,7 +2309,7 @@ bool sk_poll_mouse(SkMouseEvent *out) {
   return true;
 }
 
-bool sk_poll_scroll(SkScrollEvent *out) {
+bool sk_mouse_wheel_poll(SkScrollEvent *out) {
   if (!out)
     return false;
   ScrollEvent ev;
@@ -2324,23 +2324,23 @@ bool sk_poll_scroll(SkScrollEvent *out) {
   return true;
 }
 
-int sk_scroll_queue_len(void) { return global_scroll_pending(); }
+int sk_mouse_wheel_queue_len(void) { return global_scroll_pending(); }
 
-void sk_clear_scroll_queue(void) { global_scroll_clear(); }
+void sk_mouse_wheel_queue_clear(void) { global_scroll_clear(); }
 
 int sk_mouse_queue_len(void) { return global_mouse_pending(); }
 
 unsigned long sk_mouse_queue_dropped(void) { return global_mouse_dropped(); }
 
-void sk_clear_mouse_queue(void) { global_mouse_clear(); }
+void sk_mouse_queue_clear(void) { global_mouse_clear(); }
 
-SkPos sk_get_cursor_pos(void) {
+SkPos sk_mouse_pos(void) {
   int x, y;
   Platform_GetMousePos(&x, &y);
   return SK_POS(x, y);
 }
 
-SkPos sk_get_cursor_pos_rel(void) {
+SkPos sk_mouse_pos_rel(void) {
   int x, y;
   if (!Platform_GetMousePos(&x, &y))
     return SK_POS(0, 0);
@@ -2360,9 +2360,9 @@ int sk_key_queue_len(void) { return global_key_pending(); }
 
 unsigned long sk_key_queue_dropped(void) { return global_key_dropped(); }
 
-void sk_clear_key_queue(void) { global_key_clear(); }
+void sk_key_queue_clear(void) { global_key_clear(); }
 
-void sk_run_after_time(double seconds, void (*callback)(void)) {
+void sk_timer_after(double seconds, void (*callback)(void)) {
   if (!callback || seconds < 0)
     return;
   SkRunAfterPayload *payload =
@@ -2386,17 +2386,17 @@ void sk_run_after_time(double seconds, void (*callback)(void)) {
 
 SkTimer sk_timer_start(void) { return Platform_StartTimer(); }
 
-double sk_timer_end(SkTimer t) { return Platform_EndTimer(t); }
+double sk_timer_elapsed(SkTimer t) { return Platform_EndTimer(t); }
 
-char *sk_get_active_window_title(void) {
+char *sk_active_title(void) {
   return owner_strdup(Platform_GetActiveWindowTitle());
 }
 
-char *sk_get_active_window_id(void) {
+char *sk_active_id(void) {
   return owner_strdup(Platform_GetActiveWindowId());
 }
 
-bool sk_is_window_open(const char *title) {
+bool sk_window_exists(const char *title) {
   SkWindowList l = Platform_GetWindowTitles();
   bool found = false;
   for (int i = 0; i < l.count; i++) {
@@ -2405,13 +2405,13 @@ bool sk_is_window_open(const char *title) {
       break;
     }
   }
-  sk_free_window_list(&l);
+  sk_window_list_free(&l);
   return found;
 }
 
-char *sk_get_working_dir(void) { return Platform_GetWorkingDir(); }
+char *sk_path_working_dir(void) { return Platform_GetWorkingDir(); }
 
-char *sk_resolve_data_path(const char *name) {
+char *sk_path_data(const char *name) {
   if (!name || !name[0])
     return NULL;
   char full[MAX_PATH];
@@ -2421,7 +2421,7 @@ char *sk_resolve_data_path(const char *name) {
   return strdup(full);
 }
 
-char *sk_resolve_feature_path(const char *name) {
+char *sk_path_feature(const char *name) {
   char buf[340];
   int len = snprintf(buf, sizeof(buf), "%s/%s", FeaturePath, name);
 
@@ -2432,7 +2432,7 @@ char *sk_resolve_feature_path(const char *name) {
   return strdup(buf);
 }
 
-const char *sk_resolve_user_path(void) { return Platform_GetRealHome(); }
+const char *sk_path_user(void) { return Platform_GetRealHome(); }
 
 void sk_hashmap_init(SkHashMap **map) {
   if (!map) {
@@ -2563,7 +2563,7 @@ bool sk_widget_poll_key(SkWidget *widget, SkWidgetKey *out) {
   return widget_poll_key(widget, out);
 }
 
-SkPos sk_get_widget_pos(const char *name) { return Widget_GetPos(name); }
+SkPos sk_widget_pos(const char *name) { return Widget_GetPos(name); }
 
 void sk_widget_show(SkWidget *widget) { widget_show(widget); }
 
@@ -2571,7 +2571,7 @@ void sk_widget_hide(SkWidget *widget) { widget_hide(widget); }
 
 void sk_widget_destroy(SkWidget *widget) { widget_destroy(widget); }
 
-char *sk_format_bytes(unsigned long long bytes) {
+char *sk_string_format_bytes(unsigned long long bytes) {
   const char *units[] = {"B", "KB", "MB", "GB", "TB", "PB", "EB"};
   const int count = sizeof(units) / sizeof(units[0]);
 
@@ -2631,33 +2631,33 @@ unsigned long long sk_net_rx_bytes_over(double seconds) {
   return after - before;
 }
 
-SkRect sk_get_monitor_geometry(void) {
+SkRect sk_monitor_geometry(void) {
   int x, y, w, h;
   WindowManager_GetMainMonitorGeometry(&x, &y, &w, &h);
   return (DrawRect){.x = x, .y = y, .w = w, .h = h, .color = 0};
 }
 
-int sk_get_screen_width(void) {
+int sk_screen_width(void) {
   int x, y, w, h;
   WindowManager_GetMainMonitorGeometry(&x, &y, &w, &h);
   return w;
 }
 
-int sk_get_screen_height(void) {
+int sk_screen_height(void) {
   int x, y, w, h;
   WindowManager_GetMainMonitorGeometry(&x, &y, &w, &h);
   return h;
 }
 
-bool sk_parse_int(const char *text, int *out) {
+bool sk_string_parse_int(const char *text, int *out) {
   return setting_parse_int(text, out);
 }
 
-bool sk_parse_float(const char *text, float *out) {
+bool sk_string_parse_float(const char *text, float *out) {
   return setting_parse_float(text, out);
 }
 
-bool ski_add_to_cc(const SkCcEntrySpec *spec) {
+bool ski_cc_entry_add(const SkCcEntrySpec *spec) {
   return cc_add_from_spec(spec, __builtin_return_address(0));
 }
 
@@ -2732,15 +2732,15 @@ int sk_cc_entry_count(void) { return cc_registry_count(); }
 
 const SkCcEntrySpec *sk_cc_entry_at(int index) { return cc_registry_at(index); }
 
-bool sk_register_alias(const char *alias, const char *target) {
+bool sk_alias_register(const char *alias, const char *target) {
   return alias_register(alias, target);
 }
 
-bool sk_remove_alias(const char *alias) { return alias_remove(alias); }
+bool sk_alias_unregister(const char *alias) { return alias_remove(alias); }
 
 const char *sk_alias_for(const char *target) { return alias_for(target); }
 
-void ski_window(const SkPromptSpec *spec) {
+void ski_prompt(const SkPromptSpec *spec) {
   SkaldContext *ctx = SkaldContext_Get();
   if (ctx && ctx->window.headless.active) {
     if (ctx->window.headless.capturing && spec) {
@@ -2763,41 +2763,41 @@ void ski_window(const SkPromptSpec *spec) {
   WindowManager_ShowPrompt(wm, spec);
 }
 
-const char *sk_get_user_name(void) { return Platform_GetRealUser(); }
+const char *sk_user_name(void) { return Platform_GetRealUser(); }
 
-bool sk_is_root(void) { return Platform_IsRunningAsRoot(); }
+bool sk_user_elevated(void) { return Platform_IsRunningAsRoot(); }
 
-void sk_reload_feature(const char *name) { feature_loader_reload(name); }
+void sk_feature_reload(const char *name) { feature_loader_reload(name); }
 
-int sk_get_pid(void) { return sk_get_pid_platform(); }
+int sk_process_pid(void) { return sk_get_pid_platform(); }
 
-int sk_reload_all_features(void) {
+int sk_feature_reload_all(void) {
   return feature_loader_build_stale_sources(true, true);
 }
 
 bool sk_hotkey_down(SkKey key) {
-  if (!sk_is_key_down(key.vk))
+  if (!sk_key_down(key.vk))
     return false;
-  if ((key.mods & SK_CTRL) && !sk_ctrl_pressed())
+  if ((key.mods & SK_CTRL) && !sk_key_ctrl_down())
     return false;
-  if ((key.mods & SK_SHIFT) && !sk_shift_pressed())
+  if ((key.mods & SK_SHIFT) && !sk_key_shift_down())
     return false;
-  if ((key.mods & SK_ALT) && !sk_alt_pressed())
+  if ((key.mods & SK_ALT) && !sk_key_alt_down())
     return false;
-  if ((key.mods & SK_SUPER) && !sk_super_pressed())
+  if ((key.mods & SK_SUPER) && !sk_key_super_down())
     return false;
   return true;
 }
 
-void sk_register_key_interceptor(SkKeyInterceptorFn fn) {
+void sk_key_register_interceptor(SkKeyInterceptorFn fn) {
   key_register_interceptor((KeyInterceptorFn)fn);
 }
 
-void sk_run_every(double seconds, void (*callback)(void)) {
+void sk_timer_every(double seconds, void (*callback)(void)) {
   run_every_start(seconds, callback);
 }
 
-SkMetrics *sk_get_metrics(void) {
+SkMetrics *sk_metrics(void) {
   PromptState *state = current_prompt_state();
   if (state && state->active_editbox >= 0 &&
       state->active_editbox < state->editbox_count)
@@ -2805,7 +2805,7 @@ SkMetrics *sk_get_metrics(void) {
   return metrics_get();
 }
 
-void *sk_get_active_prompt(void) {
+void *sk_prompt_current(void) {
   WindowManager *wm = WindowManager_Get();
   Popup *top = WindowManager_GetTopPopup(wm);
   if (top && top->user_data && top->type == POPUP_PROMPT) {
@@ -2814,11 +2814,11 @@ void *sk_get_active_prompt(void) {
   return NULL;
 }
 
-bool sk_feature_window_open(const char *title) {
+bool sk_prompt_exists(const char *title) {
   return WindowManager_IsFeatureWindowOpen(WindowManager_Get(), title);
 }
 
-char *sk_last_feature_opened(void) {
+char *sk_prompt_last_title(void) {
   static char empty_feature_name[] = "";
   SkaldContext *ctx = SkaldContext_Get();
   if (!ctx || !ctx->window.last_feature_opened)
@@ -2826,25 +2826,25 @@ char *sk_last_feature_opened(void) {
   return ctx->window.last_feature_opened;
 }
 
-void sk_register_event(SkEvent event, void (*cb)(void)) {
+void sk_event_register(SkEvent event, void (*cb)(void)) {
   event_bus_register(event, cb);
 }
 
-void sk_unregister_event(SkEvent event, void (*cb)(void)) {
+void sk_event_unregister(SkEvent event, void (*cb)(void)) {
   event_bus_unregister(event, cb);
 }
 
-void sk_close_window(void) {
+void sk_prompt_close(void) {
   SkaldContext_Get()->window.selection_complete = true;
 }
 
-bool ski_resize_window(const SkRect *rect) {
+bool ski_prompt_resize(const SkRect *rect) {
   if (!rect)
     return false;
   return prompt_popup_resize_current(rect->x, rect->y, rect->w, rect->h);
 }
 
-bool ski_resize_window_animated(const SkRect *rect, int duration_ms) {
+bool ski_prompt_resize_animated(const SkRect *rect, int duration_ms) {
   if (!rect)
     return false;
   return prompt_popup_resize_current_animated(
@@ -2855,7 +2855,7 @@ bool ski_resize_window_animated(const SkRect *rect, int duration_ms) {
                                           .duration_ms = duration_ms});
 }
 
-SkRect sk_get_window_bounds(void) {
+SkRect sk_prompt_bounds(void) {
   SkRect rect = {0};
   WindowManager *wm = WindowManager_Get();
   Popup *popup = wm ? WindowManager_GetTopPopup(wm) : NULL;
@@ -2865,26 +2865,26 @@ SkRect sk_get_window_bounds(void) {
   return rect;
 }
 
-bool sk_run_feature_shortcut(const char *name) {
+bool sk_feature_shortcut_run(const char *name) {
   if (!name || !name[0])
     return false;
   return feature_shortcut_run(name);
 }
 
-bool ski_config_set_hotkey(const SkConfigHotkeySpec *spec) {
+bool ski_config_hotkey_set(const SkConfigHotkeySpec *spec) {
   if (!spec)
     return false;
   return config_hotkey_set(spec->name, spec->hotkey, (void (*)(void *))spec->cb,
                            spec->ud);
 }
 
-char *sk_config_get_hotkey(const char *name) { return config_hotkey_get(name); }
+char *sk_config_hotkey_get(const char *name) { return config_hotkey_get(name); }
 
-bool sk_config_clear_hotkey(const char *name) {
+bool sk_config_hotkey_clear(const char *name) {
   return config_hotkey_clear(name);
 }
 
-bool sk_config_bind_hotkey(const char *name, SkConfigFn cb, void *ud) {
+bool sk_config_hotkey_bind(const char *name, SkConfigFn cb, void *ud) {
   return config_hotkey_bind(name, (void (*)(void *))cb, ud);
 }
 
@@ -2904,21 +2904,21 @@ char *sk_config_hotkey_display_name_at(int index) {
   return config_hotkey_display_name_at(index);
 }
 
-bool ski_register_config_hotkey(const SkConfigHotkeyRegister *spec) {
+bool ski_config_hotkey_register(const SkConfigHotkeyRegister *spec) {
   return config_hotkey_register(spec);
 }
 
-void sk_init_all_hotkeys(void) { config_hotkey_bind_all(); }
+void sk_hotkeys_init(void) { config_hotkey_bind_all(); }
 
-bool sk_config_set_alias(const char *target, const char *alias) {
+bool sk_config_alias_set(const char *target, const char *alias) {
   return config_alias_set(target, alias);
 }
 
-char *sk_config_get_alias(const char *target) {
+char *sk_config_alias_get(const char *target) {
   return config_alias_get(target);
 }
 
-bool sk_config_clear_alias(const char *target) {
+bool sk_config_alias_clear(const char *target) {
   return config_alias_set(target, NULL);
 }
 
@@ -2958,43 +2958,43 @@ char *sk_config_feature_shortcut_value_at(int index) {
   return config_entry_value_at(CONFIG_ENTRY_FEATURE_SHORTCUT, index);
 }
 
-bool sk_config_set_setting(const char *key, const char *value) {
+bool sk_config_setting_set(const char *key, const char *value) {
   return config_setting_set(key, value);
 }
 
-bool sk_config_set_setting_int(const char *key, int value) {
+bool sk_config_setting_set_int(const char *key, int value) {
   char buf[32];
   snprintf(buf, sizeof(buf), "%d", value);
-  return sk_config_set_setting(key, buf);
+  return sk_config_setting_set(key, buf);
 }
 
-bool sk_config_set_setting_float(const char *key, float value) {
+bool sk_config_setting_set_float(const char *key, float value) {
   char buf[64];
   snprintf(buf, sizeof(buf), "%.6g", value);
-  return sk_config_set_setting(key, buf);
+  return sk_config_setting_set(key, buf);
 }
 
-char *sk_config_get_setting(const char *key) { return config_setting_get(key); }
+char *sk_config_setting_get(const char *key) { return config_setting_get(key); }
 
-bool sk_config_get_setting_bool(const char *key) {
+bool sk_config_setting_get_bool(const char *key) {
   bool value = false;
   config_setting_get_value(key, config_parse_bool_value, &value);
   return value;
 }
 
-int sk_config_get_setting_int(const char *key) {
+int sk_config_setting_get_int(const char *key) {
   int value = 0;
   config_setting_get_value(key, config_parse_int_value,&value);
   return value;
 }
 
-float sk_config_get_setting_float(const char *key) {
+float sk_config_setting_get_float(const char *key) {
   float value = 0;
   config_setting_get_value(key, config_parse_float_value, &value);
   return value;
 }
 
-bool sk_config_has_setting(const char *key) { return config_setting_has(key); }
+bool sk_config_setting_has(const char *key) { return config_setting_has(key); }
 
 int sk_config_setting_count(void) {
   return config_entry_count(CONFIG_ENTRY_SETTING);
@@ -3008,10 +3008,10 @@ const char *sk_config_setting_value_at(int index) {
   return config_entry_value_at(CONFIG_ENTRY_SETTING, index);
 }
 
-bool sk_config_set_quicklink(const char *name, const char *target) {
+bool sk_config_quicklink_set(const char *name, const char *target) {
   return config_quicklink_set(name, target);
 }
 
-bool sk_config_set_feature_shortcut(const char *name, const char *target) {
+bool sk_config_feature_shortcut_set(const char *name, const char *target) {
   return config_feature_shortcut_set(name, target);
 }

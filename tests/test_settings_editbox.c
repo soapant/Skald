@@ -41,7 +41,7 @@ TEST(settings_editbox_group_get_and_set) {
 
 TEST(settings_editbox_persists_missing_defaults) {
   const char *key = "__test_widgets_font_size";
-  ASSERT_FALSE(sk_config_has_setting(key));
+  ASSERT_FALSE(sk_config_setting_has(key));
 
   SkSettingsEditboxField field = {
       .name = "font_size",
@@ -57,9 +57,9 @@ TEST(settings_editbox_persists_missing_defaults) {
   SkSettingsEditboxGroup group = sk_settings_entry_add_editbox(
       entry, .title = "Font Size", .fields = &field, .field_count = 1);
   ASSERT_TRUE(group.entry >= 0);
-  ASSERT_TRUE(sk_config_has_setting(key));
+  ASSERT_TRUE(sk_config_setting_has(key));
 
-  char *value = sk_config_get_setting(key);
+  char *value = sk_config_setting_get(key);
   ASSERT_TRUE(value != NULL);
   ASSERT_EQ_STR(value, "14");
   free(value);
@@ -68,14 +68,14 @@ TEST(settings_editbox_persists_missing_defaults) {
 TEST(settings_parsers_report_failure_without_fallback) {
   int value_i = 7;
   float value_f = 7.5f;
-  ASSERT_TRUE(sk_parse_int("42", &value_i));
+  ASSERT_TRUE(sk_string_parse_int("42", &value_i));
   ASSERT_EQ_INT(value_i, 42);
-  ASSERT_FALSE(sk_parse_int("bad", &value_i));
+  ASSERT_FALSE(sk_string_parse_int("bad", &value_i));
   ASSERT_EQ_INT(value_i, 42);
 
-  ASSERT_TRUE(sk_parse_float("3.5", &value_f));
+  ASSERT_TRUE(sk_string_parse_float("3.5", &value_f));
   ASSERT_TRUE(value_f > 3.49f && value_f < 3.51f);
-  ASSERT_FALSE(sk_parse_float("bad", &value_f));
+  ASSERT_FALSE(sk_string_parse_float("bad", &value_f));
   ASSERT_TRUE(value_f > 3.49f && value_f < 3.51f);
 }
 

@@ -310,7 +310,7 @@ static void cc_register_config_hotkeys(void) {
     void *ud = cc_hotkey_ud_for(e->label);
     if (!ud)
       continue;
-    sk_config_bind_hotkey(e->label, cc_config_hotkey_cb, ud);
+    sk_config_hotkey_bind(e->label, cc_config_hotkey_cb, ud);
   }
 }
 
@@ -320,12 +320,12 @@ static void cc_bind_hotkey(const char *action, const char *hotkey) {
   void *ud = cc_hotkey_ud_for(action);
   if (!ud)
     return;
-  sk_config_set_hotkey(.name = action, .hotkey = hotkey,
+  sk_config_hotkey_set(.name = action, .hotkey = hotkey,
                        .cb = cc_config_hotkey_cb, .ud = ud);
 }
 
 static bool cc_hotkey_for_label(const char *label, char *out, size_t cap) {
-  char *hotkey = sk_config_get_hotkey(label);
+  char *hotkey = sk_config_hotkey_get(label);
   if (!hotkey)
     return false;
   snprintf(out, cap, "%s", hotkey);
@@ -407,7 +407,7 @@ static bool cc_apps_load_cache(bool *needs_save) {
   if (!lines.items)
     return false;
   if (lines.count == 0 || !lines.items[0]) {
-    sk_free_string_list(&lines);
+    sk_string_list_free(&lines);
     return false;
   }
   for (size_t i = 1; i < lines.count; i++) {
@@ -432,7 +432,7 @@ static bool cc_apps_load_cache(bool *needs_save) {
     char *icon_copy = cc_strdup(icon);
     if (icon_copy &&
         (!icon[0] || cc_icon_is_shell_only(icon) || !sk_file_exists(icon))) {
-      char *resolved = sk_get_icon_path(path);
+      char *resolved = sk_icon_path(path);
       if (resolved) {
         if (strcmp(resolved, icon) != 0)
           *needs_save = true;
@@ -443,7 +443,7 @@ static bool cc_apps_load_cache(bool *needs_save) {
     if (!cc_apps_push(cc_strdup(name), cc_strdup(path), icon_copy))
       break;
   }
-  sk_free_string_list(&lines);
+  sk_string_list_free(&lines);
   return cc_app_total() > 0;
 }
 
@@ -535,7 +535,7 @@ static void cc_apps_scan(void) {
     bool no_display = false;
     if (strstr(found.files[i].path, ".desktop")) {
       char *display_name =
-          sk_parse_desktop_file(found.files[i].path, &no_display);
+          sk_desktop_file_parse(found.files[i].path, &no_display);
       free(display_name);
     }
     if (!no_display)
@@ -558,7 +558,7 @@ static void cc_apps_scan(void) {
   for (size_t i = 0; i < found.count; i++) {
     if (drop[i])
       continue;
-    char *icon = sk_get_icon_path(found.files[i].path);
+    char *icon = sk_icon_path(found.files[i].path);
     if (!cc_apps_push(cc_strdup(found.files[i].name),
                       cc_strdup(found.files[i].path),
                       icon ? icon : cc_strdup("")))
@@ -591,24 +591,24 @@ static void cc_prewarm_apps(void) {
   size_t n = total < 48 ? total : 48;
   if (EnableIcons) {
     for (size_t i = 0; i < n; i++)
-      sk_prewarm_image(cc_apps[i].icon);
+      sk_image_prewarm(cc_apps[i].icon);
   }
 }
 
 static bool cc_launch_app(void) {
   if (cc_staged_payload && cc_staged_payload[0])
-    sk_launch_with_args((char *)cc_staged_payload, NULL);
+    sk_process_launch((char *)cc_staged_payload, NULL);
   return true;
 }
 
 static bool cc_launch_app_as_admin(void) {
   if (cc_staged_payload && cc_staged_payload[0])
-    sk_launch_with_args_as_admin((char *)cc_staged_payload, NULL);
+    sk_process_launch_as_admin((char *)cc_staged_payload, NULL);
   return true;
 }
 
 static void cc_add_quicklink_render(PromptState *state) {
-  char *clip = sk_get_last_clipboard_entry();
+  char *clip = sk_clipboard_last_text();
   bool is_url = clip && sk_string_starts_with(clip, "https://");
   int starting_x = state->width / 2 - 270;
 
@@ -655,7 +655,7 @@ static bool cc_add_quicklink_enter(PromptState *state) {
   const char* name = sk_editbox_text("quicklink_name");
   const char* link = sk_editbox_text("quicklink_link");
   if (name && link && name[0] && link[0])
-    sk_config_set_quicklink(name, link);
+    sk_config_quicklink_set(name, link);
   atomic_store(&cc_entries_dirty, true);
   return false;
 }
@@ -698,7 +698,7 @@ static void cc_fill_add_feature_shortcut(void) {
 static bool cc_run_feature_shortcut(void) {
   if (!cc_staged_payload || !cc_staged_payload[0])
     return false;
-  return sk_run_feature_shortcut(cc_staged_payload);
+  return sk_feature_shortcut_run(cc_staged_payload);
 }
 
 static char **cc_feature_shortcut_names;
@@ -742,7 +742,7 @@ static void cc_fill_feature_shortcuts(void) {
 
 static bool cc_launch_quicklink(void) {
   if (cc_staged_payload && cc_staged_payload[0])
-    sk_launch_browser(cc_staged_payload);
+    sk_browser_open(cc_staged_payload);
   return true;
 }
 
@@ -1164,12 +1164,12 @@ static void cc_update_compact_size(const PromptState *state) {
   bool expanded = state->eb->filter[0] != '\0';
   if (expanded == cc_compact_expanded)
     return;
-  SkRect bounds = sk_get_window_bounds();
+  SkRect bounds = sk_prompt_bounds();
   if (bounds.w <= 0 || bounds.h <= 0)
     return;
   int target_h = expanded ? PromptH : CC_COMPACT_HEIGHT;
   bounds.h = target_h;
-  ski_resize_window_animated(&bounds,80);
+  ski_prompt_resize_animated(&bounds,80);
   cc_compact_expanded = expanded;
 }
 
@@ -1204,7 +1204,7 @@ static void cc_launcher_refresh(PromptState *state) {
   if (n < MAX_VISIBLE_ITEMS && cc_calc_build_label(state->eb->filter))
     cc_names[n++] = cc_calc_label;
 
-  sk_populate_listbox(.lb = state->lb, .filter = state->eb->filter,
+  sk_listbox_populate(.lb = state->lb, .filter = state->eb->filter,
                       .items = cc_names, .count = n,
                       .filter_match = cc_filter_match,
                       .item_rank = cc_item_rank);
@@ -1214,7 +1214,7 @@ static void cc_launcher_refresh(PromptState *state) {
     if (fallback) {
       cc_fallback_entry = fallback;
       cc_names[n] = fallback->label;
-      sk_populate_listbox(.lb = state->lb, .filter = "", .items = &cc_names[n],
+      sk_listbox_populate(.lb = state->lb, .filter = "", .items = &cc_names[n],
                           .count = 1);
     }
   }
@@ -1281,7 +1281,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
 
   int name_x = ctx->x + CC_ITEM_TEXT_X +
                (has_icon ? FontSize + CC_ICON_GAP : 0);
-  int name_w = sk_get_text_width(ctx->text, FontSize);
+  int name_w = sk_text_width(ctx->text, FontSize);
   if (icon)
     sk_draw_image(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
                   .y = ctx->y + (ctx->h - FontSize) / 2 - 1, .w = FontSize,
@@ -1302,13 +1302,13 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   bool plain =
       strcmp(e->type, "Application") == 0 || strcmp(e->type, "Feature") == 0;
   const char *right_label = plain ? e->type : CC_TYPE_LABEL;
-  int right_w = sk_get_text_width(right_label, FontSize);
+  int right_w = sk_text_width(right_label, FontSize);
 
   char hotkey[64];
   bool has_hotkey =
       cc_hotkey_for_label(ctx->text, hotkey, sizeof(hotkey)) && hotkey[0];
   int hk_font = FontSize - CC_HOTKEY_FONT_DELTA;
-  int hk_w = has_hotkey ? sk_get_text_width(hotkey, hk_font) : 0;
+  int hk_w = has_hotkey ? sk_text_width(hotkey, hk_font) : 0;
 
   int left_limit = type_x - right_w;
   if (has_hotkey)
@@ -1317,7 +1317,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   if (alias) {
     char chip[160];
     snprintf(chip, sizeof(chip), "[%s]", alias);
-    int alias_w = sk_get_text_width(chip, FontSize - 3);
+    int alias_w = sk_text_width(chip, FontSize - 3);
     if (cursor + alias_w + CC_TYPE_GAP <= left_limit) {
       sk_draw_text(.x = cursor, .y = ctx->y + CC_ITEM_TEXT_Y, .text = chip,
                    .align = "LEFT", .color = SK_GRAY, .font_size = FontSize);
@@ -1329,7 +1329,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     int tag_size = FontSize - CC_TYPE_SIZE_DELTA;
     if (tag_size < 8)
       tag_size = FontSize;
-    int tag_w = sk_get_text_width(e->type, tag_size);
+    int tag_w = sk_text_width(e->type, tag_size);
     if (cursor + tag_w + CC_TYPE_GAP <= left_limit) {
       sk_draw_text(.x = cursor,
                    .y = ctx->y + CC_ITEM_TEXT_Y + CC_TYPE_SIZE_DELTA,
@@ -1374,13 +1374,13 @@ static void cc_on_actions_render(SkPlaceState state) {
 
   float caps_w = 0.0f;
   for (size_t i = 0; i < keys.count; i++) {
-    int tw = sk_get_text_width(keys.items[i], (int)font_size);
+    int tw = sk_text_width(keys.items[i], (int)font_size);
     caps_w += tw < 15 ? 15 : tw;
   }
   if (keys.count > 1)
     caps_w += (float)(keys.count - 1) * spacing;
 
-  float cap_left = state.rect.x + sk_get_text_width("Actions", 16);
+  float cap_left = state.rect.x + sk_text_width("Actions", 16);
   float cap_right = state.rect.x + state.rect.w - caps_w + 12;
   float start_x = state.rect.x + (state.rect.w / 2.0f) + 10.0f;
   if (start_x < cap_left)
@@ -1416,7 +1416,7 @@ static void cc_on_actions_render(SkPlaceState state) {
     cursor_x += box.w + spacing;
   }
 
-  int lh_title = sk_get_text_height(16);
+  int lh_title = sk_text_height(16);
   sk_draw_text(.x = state.rect.x + 16,
                .y = state.rect.y - 2 + (state.rect.h - lh_title) / 2,
                .text = "Actions", .align = "LEFT",
@@ -1427,7 +1427,7 @@ static void cc_on_actions_render(SkPlaceState state) {
 }
 
 static void cc_launcher_render(PromptState *state) {
-  sk_place_editbox(.placeholder = "Search For Something...");
+  sk_editbox_place(.placeholder = "Search For Something...");
   if ((!cc_compact_mode || cc_compact_expanded) &&
       state->lb->selected_index != -1) {
     int parts = 1;
@@ -1435,7 +1435,7 @@ static void cc_launcher_render(PromptState *state) {
       if (*p == '+')
         parts++;
     int btn_w = parts > 2 ? 210 : 180;
-    sk_place_button(.name = "Actions", .x = state->width - btn_w - 25,
+    sk_button_place(.name = "Actions", .x = state->width - btn_w - 25,
                     .y = state->height - 30, .w = btn_w,
                     .render = cc_on_actions_render,
                     .on_click = cc_open_actions_window);
@@ -1464,7 +1464,7 @@ static bool cc_copy_calc_result(const PromptState *state) {
   if (eq) {
     char value[128];
     cc_trim_copy(eq + 1, value, sizeof(value));
-    sk_copy_to_clipboard(value);
+    sk_clipboard_copy(value);
   }
   return true;
 }
@@ -1472,7 +1472,7 @@ static bool cc_copy_calc_result(const PromptState *state) {
 static bool cc_launcher_enter(PromptState *state) {
   if (cc_copy_calc_result(state))
     return true;
-  if (sk_is_selected(state->lb)) {
+  if (sk_listbox_has_selection(state->lb)) {
     const CcEntry *e = cc_entry_for_row(state->lb, state->lb->selected_index);
     if (!e)
       e = cc_find(state->lb->selected_text);
@@ -1481,13 +1481,13 @@ static bool cc_launcher_enter(PromptState *state) {
       return cc_run_pending();
     return true;
   }
-  sk_query_browser(state->eb->filter);
+  sk_browser_search(state->eb->filter);
   return true;
 }
 
 static bool cc_launcher_enter_with(PromptState *state, CcRunMode mode) {
-  if (!sk_is_selected(state->lb)) {
-    sk_query_browser(state->eb->filter);
+  if (!sk_listbox_has_selection(state->lb)) {
+    sk_browser_search(state->eb->filter);
     return true;
   }
   const CcEntry *e = cc_entry_for_row(state->lb, state->lb->selected_index);
@@ -1515,7 +1515,7 @@ static void cc_state_reset_prompt(PromptState *state) {
 }
 
 static void cc_state_empty_refresh(PromptState *state) {
-  sk_populate_listbox(.lb = state->lb, .filter = "", .items = NULL, .count = 0);
+  sk_listbox_populate(.lb = state->lb, .filter = "", .items = NULL, .count = 0);
 }
 
 static void cc_refresh(PromptState *state) {
@@ -1608,8 +1608,8 @@ static void cc_on_close(void) {
 }
 
 static void cc_reload(void) {
-  int features = sk_reload_all_features();
-  int config = sk_reload_config();
+  int features = sk_feature_reload_all();
+  int config = sk_config_reload();
   char msg[128];
   if (features > 0 && config)
     snprintf(msg, sizeof(msg), "Reloaded %d Feature%s And Config", features,
@@ -1630,7 +1630,7 @@ static void cc_open_control(void) {
   cc_state_changed = false;
   cc_compact_mode = CompactMode;
   cc_compact_expanded = false;
-  sk_window(.title = "Control Center", .h = cc_compact_mode ? CC_COMPACT_HEIGHT : PromptH,
+  sk_prompt(.title = "Control Center", .h = cc_compact_mode ? CC_COMPACT_HEIGHT : PromptH,
             .anchor_y_to_prompt_h = cc_compact_mode,
             .refresh = cc_refresh, .enter = cc_enter,
             .ctrl_enter = cc_ctrl_enter, .shift_enter = cc_shift_enter,
@@ -1648,13 +1648,13 @@ static int cc_sub_y(void) { return cc_height / 2 - 30; }
 static const char *cc_action_names[] = {"Register Hotkey", "Register Alias"};
 
 static void cc_actions_refresh(PromptState *state) {
-  sk_populate_listbox(.lb = state->lb, .filter = state->eb->filter,
+  sk_listbox_populate(.lb = state->lb, .filter = state->eb->filter,
                       .items = cc_action_names,
                       .count = (int)ARRAY_LEN(cc_action_names));
 }
 
 static void cc_actions_render(PromptState *state) {
-  sk_place_editbox();
+  sk_editbox_place();
   if (!sk_listbox_begin(.lb = state->lb))
     return;
   SkListItemCtx ctx;
@@ -1673,7 +1673,7 @@ static bool cc_actions_enter(PromptState *state) {
 }
 
 static void cc_open_actions_window(void) {
-  sk_subwindow(.title = "Actions", .x = cc_sub_x(), .y = cc_sub_y(),
+  sk_prompt_sub(.title = "Actions", .x = cc_sub_x(), .y = cc_sub_y(),
                .w = cc_sub_w(), .h = 300, .render = cc_actions_render,
                .refresh = cc_actions_refresh, .enter = cc_actions_enter,
                .no_separators = true);
@@ -1694,7 +1694,7 @@ static void cc_hotkey_capture_render(PromptState *state) {
     sk_hotkey_capture_begin();
     free(combo);
   }
-  if (cc_flashing && sk_timer_end(cc_flash_timer) >= 1.0)
+  if (cc_flashing && sk_timer_elapsed(cc_flash_timer) >= 1.0)
     cc_flashing = false;
 
   const char *preview = sk_hotkey_capture_preview();
@@ -1723,7 +1723,7 @@ static void cc_alias_render(PromptState *state) {
   sk_draw_text(.x = 14, .y = 8, .text = label, .font_size = 15,
                .color = SK_GRAY, .align = "LEFT", .pad = 0);
 
-  sk_place_editbox(.x = (state->width - 160) / 2,
+  sk_editbox_place(.x = (state->width - 160) / 2,
                    .y = (state->height - 30) / 2 + 6, .w = 160, .h = 26,
                    .placeholder = "alias name", .caret_h = 16, .caret_w = 1,
                    .caret_y = 40, .font_size = 14);
@@ -1733,11 +1733,11 @@ static bool cc_alias_enter(PromptState *state) {
   char alias[256];
   cc_trim_copy(state->eb->filter, alias, sizeof(alias));
   if (alias[0])
-    sk_config_set_alias(cc_register_target, alias);
+    sk_config_alias_set(cc_register_target, alias);
   return true;
 }
 
-static void cc_alias_close(void) { sk_enable_global_hotkeys(); }
+static void cc_alias_close(void) { sk_hotkeys_enable(); }
 
 static void cc_open_register_window(int kind) {
   if (kind != 0 && kind != 1)
@@ -1749,12 +1749,12 @@ static void cc_open_register_window(int kind) {
   int h = cc_sub_h();
   if (kind == 0) {
     sk_hotkey_capture_begin();
-    sk_subwindow(.title = "Hotkey Reg", .x = x, .y = y, .w = w, .h = h,
+    sk_prompt_sub(.title = "Hotkey Reg", .x = x, .y = y, .w = w, .h = h,
                  .render = cc_hotkey_capture_render,
                  .on_close = cc_hotkey_capture_close);
   } else {
-    sk_disable_global_hotkeys();
-    sk_subwindow(.title = "Alias Reg", .x = x, .y = y, .w = w, .h = h,
+    sk_hotkeys_disable();
+    sk_prompt_sub(.title = "Alias Reg", .x = x, .y = y, .w = w, .h = h,
                  .render = cc_alias_render, .enter = cc_alias_enter,
                  .on_close = cc_alias_close);
   }
@@ -1771,9 +1771,9 @@ SKALD_FEATURE_INIT {
 
   cc_prewarm_apps();
   cc_build();
-  sk_register_hotkey(.hotkey = (char *)ControlHotkey, .cb = cc_open_control);
-  sk_register_hotkey(.hotkey = (char *)ReloadFeaturesHotkey, .cb = cc_reload);
-  sk_register_deferred_init(cc_deferred_build);
+  sk_hotkey_register(.hotkey = (char *)ControlHotkey, .cb = cc_open_control);
+  sk_hotkey_register(.hotkey = (char *)ReloadFeaturesHotkey, .cb = cc_reload);
+  sk_init_deferred(cc_deferred_build);
 }
 
 SKALD_FEATURE_SHUTDOWN {

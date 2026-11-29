@@ -19,7 +19,7 @@ If you already know how to program in C, the best way to learn is to read the co
 If you prefer a structured overview, read on. You can also browse `skapi.h` directly for the full list of available functions.
 
 ## The Framework Structure
-You control everything in Skald using callbacks, making the UI more like a framework. You start by creating a main UI window using `sk_window()`
+You control everything in Skald using callbacks, making the UI more like a framework. You start by creating a main UI window using `sk_prompt()`
 
 After setting up the window, you simply fill out those callbacks.
 

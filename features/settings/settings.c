@@ -43,7 +43,7 @@ static void settings_refresh(PromptState *state) {
   settings_collect_names();
   const char *filter =
       (state && state->default_eb) ? state->default_eb->filter : "";
-  sk_populate_listbox(.lb = state->lb, .filter = filter,
+  sk_listbox_populate(.lb = state->lb, .filter = filter,
                       .items = settings_names, .count = settings_name_count);
 }
 
@@ -78,7 +78,7 @@ static void settings_render(PromptState *state) {
                .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.82f),
                .filled = true, .rounded = false);
 
-  sk_place_editbox(.x = SETTINGS_EB_X, .y = SETTINGS_EB_Y,
+  sk_editbox_place(.x = SETTINGS_EB_X, .y = SETTINGS_EB_Y,
                    .w = SETTINGS_SIDEBAR_W, .h = SETTINGS_EB_H, .font_size = 16,
                    .placeholder = "Search settings");
 
@@ -96,29 +96,29 @@ static void settings_render(PromptState *state) {
     const SkSettingsEntrySpec *entry =
         settings_entry_by_name(state->lb->selected_text);
     if (entry && entry->render) {
-      SkPos saved = sk_get_draw_offset();
-      sk_set_draw_offset(SK_POS(SETTINGS_SIDEBAR_W + 8, 8));
+      SkPos saved = sk_draw_get_offset();
+      sk_draw_set_offset(SK_POS(SETTINGS_SIDEBAR_W + 8, 8));
       entry->render((SkSettingsEntry *)entry, entry->ud);
-      sk_set_draw_offset(saved);
+      sk_draw_set_offset(saved);
     }
   }
 }
 
 static void trigger_settings(void) {
-  sk_window(.title = "Settings", .refresh = settings_refresh,
+  sk_prompt(.title = "Settings", .refresh = settings_refresh,
             .enter = settings_enter, .ctrl_enter = settings_ctrl_enter,
             .render = settings_render, .no_separators = true, .w = 900,
             .h = 640);
 }
 
-static void cfg_commit(void) { sk_commit_config(); }
+static void cfg_commit(void) { sk_config_commit(); }
 
 #define DEFINE_CFG_BOOL(cfg_name, cfg_desc)                                    \
   static void cfg_##cfg_name##_click(void) {                                   \
     char key[256];                                                             \
     snprintf(key, sizeof(key), "Config.%s", #cfg_name);                        \
-    if (sk_config_has_setting(key)) {                                          \
-      cfg_name = sk_config_get_setting_bool(key);                              \
+    if (sk_config_setting_has(key)) {                                          \
+      cfg_name = sk_config_setting_get_bool(key);                              \
       cfg_commit();                                                            \
     }                                                                          \
   }                                                                            \
@@ -133,7 +133,7 @@ static void cfg_commit(void) { sk_commit_config(); }
   static void cfg_##cfg_name##_change(const char *field, const char *value) {  \
     (void)field;                                                               \
     int parsed = cfg_name;                                                     \
-    if (sk_parse_int(value, &parsed))                                          \
+    if (sk_string_parse_int(value, &parsed))                                          \
       cfg_name = parsed;                                                       \
     cfg_commit();                                                              \
   }                                                                            \
@@ -154,7 +154,7 @@ static void cfg_commit(void) { sk_commit_config(); }
   static void cfg_##cfg_name##_change(const char *field, const char *value) {  \
     (void)field;                                                               \
     float parsed = cfg_name;                                                   \
-    if (sk_parse_float(value, &parsed))                                        \
+    if (sk_string_parse_float(value, &parsed))                                        \
       cfg_name = parsed;                                                       \
     cfg_commit();                                                              \
   }                                                                            \
@@ -250,8 +250,8 @@ static int cfg_theme_options(const char ***out_options) {
 
 static void cfg_theme_select(const char *option, int index) {
   (void)index;
-  if (option && sk_set_theme(option))
-    sk_refresh_ui();
+  if (option && sk_theme_set(option))
+    sk_refresh();
 }
 
 static void cfg_add_Theme(SkSettingsEntry *entry) {
@@ -317,9 +317,9 @@ static void cfg_add_all(void) {
 }
 
 SKALD_FEATURE_INIT {
-  sk_register_hotkey(.hotkey = (char *)SettingsHotkey, .cb = trigger_settings);
+  sk_hotkey_register(.hotkey = (char *)SettingsHotkey, .cb = trigger_settings);
 
-  sk_add_feature(.display_name = "Settings", .on_action = trigger_settings,
+  sk_feature_add(.display_name = "Settings", .on_action = trigger_settings,
                  .icon = "/settings.png");
   cfg_add_all();
 

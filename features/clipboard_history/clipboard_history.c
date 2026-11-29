@@ -138,11 +138,11 @@ static void ch_load(void) {
     ch_unescape(lines.items[i], buf, sizeof(buf));
     ch_remember_locked(buf);
   }
-  sk_free_string_list(&lines);
+  sk_string_list_free(&lines);
 }
 
 static bool ch_sample_once(void) {
-  char *cur = sk_get_last_clipboard_entry();
+  char *cur = sk_clipboard_last_text();
   bool changed = false;
   if (cur && cur[0] &&
       (ch_count == 0 || strcmp(ch_items[ch_count - 1], cur) != 0)) {
@@ -171,14 +171,14 @@ static void clipboard_history_refresh(PromptState *state) {
       items[i] = buffer;
     }
   }
-  sk_populate_listbox(.lb = state->lb, .filter = state->eb->filter,
+  sk_listbox_populate(.lb = state->lb, .filter = state->eb->filter,
                       .items = items, .count = count);
-  sk_free_list(items, count);
+  sk_list_free(items, count);
 }
 
 static bool clipboard_history_enter(PromptState *state) {
   (void)state->lb->selected_text;
-  if (!sk_is_selected(state->lb))
+  if (!sk_listbox_has_selection(state->lb))
     return true;
   int sel = state->lb->selected_index;
   if (sel < 0 || sel >= state->lb->total_matches)
@@ -191,7 +191,7 @@ static bool clipboard_history_enter(PromptState *state) {
       ch_remember_locked(copy);
   }
   if (copy) {
-    sk_copy_to_clipboard(copy);
+    sk_clipboard_copy(copy);
     free(copy);
     ch_save();
   }
@@ -199,7 +199,7 @@ static bool clipboard_history_enter(PromptState *state) {
 }
 
 static void trigger_clipboard_history(void) {
-  sk_window(.title = "Clipboard History", .refresh = clipboard_history_refresh,
+  sk_prompt(.title = "Clipboard History", .refresh = clipboard_history_refresh,
             .enter = clipboard_history_enter);
 }
 
@@ -210,8 +210,8 @@ SKALD_FEATURE_SHUTDOWN {
 
 SKALD_FEATURE_INIT {
   ch_load();
-  sk_run_every(2.0, ch_tick);
-  sk_add_feature(.display_name = "Clipboard History",
+  sk_timer_every(2.0, ch_tick);
+  sk_feature_add(.display_name = "Clipboard History",
                  .on_action = trigger_clipboard_history,
                  .icon = "/clipboard.png");
 }

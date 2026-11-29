@@ -748,7 +748,7 @@ StringList load_file_list_from(void *caller, const char *filepath) {
                                                 .name = filepath,
                                                 .full = full,
                                                 .cap = sizeof(full),
-                                                .func = "sk_load_file_list"}))
+                                                .func = "sk_file_read_lines"}))
     return list;
   list = File_ReadLines(full);
   return list;

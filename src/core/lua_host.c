@@ -753,7 +753,7 @@ static int l_global_i(lua_State *L) {
 static int l_image_size(lua_State *L) {
   const char *path = luaL_checkstring(L, 1);
   int w = 0, h = 0;
-  ski_get_image_size(path, &w, &h);
+  ski_image_size(path, &w, &h);
   lua_pushinteger(L, w);
   lua_pushinteger(L, h);
   return 2;
@@ -1262,7 +1262,7 @@ static int luaopen_skapi_native(lua_State *L) {
 
 static LuaFeature *find_feature(const char *name) {
   for (int i = 0; i < g_feature_count; i++)
-    if (strcmp(g_features[i].name, name) == 0)
+    if (g_features[i].name && strcmp(g_features[i].name, name) == 0)
       return &g_features[i];
   return NULL;
 }

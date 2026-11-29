@@ -367,56 +367,46 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_store_replace_all(values, count)                                    \
   ski_store_replace_all(SK_STORE_NAME(), SK_STORE_NAME(), (values), (count))
 #define sk_store_clear() ski_store_clear(SK_STORE_NAME(), SK_STORE_NAME())
-#define sk_send_key sk_send_hotkey
-#define sk_set_window_geometry(window, ...)                                    \
-  ski_set_window_geometry(window, &(SkRect){__VA_ARGS__})
-#define sk_populate_listbox(...)                                               \
-  ski_populate_listbox(&(SkPopulateListbox){__VA_ARGS__})
-#define sk_edit_text_popup(...)                                                \
-  ski_edit_text_popup(&(SkEditPopupSpec){__VA_ARGS__})
+#define sk_window_set_geometry(window, ...)                                    \
+  ski_window_set_geometry(window, &(SkRect){__VA_ARGS__})
+#define sk_listbox_populate(...)                                               \
+  ski_listbox_populate(&(SkPopulateListbox){__VA_ARGS__})
+#define sk_editbox_popup(...)                                                \
+  ski_editbox_popup(&(SkEditPopupSpec){__VA_ARGS__})
 #define sk_popup(...) ski_popup(&(PopupSpec){__VA_ARGS__})
 #define sk_message(...) ski_message(&(SkMessageSpec){__VA_ARGS__})
 #define sk_overlay(...) sk_message(__VA_ARGS__, .timeout = 10000000.0)
-#define sk_dismiss_overlay(...) sk_dismiss_message(__VA_ARGS__)
+#define sk_overlay_dismiss(...) sk_message_dismiss(__VA_ARGS__)
 #define sk_overlay_active(...) sk_message_active(__VA_ARGS__)
-#define sk_subwindow(...) sk_window(__VA_ARGS__, .subwindow = true)
-#define sk_window(...) ski_window(&(SkPromptSpec){__VA_ARGS__})
-#define sk_measure_text_wrapped(...)                                           \
-  ski_measure_text_wrapped(&(SkMeasureSpec){__VA_ARGS__})
+#define sk_prompt_sub(...) sk_prompt(__VA_ARGS__, .subwindow = true)
+#define sk_prompt(...) ski_prompt(&(SkPromptSpec){__VA_ARGS__})
+#define sk_text_measure_wrapped(...)                                           \
+  ski_text_measure_wrapped(&(SkMeasureSpec){__VA_ARGS__})
 #define sk_text_bounds(...) ski_text_bounds(&(SkTextBoundsSpec){__VA_ARGS__})
 #define sk_draw_text_segments(...)                                             \
   ski_draw_text_segments(&(SkTextSegmentsSpec){__VA_ARGS__})
 #define sk_draw_text_wrapped(...)                                              \
   ski_draw_text_wrapped(&(SkTextWrappedSpec){__VA_ARGS__})
-#define sk_get_image_size(path) ski_get_image_size((path), NULL, NULL)
-#define sk_checkbox_hovered sk_checkbox_is_hovered
-#define sk_checkbox_clicked sk_checkbox_is_clicked
-#define sk_slider_hovered sk_slider_is_hovered
-#define sk_slider_clicked sk_slider_is_clicked
-#define sk_slider_dragging sk_slider_is_dragging
-#define sk_place_button(...)                                                   \
-  ski_place_checkbox(&(SkCheckbox){.border = true, __VA_ARGS__, .button = true})
-#define sk_place_checkbox(...)                                                 \
-  ski_place_checkbox(                                                          \
+#define sk_image_size(path) ski_image_size((path), NULL, NULL)
+#define sk_button_place(...)                                                   \
+  ski_checkbox_place(&(SkCheckbox){.border = true, __VA_ARGS__, .button = true})
+#define sk_checkbox_place(...)                                                 \
+  ski_checkbox_place(                                                          \
       &(SkCheckbox){.border = true, __VA_ARGS__, .checkbox = true})
-#define sk_place_slider(...)                                                   \
-  ski_place_slider(&(SkSlider){                                                \
+#define sk_slider_place(...)                                                   \
+  ski_slider_place(&(SkSlider){                                                \
       .border = true, __VA_ARGS__, .orientation = SLIDER_HORIZONTAL})
 #define sk_place_vslider(...)                                                  \
-  ski_place_slider(&(SkSlider){                                                \
+  ski_slider_place(&(SkSlider){                                                \
       .border = true, __VA_ARGS__, .orientation = SLIDER_VERTICAL})
-#define sk_checkbox_checked sk_checkbox_is_checked
-#define sk_button_hovered sk_button_is_hovered
-#define sk_button_clicked sk_button_is_clicked
-#define sk_button_checked sk_button_is_checked
 #define sk_draw_text(...) ski_draw_text(&(SkTextSpec){__VA_ARGS__})
 #define sk_draw_text_centered(...)                                             \
   ski_draw_text_centered(&(SkTextCenteredSpec){__VA_ARGS__})
 #define sk_draw_image(...) ski_draw_image(&(SkImageSpec){__VA_ARGS__})
-#define sk_place_editbox(...) ski_place_editbox(&(SkEditSpec){__VA_ARGS__})
+#define sk_editbox_place(...) ski_editbox_place(&(SkEditSpec){__VA_ARGS__})
 #define sk_place_editbox_wrapped(...)                                          \
-  ski_place_editbox(&(SkEditSpec){.wrapped = true, __VA_ARGS__})
-#define sk_place_listbox(...) ski_place_listbox(&(SkList){__VA_ARGS__})
+  ski_editbox_place(&(SkEditSpec){.wrapped = true, __VA_ARGS__})
+#define sk_listbox_place(...) ski_listbox_place(&(SkList){__VA_ARGS__})
 #define sk_listbox_begin(...) ski_listbox_begin(&(SkList){__VA_ARGS__})
 #define sk_widget(...) sk_widget_create(&(SkWidgetSpec){__VA_ARGS__})
 #define SK_DRAW_ALPHA_OPAQUE 255
@@ -425,20 +415,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
   ski_draw_rect(&(DrawRect){.border = EnableBorders, __VA_ARGS__})
 #define sk_draw_line(...) ski_draw_line(&(Line){__VA_ARGS__})
 #define sk_draw_circle(...) ski_draw_circle(&(Circle){__VA_ARGS__})
-#define sk_scroll_begin(...) ski_scroll_begin(&(SkScrollSpec){__VA_ARGS__})
-#define sk_window_open sk_is_window_open
-#define sk_move_mouse sk_move_to_pos
-#define sk_click() sk_left_click()
-#define sk_key_pressed sk_is_key_pressed
-#define sk_key_released sk_is_key_released
-#define sk_ctrl_down sk_ctrl_pressed
-#define sk_shift_down sk_shift_pressed
-#define sk_alt_down sk_alt_pressed
-#define sk_super_down sk_super_pressed
-#define sk_is_ctrl_pressed sk_ctrl_pressed
-#define sk_is_shift_pressed sk_shift_pressed
-#define sk_is_alt_pressed sk_alt_pressed
-#define sk_is_super_pressed sk_super_pressed
+#define sk_scroll_area_begin(...) ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
 #define SK_MOUSE_LEFT 1
 #define SK_MOUSE_RIGHT 2
 #define SK_MOUSE_MIDDLE 3
@@ -447,9 +424,8 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SK_MOUSE_BACK 6
 #define SK_MOUSE_FORWARD 7
 #define SK_MOUSE_WHEEL 8
-#define sk_get_mouse_pos() sk_get_cursor_pos()
-#define sk_add_to_cc(...) ski_add_to_cc(&(SkCcEntrySpec){__VA_ARGS__})
-#define sk_add_feature(...) sk_add_to_cc(.type = "Feature", __VA_ARGS__)
+#define sk_cc_entry_add(...) ski_cc_entry_add(&(SkCcEntrySpec){__VA_ARGS__})
+#define sk_feature_add(...) sk_cc_entry_add(.type = "Feature", __VA_ARGS__)
 #define sk_add_settings_entry(...)                                             \
   sk_settings_entry_add(&(SkSettingsEntrySpec){__VA_ARGS__})
 #define SK_SETTINGS_EDITBOX_X_OFFSET_DEFAULT SETTINGS_EDITBOX_X_OFFSET_DEFAULT
@@ -470,17 +446,17 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
       entry,                                                                   \
       &(SkSettingsEditbox){.x_offset = SK_SETTINGS_EDITBOX_X_OFFSET_DEFAULT,   \
                            __VA_ARGS__})
-#define sk_config_set_hotkey(...)                                              \
-  ski_config_set_hotkey(&(SkConfigHotkeySpec){__VA_ARGS__})
-#define sk_add_dep(...) ski_add_dep(__VA_ARGS__, __FILE__)
-#define sk_register_hotkey(...)                                                \
-  ski_register_hotkey(&(SkHotkeySpec){__VA_ARGS__})
-#define sk_register_config_hotkey(...)                                         \
-  ski_register_config_hotkey(&(SkConfigHotkeyRegister){__VA_ARGS__})
-#define sk_register_remapping(...)                                             \
-  ski_register_remapping(&(SkRemappingSpec){__VA_ARGS__})
-#define sk_register_snippet(...)                                               \
-  ski_register_snippet(&(SkSnippetSpec){__VA_ARGS__})
+#define sk_config_hotkey_set(...)                                              \
+  ski_config_hotkey_set(&(SkConfigHotkeySpec){__VA_ARGS__})
+#define sk_add_dep(...) ski_feature_add_dep(__VA_ARGS__, __FILE__)
+#define sk_hotkey_register(...)                                                \
+  ski_hotkey_register(&(SkHotkeySpec){__VA_ARGS__})
+#define sk_config_hotkey_register(...)                                         \
+  ski_config_hotkey_register(&(SkConfigHotkeyRegister){__VA_ARGS__})
+#define sk_remap_register(...)                                             \
+  ski_remap_register(&(SkRemappingSpec){__VA_ARGS__})
+#define sk_snippet_register(...)                                               \
+  ski_snippet_register(&(SkSnippetSpec){__VA_ARGS__})
 #if defined(_WIN32)
 #define SKALD_FEATURE_EXPORT __declspec(dllexport)
 #else
@@ -535,7 +511,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SK_DARK_GRAY RGB(14, 14, 14)
 #define SK_EVENT_PROMPT_OPEN EVENT_PROMPT_OPEN
 #define SK_EVENT_PROMPT_CLOSE EVENT_PROMPT_CLOSE
-#define sk_resize_window(...) ski_resize_window(&(SkRect){__VA_ARGS__})
+#define sk_prompt_resize(...) ski_prompt_resize(&(SkRect){__VA_ARGS__})
 
 ColorRef sk_rgb(unsigned r, unsigned g, unsigned b);
 
@@ -576,23 +552,23 @@ const SkSearchHit *sk_search_hit_at(const SkSearchIndex *idx, int i);
 
 void sk_search_activate(SkSearchIndex *idx, int hit_i);
 
-bool sk_copy_to_clipboard(const char *text);
+bool sk_clipboard_copy(const char *text);
 
-bool sk_copy_file_path(const char *path);
+bool sk_clipboard_copy_file_path(const char *path);
 
-bool sk_paste_from_clipboard(void);
+bool sk_clipboard_paste(void);
 
-bool sk_paste(const char *content);
+bool sk_text_paste(const char *content);
 
-char *sk_get_last_clipboard_entry(void);
+char *sk_clipboard_last_text(void);
 
 size_t sk_clipboard_history_count(void);
 
 const SkClipboardEntry *sk_clipboard_history_get(size_t index);
 
-const SkClipboardEntry *sk_clipboard_latest(void);
+const SkClipboardEntry *sk_clipboard_history_latest(void);
 
-void sk_clipboard_clear_history(void);
+void sk_clipboard_history_clear(void);
 
 SkNetStatus sk_net_status(void);
 
@@ -600,11 +576,11 @@ unsigned long long sk_net_rx_bytes(void);
 
 unsigned long long sk_net_rx_bytes_over(double seconds);
 
-char *sk_search_file_in_dir(const char *directory, const char *search_string);
+char *sk_file_find_in_dir(const char *directory, const char *search_string);
 
 bool ski_dir_scan(const SkDirScanSpec *spec);
 
-SkStringList sk_load_file_list(const char *filepath);
+SkStringList sk_file_read_lines(const char *filepath);
 
 void *sk_array_grow(void *arr, size_t elem_size, size_t add, size_t min_cap);
 
@@ -616,31 +592,31 @@ void *sk_array_push(void *arr, size_t elem_size, const void *item);
 
 void sk_array_free(void *arr);
 
-char *sk_load_file(const char *filepath);
+char *sk_file_read_feature(const char *filepath);
 
-char *sk_read_file_to_string(const char *path, size_t *out_len);
+char *sk_file_read_with_len(const char *path, size_t *out_len);
 
-char *sk_read_entire_file(const char *full_path);
+char *sk_file_read(const char *full_path);
 
-bool sk_write_string_to_file(const char *path, const char *content);
+bool sk_file_write(const char *path, const char *content);
 
 bool sk_file_exists(const char *path);
 
-bool sk_append_unique_line(const char *path, const char *line);
+bool sk_file_append_unique_line(const char *path, const char *line);
 
-bool sk_remove_line(const char *path, const char *line);
+bool sk_file_remove_line(const char *path, const char *line);
 
-bool sk_remove_line_contains(const char *path, const char *substr);
+bool sk_file_remove_line_containing(const char *path, const char *substr);
 
-char *sk_parse_desktop_file(const char *path, bool *out_nodisplay);
+char *sk_desktop_file_parse(const char *path, bool *out_nodisplay);
 
-char *sk_get_icon_path(const char *path);
+char *sk_icon_path(const char *path);
 
-bool sk_prewarm_image(const char *path);
+bool sk_image_prewarm(const char *path);
 
-bool sk_append_to_file(const char *filepath, const char *line);
+bool sk_file_append_line(const char *filepath, const char *line);
 
-bool sk_write_to_file(const char *filepath, const char *lines[], int count);
+bool sk_file_write_lines(const char *filepath, const char *lines[], int count);
 
 const char *sk_platform(void);
 
@@ -659,52 +635,50 @@ bool ski_store_replace_all(const char *feature, const char *key,
 
 bool ski_store_clear(const char *feature, const char *key);
 
-char *sk_write_temp_file(const char *name, const void *data, size_t len);
+char *sk_file_write_temp(const char *name, const void *data, size_t len);
 
-int sk_get_icon_size(const char *icon_path);
+int sk_icon_size(const char *icon_path);
 
-void sk_free_string_list(SkStringList *list);
+void sk_string_list_free(SkStringList *list);
 
-void sk_free_files_list(ListOfFiles *list);
+void sk_file_list_free(ListOfFiles *list);
 
-bool sk_free_list(const char *list[], int count);
+bool sk_list_free(const char *list[], int count);
 
-bool sk_free_window_list(SkWindowList *list);
+bool sk_window_list_free(SkWindowList *list);
 
-void sk_string_list_free(StringList *list);
+char *sk_string_format_bytes(unsigned long long bytes);
 
-char *sk_format_bytes(unsigned long long bytes);
+bool sk_process_launch(const char *path, const char *args);
 
-bool sk_launch_with_args(const char *path, const char *args);
+bool sk_process_launch_as_admin(const char *path, const char *args);
 
-bool sk_launch_with_args_as_admin(const char *path, const char *args);
+bool sk_terminal_launch_at(const char *path, const char *args);
 
-bool sk_launch_terminal_at_path(const char *path, const char *args);
+char *sk_terminal_run(const char *command);
 
-char *sk_run_terminal_command(const char *command);
+char *sk_terminal_run_blocking(const char *command);
 
-char *sk_run_terminal_command_blocking(const char *command);
+char *sk_terminal_run_and_open(const char *command);
 
-char *sk_run_terminal_command_and_open(const char *command);
-
-char *sk_run_argv(const char *const argv[], const char *stdin_data,
+char *sk_process_run_argv(const char *const argv[], const char *stdin_data,
                   int *out_status);
 
 char *sk_which(const char *command);
 
-bool sk_launch_detached(const char *command);
+bool sk_process_launch_detached(const char *command);
 
-bool sk_terminate_process_by_name(const char *exe_name);
+bool sk_process_terminate_by_name(const char *exe_name);
 
 bool sk_process_running(const char *name);
 
-SkFeatureList sk_get_feature_list(void);
+SkFeatureList sk_feature_list(void);
 
-void sk_free_feature_list(SkFeatureList *list);
+void sk_feature_list_free(SkFeatureList *list);
 
-void sk_init_all_hotkeys(void);
+void sk_hotkeys_init(void);
 
-void sk_send_hotkey(const char *hotkey_string);
+void sk_hotkey_send(const char *hotkey_string);
 
 char *sk_hotkey_to_string(SkKey key);
 
@@ -712,29 +686,29 @@ SkKey sk_hotkey_from_string(const char *str);
 
 bool sk_hotkey_down(SkKey key);
 
-bool sk_launch_browser(const char *url);
+bool sk_browser_open(const char *url);
 
-bool sk_query_browser(const char *query);
+bool sk_browser_search(const char *query);
 
-bool sk_focus_window_by_title(const char *title);
+bool sk_window_focus_by_title(const char *title);
 
-SkWindowHandle sk_find_window_by_title(const char *title);
+SkWindowHandle sk_window_find_by_title(const char *title);
 
-SkWindowHandle sk_find_window_by_root_atom(const char *atom);
+SkWindowHandle sk_window_find_by_root_atom(const char *atom);
 
-SkWindowHandle sk_find_window_by_id(const char *id);
+SkWindowHandle sk_window_find_by_id(const char *id);
 
-SkWindowHandle sk_get_held_window(void);
+SkWindowHandle sk_window_held(void);
 
-bool sk_move_window(SkWindowHandle window, SkPos pos);
+bool sk_window_move(SkWindowHandle window, SkPos pos);
 
-bool sk_set_window_size(SkWindowHandle window, int w, int h);
+bool sk_window_set_size(SkWindowHandle window, int w, int h);
 
-bool sk_set_window_opacity(SkWindowHandle window, int percent);
+bool sk_window_set_opacity(SkWindowHandle window, int percent);
 
-SkRect sk_get_window_geometry(SkWindowHandle window);
+SkRect sk_window_geometry(SkWindowHandle window);
 
-bool ski_set_window_geometry(SkWindowHandle window, const SkRect *rect);
+bool ski_window_set_geometry(SkWindowHandle window, const SkRect *rect);
 
 bool sk_window_set_string_property(SkWindowHandle window, const char *atom,
                                    const char *value);
@@ -744,81 +718,81 @@ bool sk_window_set_long_property(SkWindowHandle window, const char *atom,
 
 bool sk_window_send_message(SkWindowHandle window, const char *atom, long data);
 
-bool sk_close_active_window(void);
+bool sk_active_close(void);
 
-bool sk_dismiss_message(const char *name);
+bool sk_message_dismiss(const char *name);
 
 bool sk_message_active(const char *name);
 
-bool sk_toggle_fullscreen_active(void);
+bool sk_active_toggle_fullscreen(void);
 
-bool sk_move_active_window_to_monitor(bool right);
+bool sk_active_move_to_monitor(bool right);
 
-bool sk_move_active_window_left(void);
+bool sk_active_move_left(void);
 
-bool sk_move_active_window_up(void);
+bool sk_active_move_up(void);
 
-bool sk_move_active_window_down(void);
+bool sk_active_move_down(void);
 
-bool sk_move_active_window_right(void);
+bool sk_active_move_right(void);
 
-bool sk_focus_window_left(void);
+bool sk_window_focus_left(void);
 
-bool sk_focus_window_up(void);
+bool sk_window_focus_up(void);
 
-bool sk_focus_window_down(void);
+bool sk_window_focus_down(void);
 
-bool sk_focus_window_right(void);
+bool sk_window_focus_right(void);
 
-bool sk_toggle_minimized_active(void);
+bool sk_active_toggle_minimized(void);
 
-bool sk_toggle_maximize_active(void);
+bool sk_active_toggle_maximized(void);
 
-bool sk_toggle_always_on_top_active(void);
+bool sk_active_toggle_always_on_top(void);
 
-bool sk_raise_active_window(void);
+bool sk_active_raise(void);
 
-bool sk_lower_active_window(void);
+bool sk_active_lower(void);
 
-bool sk_center_active_window(void);
+bool sk_active_center(void);
 
-bool sk_snap_active_window(SnapPreset preset);
+bool sk_active_snap(SnapPreset preset);
 
-long sk_get_active_window_pid(void);
+long sk_active_pid(void);
 
-bool sk_switch_to_workspace(int index);
+bool sk_workspace_switch(int index);
 
-bool sk_move_active_window_to_workspace(int index);
+bool sk_active_move_to_workspace(int index);
 
-bool sk_set_active_window_opacity(int percent);
+bool sk_active_set_opacity(int percent);
 
-bool sk_close_windows_by_title(const char *needle);
+bool sk_window_close_all_by_title(const char *needle);
 
-bool sk_close_windows_by_id(const char *needle);
+bool sk_window_close_all_by_id(const char *needle);
 
-bool sk_reload_config(void);
+bool sk_config_reload(void);
 
-bool sk_save_config(void);
+bool sk_config_save(void);
 
-void sk_refresh_ui(void);
+void sk_refresh(void);
 
 void sk_request_refresh(void);
 
-bool sk_commit_config(void);
+bool sk_config_commit(void);
 
-bool sk_set_theme(const char *name);
+bool sk_theme_set(const char *name);
 
-const char *sk_get_theme(void);
+const char *sk_theme_get(void);
 
 int sk_theme_count(void);
 
 const char *sk_theme_name_at(int index);
 
-int sk_get_screen_width(void);
+int sk_screen_width(void);
 
-int sk_get_screen_height(void);
+int sk_screen_height(void);
 
-SkRect sk_get_monitor_geometry(void);
+SkRect sk_monitor_geometry(void);
 
 char *sk_string_cut_at(const char *str, char delim);
 
@@ -850,28 +824,28 @@ char *sk_string_slice(const char *str, int start, int end);
 
 SkStringList sk_string_split(const char *str, const char *delimiter);
 
-void ski_populate_listbox(const SkPopulateListbox *spec);
+void ski_listbox_populate(const SkPopulateListbox *spec);
 
-bool sk_is_selected(ListBox *lb);
+bool sk_listbox_has_selection(ListBox *lb);
 
-void sk_set_edit_text(const char *text);
+void sk_editbox_main_set_text(const char *text);
 
-void sk_set_edit_cursor(int position);
+void sk_editbox_main_set_cursor(int position);
 
-int sk_get_edit_cursor(void);
+int sk_editbox_main_cursor(void);
 
-char *sk_get_edit_text(void);
+char *sk_editbox_main_text(void);
 
-char *ski_edit_text_popup(const SkEditPopupSpec *spec);
+char *ski_editbox_popup(const SkEditPopupSpec *spec);
 
-bool sk_replace_line_in_file(const char *filepath, int line_index,
+bool sk_file_replace_line(const char *filepath, int line_index,
                              const char *new_text);
 
 char *ski_popup(const PopupSpec *spec);
 
 void ski_message(const SkMessageSpec *spec);
 
-void ski_window(const SkPromptSpec *spec);
+void ski_prompt(const SkPromptSpec *spec);
 
 typedef struct {
   const char *text;
@@ -886,7 +860,7 @@ typedef struct {
 
 int ski_text_wrap_layout(SkiTextWrapLayout *argspec);
 
-int ski_measure_text_wrapped(const SkMeasureSpec *spec);
+int ski_text_measure_wrapped(const SkMeasureSpec *spec);
 
 SkRect ski_text_bounds(const SkTextBoundsSpec *spec);
 
@@ -906,9 +880,9 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec);
 
 bool ski_draw_image(const SkImageSpec *spec);
 
-SkSize ski_get_image_size(const char *path, int *w, int *h);
+SkSize ski_image_size(const char *path, int *w, int *h);
 
-bool ski_place_editbox(const SkEditSpec *spec);
+bool ski_editbox_place(const SkEditSpec *spec);
 
 const char *sk_editbox_text(const char *name);
 
@@ -918,29 +892,29 @@ const char *sk_editbox_active(void);
 
 void sk_editbox_set_active(const char *name);
 
-bool ski_place_listbox(const SkList *spec);
+bool ski_listbox_place(const SkList *spec);
 
-bool ski_place_checkbox(const SkCheckbox *spec);
+bool ski_checkbox_place(const SkCheckbox *spec);
 
-bool ski_place_slider(const SkSlider *spec);
+bool ski_slider_place(const SkSlider *spec);
 
-bool sk_checkbox_is_checked(const char *name);
+bool sk_checkbox_checked(const char *name);
 
-bool sk_checkbox_is_hovered(const char *name);
+bool sk_checkbox_hovered(const char *name);
 
-bool sk_checkbox_is_clicked(const char *name);
+bool sk_checkbox_clicked(const char *name);
 
-bool sk_button_is_checked(const char *name);
+bool sk_button_checked(const char *name);
 
-bool sk_button_is_hovered(const char *name);
+bool sk_button_hovered(const char *name);
 
-bool sk_button_is_clicked(const char *name);
+bool sk_button_clicked(const char *name);
 
-bool sk_slider_is_hovered(const char *name);
+bool sk_slider_hovered(const char *name);
 
-bool sk_slider_is_clicked(const char *name);
+bool sk_slider_clicked(const char *name);
 
-bool sk_slider_is_dragging(const char *name);
+bool sk_slider_dragging(const char *name);
 
 float sk_slider_value(const char *name);
 
@@ -960,15 +934,15 @@ const char *sk_focus_name(void);
 
 bool sk_focus_move_next(void);
 
-bool sk_focus_move_before(void);
+bool sk_focus_move_prev(void);
 
 bool sk_focus_move_dir(SkFocusDir dir);
 
-bool sk_activate_focused(void);
+bool sk_focus_activate(void);
 
 bool sk_focus_adjust(int dir);
 
-bool sk_set_focus(SkFocusKind kind);
+bool sk_focus_set(SkFocusKind kind);
 
 void sk_focus_clear(void);
 
@@ -988,7 +962,7 @@ bool sk_widget_valid(SkWidget *widget);
 
 bool sk_widget_poll_key(SkWidget *widget, SkWidgetKey *out);
 
-SkPos sk_get_widget_pos(const char *name);
+SkPos sk_widget_pos(const char *name);
 
 void sk_widget_show(SkWidget *widget);
 
@@ -1002,21 +976,21 @@ bool ski_draw_line(const SkLine *spec);
 
 bool ski_draw_circle(const SkCircle *spec);
 
-int sk_rand_num_between(int min, int max);
+int sk_random_between(int min, int max);
 
-int sk_get_text_width(const char *text, int font_size);
+int sk_text_width(const char *text, int font_size);
 
-int sk_get_text_height(int font_size);
+int sk_text_height(int font_size);
 
 ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
 
-void sk_set_draw_offset(SkPos pos);
+void sk_draw_set_offset(SkPos pos);
 
-SkPos sk_get_draw_offset(void);
+SkPos sk_draw_get_offset(void);
 
-bool ski_scroll_begin(const SkScrollSpec *spec);
+bool ski_scroll_area_begin(const SkScrollSpec *spec);
 
-void sk_scroll_end(void);
+void sk_scroll_area_end(void);
 
 char *sk_http_get(const char *url);
 
@@ -1030,27 +1004,27 @@ void sk_http_get_async(const char *url, SkHttpCallback cb, void *userdata);
 
 SkTimer sk_timer_start(void);
 
-double sk_timer_end(SkTimer t);
+double sk_timer_elapsed(SkTimer t);
 
-void sk_run_after_time(double seconds, void (*callback)(void));
+void sk_timer_after(double seconds, void (*callback)(void));
 
 bool sk_string_contains(const char *haystack, const char *needle);
 
 bool sk_string_contains_ci(const char *haystack, const char *needle);
 
-char *sk_get_working_dir(void);
+char *sk_path_working_dir(void);
 
-char *sk_resolve_data_path(const char *name);
+char *sk_path_data(const char *name);
 
-char *sk_resolve_feature_path(const char *name);
+char *sk_path_feature(const char *name);
 
-const char *sk_resolve_user_path(void);
+const char *sk_path_user(void);
 
-const char *sk_get_user_name(void);
+const char *sk_user_name(void);
 
-bool sk_is_root(void);
+bool sk_user_elevated(void);
 
-void sk_run_every(double seconds, void (*callback)(void));
+void sk_timer_every(double seconds, void (*callback)(void));
 
 SkLibrary sk_library_open(const char *path);
 
@@ -1094,125 +1068,125 @@ size_t sk_hashmap_len(SkHashMap *map);
 
 const SkHashMap *sk_hashmap_at(SkHashMap *map, size_t index);
 
-SkWindowList sk_get_all_window_titles(void);
+SkWindowList sk_window_list_titles(void);
 
-SkWindowList sk_get_all_window_ids(void);
+SkWindowList sk_window_list_ids(void);
 
-char *sk_get_active_window_title(void);
+char *sk_active_title(void);
 
-char *sk_get_active_window_id(void);
+char *sk_active_id(void);
 
-bool sk_is_window_open(const char *title);
+bool sk_window_exists(const char *title);
 
-bool sk_feature_window_open(const char *title);
+bool sk_prompt_exists(const char *title);
 
-SkColor sk_get_pixel_color(SkPos pos);
+SkColor sk_screen_pixel(SkPos pos);
 
-bool sk_color_matches(SkPos pos, SkColor color, int tolerance);
+bool sk_screen_pixel_matches(SkPos pos, SkColor color, int tolerance);
 
-bool sk_wait_pixel(SkPos pos, SkColor color, int tolerance, double timeout);
+bool sk_screen_wait_pixel(SkPos pos, SkColor color, int tolerance, double timeout);
 
-bool sk_move_to_pos(SkPos pos);
+bool sk_mouse_move_to(SkPos pos);
 
-bool sk_click_at(SkPos pos);
+bool sk_mouse_click_at(SkPos pos);
 
-bool sk_left_click(void);
+bool sk_mouse_left_click(void);
 
-bool sk_right_click(void);
+bool sk_mouse_right_click(void);
 
-bool sk_emit_mouse_button(int button, bool down);
+bool sk_mouse_emit_button(int button, bool down);
 
-bool sk_emit_mouse_button_at(SkPos pos, int button, bool down);
+bool sk_mouse_emit_button_at(SkPos pos, int button, bool down);
 
-bool sk_click_button_at(SkPos pos, int button);
+bool sk_mouse_click_button_at(SkPos pos, int button);
 
 bool sk_mouse_scroll(int notches);
 
-void sk_emit_key(int vk, bool down);
+void sk_key_emit(int vk, bool down);
 
-bool sk_move_to_pos_rel(SkPos pos);
+bool sk_mouse_move_to_rel(SkPos pos);
 
-bool sk_click_at_rel(SkPos pos);
+bool sk_mouse_click_at_rel(SkPos pos);
 
-bool sk_emit_mouse_button_at_rel(SkPos pos, int button, bool down);
+bool sk_mouse_emit_button_at_rel(SkPos pos, int button, bool down);
 
-bool sk_click_button_at_rel(SkPos pos, int button);
+bool sk_mouse_click_button_at_rel(SkPos pos, int button);
 
-bool sk_type_text(const char *s);
+bool sk_key_type_text(const char *s);
 
 void sk_sleep(double seconds);
 
-bool sk_is_key_down(int vk);
+bool sk_key_down(int vk);
 
-bool sk_is_key_pressed(int vk);
+bool sk_key_pressed(int vk);
 
-bool sk_is_key_released(int vk);
+bool sk_key_released(int vk);
 
-bool sk_ctrl_pressed(void);
+bool sk_key_ctrl_down(void);
 
-bool sk_shift_pressed(void);
+bool sk_key_shift_down(void);
 
-bool sk_alt_pressed(void);
+bool sk_key_alt_down(void);
 
-bool sk_super_pressed(void);
+bool sk_key_super_down(void);
 
-void sk_on_key(void (*cb)(int vk, bool down, int mods, void *ud), void *ud);
+void sk_key_on_event(void (*cb)(int vk, bool down, int mods, void *ud), void *ud);
 
-int sk_get_key_pressed(void);
+int sk_key_last_pressed(void);
 
-char sk_get_char_pressed(void);
+char sk_key_last_char(void);
 
-char *sk_vk_to_name(int vk);
+char *sk_key_name(int vk);
 
-bool sk_poll_mouse(SkMouseEvent *out);
+bool sk_mouse_poll(SkMouseEvent *out);
 
-bool sk_poll_scroll(SkScrollEvent *out);
+bool sk_mouse_wheel_poll(SkScrollEvent *out);
 
-int sk_scroll_queue_len(void);
+int sk_mouse_wheel_queue_len(void);
 
-void sk_clear_scroll_queue(void);
+void sk_mouse_wheel_queue_clear(void);
 
 int sk_mouse_queue_len(void);
 
 unsigned long sk_mouse_queue_dropped(void);
 
-void sk_clear_mouse_queue(void);
+void sk_mouse_queue_clear(void);
 
-SkPos sk_get_cursor_pos(void);
+SkPos sk_mouse_pos(void);
 
-SkPos sk_get_cursor_pos_rel(void);
+SkPos sk_mouse_pos_rel(void);
 
 bool sk_mouse_pressed(int button);
 
-bool sk_poll_key(SkKeyEvent *out);
+bool sk_key_poll(SkKeyEvent *out);
 
 int sk_key_queue_len(void);
 
 unsigned long sk_key_queue_dropped(void);
 
-void sk_clear_key_queue(void);
+void sk_key_queue_clear(void);
 
 SkSettingsEntry *sk_settings_entry_add(const SkSettingsEntrySpec *spec);
 
-bool sk_config_set_setting(const char *key, const char *value);
+bool sk_config_setting_set(const char *key, const char *value);
 
-bool sk_config_set_setting_int(const char *key, int value);
+bool sk_config_setting_set_int(const char *key, int value);
 
-bool sk_config_set_setting_float(const char *key, float value);
+bool sk_config_setting_set_float(const char *key, float value);
 
-char *sk_config_get_setting(const char *key);
+char *sk_config_setting_get(const char *key);
 
-bool sk_config_get_setting_bool(const char *key);
+bool sk_config_setting_get_bool(const char *key);
 
-int sk_config_get_setting_int(const char *key);
+int sk_config_setting_get_int(const char *key);
 
-float sk_config_get_setting_float(const char *key);
+float sk_config_setting_get_float(const char *key);
 
-bool sk_parse_int(const char *text, int *out);
+bool sk_string_parse_int(const char *text, int *out);
 
-bool sk_parse_float(const char *text, float *out);
+bool sk_string_parse_float(const char *text, float *out);
 
-bool sk_config_has_setting(const char *key);
+bool sk_config_setting_has(const char *key);
 
 int sk_config_setting_count(void);
 
@@ -1244,25 +1218,25 @@ bool sk_settings_editbox_set(SkSettingsEditboxGroup group, const char *name,
 
 int sk_settings_editbox_right_offset(int pane_w, int width);
 
-bool ski_add_to_cc(const SkCcEntrySpec *spec);
+bool ski_cc_entry_add(const SkCcEntrySpec *spec);
 
-bool sk_register_alias(const char *alias, const char *target);
+bool sk_alias_register(const char *alias, const char *target);
 
-bool sk_remove_alias(const char *alias);
+bool sk_alias_unregister(const char *alias);
 
 const char *sk_alias_for(const char *target);
 
 void sk_config_init(void);
 
-bool ski_config_set_hotkey(const SkConfigHotkeySpec *spec);
+bool ski_config_hotkey_set(const SkConfigHotkeySpec *spec);
 
-bool sk_config_set_alias(const char *target, const char *alias);
+bool sk_config_alias_set(const char *target, const char *alias);
 
-char *sk_config_get_hotkey(const char *name);
+char *sk_config_hotkey_get(const char *name);
 
-bool sk_config_clear_hotkey(const char *name);
+bool sk_config_hotkey_clear(const char *name);
 
-bool sk_config_bind_hotkey(const char *name, SkConfigFn cb, void *ud);
+bool sk_config_hotkey_bind(const char *name, SkConfigFn cb, void *ud);
 
 int sk_config_hotkey_count(void);
 
@@ -1272,9 +1246,9 @@ char *sk_config_hotkey_display_name_at(int index);
 
 char *sk_config_hotkey_value_at(int index);
 
-char *sk_config_get_alias(const char *target);
+char *sk_config_alias_get(const char *target);
 
-bool sk_config_clear_alias(const char *target);
+bool sk_config_alias_clear(const char *target);
 
 int sk_config_alias_count(void);
 
@@ -1288,7 +1262,7 @@ char *sk_config_quicklink_name_at(int index);
 
 char *sk_config_quicklink_value_at(int index);
 
-bool sk_config_set_quicklink(const char *name, const char *target);
+bool sk_config_quicklink_set(const char *name, const char *target);
 
 int sk_config_feature_shortcut_count(void);
 
@@ -1296,9 +1270,9 @@ char *sk_config_feature_shortcut_name_at(int index);
 
 char *sk_config_feature_shortcut_value_at(int index);
 
-bool sk_config_set_feature_shortcut(const char *name, const char *target);
+bool sk_config_feature_shortcut_set(const char *name, const char *target);
 
-bool sk_run_feature_shortcut(const char *name);
+bool sk_feature_shortcut_run(const char *name);
 
 int sk_cc_entry_count(void);
 
@@ -1310,17 +1284,17 @@ void sk_settings_scroll_to_block(const char *entry_name, int block_index);
 
 const SettingsEntrySpec *sk_settings_entry_at(int index);
 
-bool ski_add_dep(const char *dep_name, const char *owner_file);
+bool ski_feature_add_dep(const char *dep_name, const char *owner_file);
 
-bool ski_register_hotkey(const SkHotkeySpec *spec);
+bool ski_hotkey_register(const SkHotkeySpec *spec);
 
-bool sk_unregister_hotkey(const char *hotkey);
+bool sk_hotkey_unregister(const char *hotkey);
 
-bool ski_register_config_hotkey(const SkConfigHotkeyRegister *spec);
+bool ski_config_hotkey_register(const SkConfigHotkeyRegister *spec);
 
-void sk_disable_global_hotkeys(void);
+void sk_hotkeys_disable(void);
 
-void sk_enable_global_hotkeys(void);
+void sk_hotkeys_enable(void);
 
 void sk_hotkey_capture_begin(void);
 
@@ -1344,23 +1318,23 @@ char *sk_hotkey_for_callback(void (*cb)(void));
 
 char *sk_hotkey_for_ud(void *ud);
 
-void sk_register_deferred_init(void (*cb)(void));
+void sk_init_deferred(void (*cb)(void));
 
-bool ski_register_remapping(const SkRemappingSpec *spec);
+bool ski_remap_register(const SkRemappingSpec *spec);
 
-bool sk_replay_hotkey(SkKey key);
+bool sk_hotkey_replay(SkKey key);
 
-bool sk_execute_hotkey(SkKey key);
+bool sk_hotkey_execute(SkKey key);
 
-bool ski_register_snippet(const SkSnippetSpec *spec);
+bool ski_snippet_register(const SkSnippetSpec *spec);
 
-bool sk_unregister_snippet(const char *trigger);
+bool sk_snippet_unregister(const char *trigger);
 
-void sk_reload_feature(const char *name);
+void sk_feature_reload(const char *name);
 
-int sk_reload_all_features(void);
+int sk_feature_reload_all(void);
 
-int sk_get_pid(void);
+int sk_process_pid(void);
 
 void sk_cap_register_abi(const char *key, unsigned abi, void *fn);
 
@@ -1374,24 +1348,24 @@ unsigned sk_cap_generation(void);
 
 void sk_cap_bind_declare(const char *key, void *consumer);
 
-SkMetrics *sk_get_metrics(void);
+SkMetrics *sk_metrics(void);
 
-void *sk_get_active_prompt(void);
+void *sk_prompt_current(void);
 
-char *sk_last_feature_opened(void);
+char *sk_prompt_last_title(void);
 
-void sk_register_event(SkEvent event, void (*cb)(void));
+void sk_event_register(SkEvent event, void (*cb)(void));
 
-void sk_unregister_event(SkEvent event, void (*cb)(void));
+void sk_event_unregister(SkEvent event, void (*cb)(void));
 
-void sk_register_key_interceptor(SkKeyInterceptorFn fn);
+void sk_key_register_interceptor(SkKeyInterceptorFn fn);
 
-void sk_close_window(void);
+void sk_prompt_close(void);
 
-bool ski_resize_window(const SkRect *rect);
+bool ski_prompt_resize(const SkRect *rect);
 
-bool ski_resize_window_animated(const SkRect *rect, int duration_ms);
+bool ski_prompt_resize_animated(const SkRect *rect, int duration_ms);
 
-SkRect sk_get_window_bounds(void);
+SkRect sk_prompt_bounds(void);
 
 #endif

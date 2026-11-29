@@ -1371,10 +1371,10 @@ bool feature_shortcut_run(const char *name) {
   target->on_action();
   headless->capturing = false;
   if (!headless->spec_valid) {
-    log_error("feature_shortcut: feature '%s' did not call sk_window", feature);
+    log_error("feature_shortcut: feature '%s' did not call sk_prompt", feature);
     goto done;
   }
-  log_info("feature_shortcut: captured sk_window spec");
+  log_info("feature_shortcut: captured sk_prompt spec");
 
   PromptSpec spec = headless->spec;
   PromptState *live = prompt_popup_get_top_prompt_state();

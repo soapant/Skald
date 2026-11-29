@@ -38,11 +38,11 @@ static bool contains(const char *haystack, const char *needle) {
 TEST(lua_bindings_generated_wrappers) {
   char *lua = read_text("src/skapi.lua");
   ASSERT_TRUE(lua);
-  ASSERT_TRUE(contains(lua, "native.sk_get_theme"));
+  ASSERT_TRUE(contains(lua, "native.sk_theme_get"));
   ASSERT_TRUE(contains(lua, "native.sk_file_exists"));
   ASSERT_TRUE(contains(lua, "native.global_b(\"EnableBorders\")"));
   ASSERT_TRUE(contains(lua, "native.cap_resolve(key)"));
-  ASSERT_TRUE(contains(lua, "native.struct_call(\"ski_place_checkbox\""));
+  ASSERT_TRUE(contains(lua, "native.struct_call(\"ski_checkbox_place\""));
   free(lua);
 }
 
@@ -137,12 +137,12 @@ TEST(lua_bindings_runtime_wrappers) {
       "  return native\n"
       "end\n"
       "local sk = require('skapi')\n"
-      "sk.window_open('title')\n"
+      "sk.window_exists('title')\n"
       "sk.key_pressed(1)\n"
       "sk.key_released(2)\n"
-      "sk.place_slider({})\n"
+      "sk.slider_place({})\n"
       "sk.place_vslider({})\n"
-      "sk.set_window_geometry({}, 42)\n";
+      "sk.window_set_geometry({}, 42)\n";
 
   int status = luaL_dostring(binding_lua, script);
   if (status != 0)
@@ -155,29 +155,29 @@ TEST(lua_bindings_runtime_wrappers) {
   ASSERT_EQ_INT(count, 6);
 
   push_nth_call(binding_lua, 1);
-  ASSERT_EQ_STR(call_string(binding_lua, "name"), "sk_is_window_open");
+  ASSERT_EQ_STR(call_string(binding_lua, "name"), "sk_window_exists");
   lua_pop(binding_lua, 1);
 
   push_nth_call(binding_lua, 2);
-  ASSERT_EQ_STR(call_string(binding_lua, "name"), "sk_is_key_pressed");
+  ASSERT_EQ_STR(call_string(binding_lua, "name"), "sk_key_pressed");
   lua_pop(binding_lua, 1);
 
   push_nth_call(binding_lua, 3);
-  ASSERT_EQ_STR(call_string(binding_lua, "name"), "sk_is_key_released");
+  ASSERT_EQ_STR(call_string(binding_lua, "name"), "sk_key_released");
   lua_pop(binding_lua, 1);
 
   push_nth_call(binding_lua, 4);
-  ASSERT_EQ_STR(call_string(binding_lua, "fn"), "ski_place_slider");
+  ASSERT_EQ_STR(call_string(binding_lua, "fn"), "ski_slider_place");
   ASSERT_EQ_INT(call_number(binding_lua, "orientation"), 0);
   lua_pop(binding_lua, 1);
 
   push_nth_call(binding_lua, 5);
-  ASSERT_EQ_STR(call_string(binding_lua, "fn"), "ski_place_slider");
+  ASSERT_EQ_STR(call_string(binding_lua, "fn"), "ski_slider_place");
   ASSERT_EQ_INT(call_number(binding_lua, "orientation"), 1);
   lua_pop(binding_lua, 1);
 
   push_nth_call(binding_lua, 6);
-  ASSERT_EQ_STR(call_string(binding_lua, "fn"), "ski_set_window_geometry");
+  ASSERT_EQ_STR(call_string(binding_lua, "fn"), "ski_window_set_geometry");
   ASSERT_EQ_INT(call_number(binding_lua, "n"), 1);
   ASSERT_EQ_INT(call_number(binding_lua, "first"), 42);
   lua_pop(binding_lua, 1);

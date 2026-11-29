@@ -20,11 +20,11 @@ TEST(store_set_get_last_clear) {
   SkStringList all = sk_store_get_all();
   ASSERT_EQ_INT(all.count, 1);
   ASSERT_EQ_STR(all.items[0], "alpha");
-  sk_free_string_list(&all);
+  sk_string_list_free(&all);
   ASSERT_TRUE(sk_store_clear());
   all = sk_store_get_all();
   ASSERT_EQ_INT(all.count, 0);
-  sk_free_string_list(&all);
+  sk_string_list_free(&all);
 }
 
 TEST(store_append_and_replace_all) {
@@ -35,14 +35,14 @@ TEST(store_append_and_replace_all) {
   ASSERT_EQ_INT(all.count, 2);
   ASSERT_EQ_STR(all.items[0], "one");
   ASSERT_EQ_STR(all.items[1], "two");
-  sk_free_string_list(&all);
+  sk_string_list_free(&all);
   const char *replacement[] = {"beta", "gamma"};
   ASSERT_TRUE(sk_store_replace_all(replacement, 2));
   all = sk_store_get_all();
   ASSERT_EQ_INT(all.count, 2);
   ASSERT_EQ_STR(all.items[0], "beta");
   ASSERT_EQ_STR(all.items[1], "gamma");
-  sk_free_string_list(&all);
+  sk_string_list_free(&all);
   ASSERT_TRUE(sk_store_clear());
 }
 
