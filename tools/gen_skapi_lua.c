@@ -29,6 +29,7 @@ static const char *resolve_alias_base(const char *t);
 static bool is_scalar_type(const char *t);
 static bool is_builtin_scalar(const char *t);
 static bool is_struct_type(const char *t);
+static const char *struct_name_for_type(const char *t);
 
 static int gen_errors;
 
@@ -48,6 +49,8 @@ static const char *ret_kind(const char *line) {
     return "i";
   if (strncmp(b, "float", 5) == 0 || strncmp(b, "double", 6) == 0)
     return "f";
+  if (strchr(b, '*') && struct_name_for_type(b))
+    return "p";
   if (strncmp(b, "void", 4) == 0)
     return strchr(b, '*') != NULL ? "p" : "v";
   const char *space = strchr(b, ' ');
@@ -1318,7 +1321,7 @@ static bool can_thunk(const FuncDesc *fd) {
       !is_struct_type(fd->ret) && strcmp(k, "p") != 0)
     return false;
   if (strcmp(k, "v") != 0 && strcmp(k, "b") != 0 && strcmp(k, "i") != 0 &&
-      strcmp(k, "s") != 0 && strcmp(k, "f") != 0)
+      strcmp(k, "s") != 0 && strcmp(k, "f") != 0 && strcmp(k, "p") != 0)
     return false;
   char segs[16][512];
   int n = split_decls(fd->params, segs);
@@ -1562,7 +1565,13 @@ static void gen_thunk(FILE *out, const FuncDesc *fd) {
       fprintf(out, "(%s)a%d", t, i);
   }
   fprintf(out, ");\n  slua_owner_clear();\n");
-  if (is_struct_type(fd->ret)) {
+  const char *ret_struct = strchr(fd->ret, '*') ? struct_name_for_type(fd->ret)
+                                                : NULL;
+  if (ret_struct) {
+    fprintf(out,
+            "  if (r) slua_push_struct(L, \"%s\", r); else lua_pushnil(L);\n",
+            ret_struct);
+  } else if (is_struct_type(fd->ret)) {
     fprintf(out, "  slua_push_struct(L, \"%s\", &r);\n", fd->ret);
   } else if (is_handle_type(fd->ret)) {
     fprintf(out, "  uintptr_t rv = 0; memcpy(&rv, &r, sizeof(rv) < sizeof(r) "

@@ -130,6 +130,20 @@ const SkClipboardEntry *sk_clipboard_history_latest(void) {
   return clipboard_history_get(n - 1);
 }
 
+const SkClipboardEntry *
+sk_clipboard_entry_by_prefix(const char *prefix) {
+  if (!prefix || !prefix[0])
+    return NULL;
+  size_t n = clipboard_history_count();
+  for (size_t i = 0; i < n; i++) {
+    const SkClipboardEntry *e = clipboard_history_get(i);
+    if (e && e->type == CLIPBOARD_TEXT && e->text &&
+        string_starts_with(e->text, prefix))
+      return e;
+  }
+  return NULL;
+}
+
 void sk_clipboard_history_clear(void) { clipboard_clear_history(); }
 
 bool sk_clipboard_copy(const char *text) {

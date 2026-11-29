@@ -43,7 +43,7 @@
 [color]
   BG = "#0D0D11"
   TEXT = "#E2E6EC"
-  SELECTION_HIGHLIGHT = "#0D0D0D"
+  SELECTION_HIGHLIGHT = "#030303"
   CURSOR = "#82AAFF"
   BORDER = "#323741"
 # </skald-config-generated>

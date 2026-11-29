@@ -580,6 +580,8 @@ const SkClipboardEntry *sk_clipboard_history_get(size_t index);
 
 const SkClipboardEntry *sk_clipboard_history_latest(void);
 
+const SkClipboardEntry *sk_clipboard_entry_by_prefix(const char *prefix);
+
 void sk_clipboard_history_clear(void);
 
 SkNetStatus sk_net_status(void);
