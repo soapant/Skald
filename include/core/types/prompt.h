@@ -176,9 +176,7 @@ typedef struct {
   bool no_separators;
   bool anchor_y_to_prompt_h;
   bool rounded;
-  bool rounded_set;
   int radius;
-  bool radius_set;
 } PromptSpec;
 
 typedef struct {
