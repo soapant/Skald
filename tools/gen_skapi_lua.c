@@ -248,6 +248,7 @@ static int handle_name_count;
 
 typedef struct {
   char name[NAME_SZ];
+  char cname[NAME_SZ];
   long long value;
 } EnumConst;
 
@@ -256,6 +257,7 @@ static int enum_count;
 static char define_names[2048][NAME_SZ];
 static char define_exprs[2048][256];
 static bool define_resolved[2048];
+static bool define_strip_sk[2048];
 static int define_count;
 
 static void parse_aliases(const char *path) {
@@ -352,14 +354,19 @@ static void parse_enum_typedefs(const char *path) {
   free(buf);
 }
 
-static void add_enum_const(const char *name, long long value) {
+static void add_enum_const(const char *name, long long value, bool strip_sk) {
   if (!name[0])
     return;
+  const char *lua_name = name;
+  if (strip_sk && strncmp(name, "SK_", 3) == 0 && name[3])
+    lua_name = name + 3;
   for (int i = 0; i < enum_count; i++)
-    if (strcmp(enum_consts[i].name, name) == 0)
+    if (strcmp(enum_consts[i].name, lua_name) == 0 ||
+        strcmp(enum_consts[i].cname, name) == 0)
       return;
   if (enum_count < 2048) {
-    snprintf(enum_consts[enum_count].name, NAME_SZ, "%s", name);
+    snprintf(enum_consts[enum_count].name, NAME_SZ, "%s", lua_name);
+    snprintf(enum_consts[enum_count].cname, NAME_SZ, "%s", name);
     enum_consts[enum_count++].value = value;
   }
 }
@@ -411,7 +418,7 @@ static void parse_enum_values(const char *path) {
         next = strtoll(v, NULL, 0);
       }
       snprintf(name, NAME_SZ, "%s", trim(item));
-      add_enum_const(name, next);
+      add_enum_const(name, next, false);
       next++;
     }
     p = close + 1;
@@ -430,6 +437,7 @@ static void parse_define_constants(const char *path) {
   char *buf = read_all(path);
   if (!buf)
     return;
+  bool strip_sk = strstr(path, "skapi_input.h") != NULL;
   char *line = strtok(buf, "\n");
   while (line) {
     char work[512];
@@ -483,8 +491,9 @@ static void parse_define_constants(const char *path) {
       long long v = strtoll(num, &tail, 0);
       if (tail && *tail == '\0') {
         define_resolved[define_count] = true;
-        add_enum_const(name, v);
+        add_enum_const(name, v, strip_sk);
       }
+      define_strip_sk[define_count] = strip_sk;
       define_count++;
     }
   }
@@ -502,8 +511,10 @@ static void resolve_define_constants(void) {
             strcmp(define_exprs[i], define_names[j]) != 0)
           continue;
         for (int k = 0; k < enum_count; k++) {
-          if (strcmp(enum_consts[k].name, define_names[j]) == 0) {
-            add_enum_const(define_names[i], enum_consts[k].value);
+          if (strcmp(enum_consts[k].cname, define_names[j]) == 0 ||
+              strcmp(enum_consts[k].name, define_names[j]) == 0) {
+            add_enum_const(define_names[i], enum_consts[k].value,
+                           define_strip_sk[i]);
             define_resolved[i] = true;
             progress = true;
             break;
@@ -724,6 +735,16 @@ static void parse_callback_typedefs(const char *src) {
 }
 
 static FuncDesc *func_for(const char *name);
+
+typedef struct {
+  char type[256];
+  char name[NAME_SZ];
+} ParamDesc;
+
+static int parse_params(const char *params, ParamDesc out[16]);
+static int split_decls(const char *decl, char out[16][512]);
+static const char *struct_name_for_type(const char *t);
+static const char *in_struct_ptr_type(const char *t, const char *name);
 static bool can_thunk(const FuncDesc *fd);
 
 static void lua_expr(char *out, size_t cap, const char *expr) {
@@ -810,8 +831,35 @@ static bool is_pure_alias(const char *rest, const char *target) {
   return *p == '\0';
 }
 
+static bool gen_struct_call_wrapper(FILE *out, const char *name,
+                                    const FuncDesc *fd) {
+  if (!fd)
+    return false;
+  ParamDesc ps[16];
+  int pn = parse_params(fd->params, ps);
+  if (pn <= 0 || strncmp(ps[0].type, "const ", 6) != 0 ||
+      strchr(ps[0].type, '*') == NULL || strstr(ps[0].type, "**") != NULL)
+    return false;
+  const char *sn = in_struct_ptr_type(ps[0].type, ps[0].name);
+  if (!sn || pn > 7)
+    return false;
+  const char *rk = strchr(fd->ret, '*') ? "p" : ret_kind(fd->ret);
+  fprintf(out, "function M.%s(t", name);
+  for (int i = 1; i < pn; i++)
+    fprintf(out, ", a%d", i);
+  fprintf(out,
+          ") local v = {} for k,x in pairs(t or {}) do v[k] = x end "
+          "return native.struct_call(\"%s\", \"%s\", v, \"%s\"",
+          name, sn, rk);
+  for (int i = 1; i < pn; i++)
+    fprintf(out, ", a%d", i);
+  fprintf(out, ") end\n");
+  return true;
+}
+
 static void gen_wrapper(FILE *out, const char *name, const char *rest,
-                        const char *params) {
+                         const char *params) {
+
   char raw[NAME_SZ] = {0};
   snprintf(raw, sizeof(raw), "ski_%s", name + 3);
   const char *kind = ret_for(raw);
@@ -821,6 +869,8 @@ static void gen_wrapper(FILE *out, const char *name, const char *rest,
     kind = "v";
 
   bool raw_thunk = can_thunk(func_for(raw));
+  if (gen_struct_call_wrapper(out, name, func_for(name)))
+    return;
   if (can_thunk(func_for(name))) {
     fprintf(out, "M.%s = function(...) return native.%s(...) end\n", name,
             name);
@@ -1283,11 +1333,6 @@ static bool can_thunk(const FuncDesc *fd) {
   }
   return true;
 }
-
-typedef struct {
-  char type[256];
-  char name[NAME_SZ];
-} ParamDesc;
 
 static int parse_params(const char *params, ParamDesc out[16]) {
   char segs[16][512];
@@ -2228,6 +2273,9 @@ int main(int argc, char **argv) {
     if (strcmp(fname, "sk_cap_bind_declare") == 0) {
       fprintf(out, "M.cap_bind_declare = function(key) "
                    "native.cap_bind_declare(key) end\n");
+      continue;
+    }
+    if (gen_struct_call_wrapper(out, fname, func_for(fname))) {
       continue;
     }
     if (strstr(fname, "_fmt")) {
