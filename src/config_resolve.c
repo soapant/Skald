@@ -13,6 +13,7 @@ typedef struct {
   DefaultAppKind kind;
   const char *name;
   bool auto_resolved;
+  const char *auto_value;
 } AutoApp;
 
 #define AUTO_APP_SLOTS 3
@@ -51,6 +52,7 @@ static void config_resolve_one(AutoApp *app) {
   if (!app || !app->var)
     return;
   app->auto_resolved = false;
+  app->auto_value = NULL;
   const char *current = atomic_load_explicit(app->var, memory_order_acquire);
   if (current && current[0])
     return;
@@ -74,6 +76,7 @@ static void config_resolve_one(AutoApp *app) {
     return;
   }
   atomic_store_explicit(app->var, copy, memory_order_release);
+  app->auto_value = copy;
   app->auto_resolved = true;
 }
 
@@ -91,8 +94,12 @@ bool config_is_auto_resolved_app(const char *name) {
   for (size_t i = 0; i < ARRAY_LEN(g_auto_apps.apps); i++) {
     if (!g_auto_apps.apps[i].name)
       continue;
-    if (strcmp(g_auto_apps.apps[i].name, name) == 0)
-      return g_auto_apps.apps[i].auto_resolved;
+    if (strcmp(g_auto_apps.apps[i].name, name) == 0) {
+      const char *current =
+          atomic_load_explicit(g_auto_apps.apps[i].var, memory_order_acquire);
+      return g_auto_apps.apps[i].auto_resolved &&
+             current == g_auto_apps.apps[i].auto_value;
+    }
   }
   return false;
 }

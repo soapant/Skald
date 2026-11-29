@@ -248,6 +248,9 @@ void remap_reset(void) {
 static bool remap_check_strict_order_locked(int trigger_vk, int mods) {
   if (trigger_vk < 0 || trigger_vk >= 256)
     return true;
+  if (trigger_vk >= MOUSE_VK(1) &&
+      trigger_vk < MOUSE_VK(1) + MOUSE_BTN_MAX)
+    return true;
   unsigned long long trig_seq = key_seq[trigger_vk];
   if (trig_seq == 0)
     return false;

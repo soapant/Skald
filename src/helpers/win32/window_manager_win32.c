@@ -6,6 +6,7 @@
 #include "core/listbox_hover.h"
 #include "platform/widget.h"
 #include "helpers/helpers_input_state.h"
+#include "helpers/helpers_render_thread.h"
 #include "platform/platform.h"
 #include <windows.h>
 #include "core/feature_loader.h"
@@ -42,6 +43,7 @@ int WindowManager_Run(WindowManager *wm) {
     if (!got)
       Sleep(10);
   }
+  render_thread_stop();
   return 0;
 }
 

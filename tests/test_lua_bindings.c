@@ -141,7 +141,7 @@ TEST(lua_bindings_runtime_wrappers) {
       "sk.key_pressed(1)\n"
       "sk.key_released(2)\n"
       "sk.slider_place({})\n"
-      "sk.place_vslider({})\n"
+      "sk.vslider_place({})\n"
       "sk.window_set_geometry({}, 42)\n";
 
   int status = luaL_dostring(binding_lua, script);

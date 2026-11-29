@@ -108,6 +108,19 @@ TEST(keyboard_binding_detection_ignores_mouse) {
   ASSERT_FALSE(hotkey_has_keyboard_binding());
 }
 
+TEST(modifier_mouse_binding_dispatches) {
+  reset_counters();
+  int marker = 0x2468;
+  int mouse_vk = MOUSE_VK(1);
+  HotkeyBinding b =
+      make_binding(mouse_vk, HOTKEY_MOD_CTRL, ud_cb, &marker, NULL);
+  hotkey_register_internal(b);
+  ASSERT_TRUE(hotkey_process(mouse_vk, HOTKEY_MOD_CTRL));
+  hotkey_drain_pending();
+  ASSERT_EQ_INT(ud_calls, 1);
+  ASSERT_TRUE(hotkey_unregister_internal(mouse_vk, HOTKEY_MOD_CTRL));
+}
+
 TEST(suspended_hotkeys_do_not_dispatch) {
   reset_counters();
   hotkey_set_suspended(true);
@@ -169,6 +182,7 @@ int main(void) {
   RUN(unregister_removes_binding);
   RUN(purge_owner_removes_binding_and_pending);
   RUN(keyboard_binding_detection_ignores_mouse);
+  RUN(modifier_mouse_binding_dispatches);
   RUN(suspended_hotkeys_do_not_dispatch);
   RUN(direct_execute_dispatches_callback);
   RUN(direct_execute_ignores_os_context_filters);

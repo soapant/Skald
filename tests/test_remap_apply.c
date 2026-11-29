@@ -80,6 +80,12 @@ TEST(strict_order_rejects_late_modifier) {
   ASSERT_FALSE(remap_check_strict_order('A', HOTKEY_MOD_CTRL));
 }
 
+TEST(mouse_trigger_passes_strict_order_without_key_seq) {
+  TEST_TEARDOWN(remap_teardown);
+  remap_set_emit_hook(fake_emit);
+  ASSERT_TRUE(remap_check_strict_order(MOUSE_VK(1), HOTKEY_MOD_CTRL));
+}
+
 TEST(purge_owner_removes_binding) {
   TEST_TEARDOWN(remap_teardown);
   char owner[OWNER_PATH_MAX];
@@ -116,6 +122,7 @@ int main(void) {
   RUN(binding_fires_destination_and_swallows_trigger);
   RUN(modifier_state_tracks_physical_keys);
   RUN(strict_order_rejects_late_modifier);
+  RUN(mouse_trigger_passes_strict_order_without_key_seq);
   RUN(purge_owner_removes_binding);
   RUN(emit_hook_failure_keeps_virtual_key_released);
   return TEST_SUMMARY() != 0 ? 1 : 0;

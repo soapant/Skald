@@ -57,6 +57,15 @@ TEST(auto_flag_clears_when_value_becomes_explicit) {
   }
 }
 
+TEST(auto_flag_clears_on_direct_value_change) {
+  set_all_apps("");
+  config_resolve_default_apps();
+  if (!config_is_auto_resolved_app("UsedTerminal"))
+    return;
+  UsedTerminal = "C:/my/terminal.exe";
+  ASSERT_FALSE(config_is_auto_resolved_app("UsedTerminal"));
+}
+
 TEST(unknown_names_are_not_auto) {
   ASSERT_FALSE(config_is_auto_resolved_app("UsedFont"));
   ASSERT_FALSE(config_is_auto_resolved_app("COLOR_BG"));
@@ -71,6 +80,7 @@ int main(void) {
   RUN(linux_style_path_in_config_is_not_flagged_auto);
   RUN(empty_value_resolves_and_is_flagged);
   RUN(auto_flag_clears_when_value_becomes_explicit);
+  RUN(auto_flag_clears_on_direct_value_change);
   RUN(unknown_names_are_not_auto);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }
