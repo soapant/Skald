@@ -246,6 +246,7 @@ static void widget_render_frame(void *ud) {
   bool hovered = widget->hovered;
   unsigned long frame = widget->frame;
   int origin_x = widget->origin_x, origin_y = widget->origin_y;
+  bool auto_size = auto_w || auto_h;
   W_UNLOCK();
   if (dead || !render)
     return;
@@ -316,15 +317,15 @@ static void widget_render_frame(void *ud) {
   st.hovered = hovered;
   st.widget = widget;
 
-  set_draw_offset(-origin_x, 0);
+  set_draw_offset(auto_size ? -origin_x : 0, 0);
   begin_measure();
   render(&st);
   int mw = 0, mh = 0, mx = 0, my = 0;
   end_measure(&mw, &mh);
   get_last_measure_origin(&mx, &my);
-  mx += origin_x;
+  mx += auto_size ? origin_x : 0;
 
-  if (origin_x != mx || origin_y != my) {
+  if (auto_size && (origin_x != mx || origin_y != my)) {
     W_LOCK();
     widget->origin_x = mx;
     widget->origin_y = my;
