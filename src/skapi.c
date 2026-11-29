@@ -1583,9 +1583,10 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
     int old_y1 = canvas->clip_y1;
     bool clipped = spec->w > 0 || spec->h > 0;
     if (clipped)
-      draw_state_set_clip_rect(
-          spec->w > 0 ? spec->x : -1, spec->w > 0 ? spec->x + spec->w : -1,
-          spec->h > 0 ? spec->y : -1, spec->h > 0 ? spec->y + spec->h : -1);
+      draw_state_set_clip_rect(spec->w > 0 ? spec->x : old_x0,
+                               spec->w > 0 ? spec->x + spec->w : old_x1,
+                               spec->h > 0 ? spec->y : old_y0,
+                               spec->h > 0 ? spec->y + spec->h : old_y1);
     const char *align = spec->align ? spec->align : "LEFT";
     for (int i = 0; i < count; i++) {
       WrappedWord *w = &words[i];
@@ -1902,6 +1903,70 @@ bool ski_scroll_area_begin(const SkScrollSpec *spec) {
   };
   bool ok = scroll_area_begin(&inner);
   owner_strfree(&owner);
+  return ok;
+}
+
+bool ski_draw_text_scrolled(const SkScrollTextSpec *spec) {
+  if (!spec || !spec->text || spec->w <= 0 || spec->h <= 0)
+    return false;
+  int pad = spec->pad > 0 ? spec->pad : 8;
+  int text_w = spec->w - pad * 2;
+  if (text_w <= 0)
+    return false;
+
+  int content_h = ski_draw_text_wrapped(&(SkTextWrappedSpec){
+      .text = spec->text,
+      .x = 0,
+      .y = 0,
+      .w = text_w,
+      .color = spec->color,
+      .font = spec->font,
+      .font_size = spec->font_size,
+      .line_height = spec->line_height,
+      .align = spec->align,
+      .no_hscroll = true,
+      .measure_only = true,
+  });
+
+  DrawCanvas *canvas = draw_state_get();
+  int old_x0 = canvas->clip_x0;
+  int old_x1 = canvas->clip_x1;
+  int old_y0 = canvas->clip_y0;
+  int old_y1 = canvas->clip_y1;
+  draw_state_set_clip_rect(spec->x, spec->x + spec->w, spec->y,
+                           spec->y + spec->h);
+
+  char *owner =
+      owner_resolve_for_func_alloc((void *)__builtin_return_address(0));
+  ScrollArea scroll_spec = {
+      .name = spec->name,
+      .x = spec->x,
+      .y = spec->y,
+      .w = spec->w,
+      .h = spec->h,
+      .content_h = content_h,
+      .off_y = spec->off_y,
+      .wheel_px = spec->wheel_px,
+      .owner = owner,
+  };
+  bool ok = scroll_area_begin(&scroll_spec);
+  if (ok) {
+    ski_draw_text_wrapped(&(SkTextWrappedSpec){
+        .text = spec->text,
+        .x = spec->x + pad,
+        .y = spec->y + pad,
+        .w = text_w,
+        .color = spec->color,
+        .font = spec->font,
+        .font_size = spec->font_size,
+        .line_height = spec->line_height,
+        .align = spec->align,
+        .no_hscroll = true,
+    });
+    scroll_area_end();
+  }
+  owner_strfree(&owner);
+  draw_state_set_clip_rect(old_x0, old_x1, old_y0, old_y1);
   return ok;
 }
 

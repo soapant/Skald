@@ -274,6 +274,20 @@ typedef struct {
   int wheel_px;
 } SkScrollSpec;
 
+typedef struct {
+  const char *name;
+  int x, y, w, h;
+  int *off_y;
+  const char *text;
+  unsigned long color;
+  FontHandle font;
+  int font_size;
+  int line_height;
+  int pad;
+  int wheel_px;
+  const char *align;
+} SkScrollTextSpec;
+
 typedef void *(*SkThreadFunc)(void *arg);
 
 typedef struct {
@@ -437,6 +451,8 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_draw_circle(...) ski_draw_circle(&(Circle){__VA_ARGS__})
 #define sk_scroll_area_begin(...)                                              \
   ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
+#define sk_draw_text_scrolled(...)                                             \
+  ski_draw_text_scrolled(&(SkScrollTextSpec){__VA_ARGS__})
 #define SK_MOUSE_LEFT 1
 #define SK_MOUSE_RIGHT 2
 #define SK_MOUSE_MIDDLE 3
@@ -1000,6 +1016,8 @@ void sk_draw_set_offset(SkPos pos);
 SkPos sk_draw_get_offset(void);
 
 bool ski_scroll_area_begin(const SkScrollSpec *spec);
+
+bool ski_draw_text_scrolled(const SkScrollTextSpec *spec);
 
 void sk_scroll_area_end(void);
 

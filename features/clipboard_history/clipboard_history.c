@@ -1,5 +1,4 @@
 #include "core/skapi.h"
-#include "helpers/helpers_text.h"
 #include <ctype.h>
 #include <limits.h>
 #include <stdio.h>
@@ -11,6 +10,10 @@
 #define CLIP_PREVIEW_Y 30
 #define CLIP_PREVIEW_W 600
 #define CLIP_PREVIEW_H 400
+#define CH_PREVIEW_MAX 200
+
+static int ch_scroll_y = 0;
+static char ch_scroll_key[512] = {0};
 
 typedef enum {
   CH_TEXT,
@@ -109,17 +112,30 @@ static char *ch_unescape(const char *src) {
 static char *ch_preview(const ChEntry *entry) {
   if (!entry || !entry->data)
     return NULL;
-  char *out = malloc(strlen(entry->data) + 1);
+  char *out = malloc(CH_PREVIEW_MAX + 1);
   if (!out)
     return NULL;
-  char *dst = out;
+  size_t o = 0;
+  bool truncated = false;
   for (const char *p = entry->data; *p; p++) {
-    if (entry->type == CH_TEXT && (*p == '\n' || *p == '\r' || *p == '\t'))
-      *dst++ = ' ';
+    if (o >= CH_PREVIEW_MAX) {
+      truncated = true;
+      break;
+    }
+    unsigned char c = (unsigned char)*p;
+    if (entry->type == CH_TEXT && (isspace(c) || c < 0x20))
+      out[o++] = ' ';
     else
-      *dst++ = *p;
+      out[o++] = (char)c;
   }
-  *dst = '\0';
+  if (truncated) {
+    if (o > 3)
+      o -= 3;
+    out[o++] = '.';
+    out[o++] = '.';
+    out[o++] = '.';
+  }
+  out[o] = '\0';
   return out;
 }
 
@@ -221,10 +237,10 @@ static void ch_load(void) {
   for (size_t i = 0; i < lines.count; i++) {
     ChType type = CH_TEXT;
     const char *payload = lines.items[i];
-    if (string_starts_with(payload, "Text:")) {
+    if (sk_string_starts_with(payload, "Text:")) {
       type = CH_TEXT;
       payload += 5;
-    } else if (string_starts_with(payload, "Image:")) {
+    } else if (sk_string_starts_with(payload, "Image:")) {
       type = CH_IMAGE;
       payload += 6;
     }
@@ -299,12 +315,12 @@ static void ch_tick(void) { ch_sample_once(); }
 static bool ch_matches_prefix(const ChEntry *entry, const char *prefix) {
   if (!entry || !entry->data || !prefix || !prefix[0])
     return false;
-  if (string_starts_with(entry->data, prefix))
+  if (sk_string_starts_with(entry->data, prefix))
     return true;
   char *preview = ch_preview(entry);
   if (!preview)
     return false;
-  bool matched = string_starts_with(preview, prefix);
+  bool matched = sk_string_starts_with(preview, prefix);
   free(preview);
   return matched;
 }
@@ -377,9 +393,11 @@ static void clipboard_history_render_text(PromptState *state,
                .h = CLIP_PREVIEW_H,
                .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.4f), .radius = 4,
                .filled = true);
-  sk_draw_text_wrapped(.x = CLIP_PREVIEW_X + 8, .y = CLIP_PREVIEW_Y + 8,
-                       .w = CLIP_PREVIEW_W - 16, .h = CLIP_PREVIEW_H - 16,
-                       .text = entry->data);
+  sk_draw_text_scrolled(.name = "ch_text", .x = CLIP_PREVIEW_X,
+                        .y = CLIP_PREVIEW_Y, .w = CLIP_PREVIEW_W,
+                        .h = CLIP_PREVIEW_H, .off_y = &ch_scroll_y,
+                        .text = entry->data, .color = COLOR_TEXT, .pad = 8,
+                        .wheel_px = 48);
 }
 
 static void clipboard_history_render(PromptState *state) {
@@ -392,7 +410,12 @@ static void clipboard_history_render(PromptState *state) {
     sk_draw_text(.text = ctx.text, .x = ctx.x + 4, .y = ctx.y);
   sk_listbox_end();
 
-  const ChEntry *selected = ch_entry_by_prefix(state->lb->selected_text);
+  const char *key = state->lb->selected_text ? state->lb->selected_text : "";
+  if (strcmp(ch_scroll_key, key) != 0) {
+    snprintf(ch_scroll_key, sizeof(ch_scroll_key), "%s", key);
+    ch_scroll_y = 0;
+  }
+  const ChEntry *selected = ch_entry_by_prefix(key);
   if (selected) {
     if (selected->type == CH_IMAGE)
       clipboard_history_render_image(state, selected);
