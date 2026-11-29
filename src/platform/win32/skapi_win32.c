@@ -148,17 +148,16 @@ char *sk_search_file_in_dir_platform(const char *directory,
     return NULL;
   }
 
-  static char found_path[MAX_PATH];
-
   do {
     if (find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
       continue;
     }
     if (string_contains_ci(find_data.cFileName, search_string)) {
-      snprintf(found_path, sizeof(found_path), "%s\\%s", directory,
+      char full_path[MAX_PATH];
+      snprintf(full_path, sizeof(full_path), "%s\\%s", directory,
                find_data.cFileName);
       FindClose(hFind);
-      return found_path;
+      return _strdup(full_path);
     }
   } while (FindNextFileA(hFind, &find_data));
 

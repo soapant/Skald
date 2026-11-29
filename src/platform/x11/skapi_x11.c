@@ -229,7 +229,6 @@ char *sk_search_file_in_dir_platform(const char *directory,
   DIR *dir = opendir(directory);
   if (!dir)
     return NULL;
-  static char found_path[MAX_PATH];
   struct dirent *entry;
   while ((entry = readdir(dir)) != NULL) {
     if (entry->d_name[0] == '.' &&
@@ -244,9 +243,9 @@ char *sk_search_file_in_dir_platform(const char *directory,
     if (S_ISDIR(st.st_mode))
       continue;
     if (string_contains_ci(entry->d_name, search_string)) {
-      snprintf(found_path, sizeof(found_path), "%s", full_path);
+      char *out = strdup(full_path);
       closedir(dir);
-      return found_path;
+      return out;
     }
   }
   closedir(dir);
