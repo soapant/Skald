@@ -676,6 +676,8 @@ SkFeatureList sk_feature_list(void);
 
 void sk_feature_list_free(SkFeatureList *list);
 
+bool sk_feature_registered(const char *name);
+
 void sk_hotkeys_init(void);
 
 void sk_hotkey_send(const char *hotkey_string);

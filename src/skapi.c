@@ -658,6 +658,12 @@ void sk_feature_list_free(SkFeatureList *list) {
   list->count = 0;
 }
 
+bool sk_feature_registered(const char *name) {
+  if (!name || !name[0])
+    return false;
+  return feature_list_find(name, NULL) >= 0;
+}
+
 char *sk_icon_path(const char *path) {
   if (!path)
     return NULL;
