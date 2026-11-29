@@ -206,8 +206,7 @@ static const CcEntry *cc_entry_for_row(const ListBox *lb, int row) {
   if (!lb || row < 0 || row >= lb->item_count)
     return NULL;
   const char *text = lb->items ? lb->items[row] : NULL;
-  if (cc_fallback_entry && text &&
-      strcmp(text, cc_fallback_entry->label) == 0)
+  if (cc_fallback_entry && text && strcmp(text, cc_fallback_entry->label) == 0)
     return cc_fallback_entry;
   if (row >= lb->total_matches)
     return NULL;
@@ -612,16 +611,18 @@ static void cc_add_quicklink_render(PromptState *state) {
   bool is_url = clip && sk_string_starts_with(clip, "https://");
   int starting_x = state->width / 2 - 270;
 
-  sk_draw_text(.text = "Link", .color = CC_TYPE_COLOR, .x = starting_x, .y = 45);
-  sk_place_editbox_wrapped(.name="quicklink_link",.x = starting_x + 60, .y = 40, .w = 400, .h = 200,
+  sk_draw_text(.text = "Link", .color = CC_TYPE_COLOR, .x = starting_x,
+               .y = 45);
+  sk_place_editbox_wrapped(.name = "quicklink_link", .x = starting_x + 60,
+                           .y = 40, .w = 400, .h = 200,
                            .placeholder = "Enter URL or Link",
                            .initial_text = is_url ? clip : "",
-                           .color_bg = CC_TYPE_COLOR,
-                           .text_y = 8,
+                           .color_bg = CC_TYPE_COLOR, .text_y = 8,
                            .auto_focus = true);
 
   char name_buf[256] = "";
-  char *after_scheme = sk_string_cut_after(sk_editbox_text("quicklink_link"), ':');
+  char *after_scheme =
+      sk_string_cut_after(sk_editbox_text("quicklink_link"), ':');
   if (after_scheme) {
     const char *host = after_scheme;
     while (*host == '/')
@@ -639,11 +640,12 @@ static void cc_add_quicklink_render(PromptState *state) {
     free(after_scheme);
   }
 
-  sk_draw_text(.text = "Name", .color = CC_TYPE_COLOR, .x = starting_x, .y = 335);
-  sk_place_editbox_wrapped(.name="quicklink_name",.x = starting_x + 60, .y = 320, .w = 400, .h = 60,
+  sk_draw_text(.text = "Name", .color = CC_TYPE_COLOR, .x = starting_x,
+               .y = 335);
+  sk_place_editbox_wrapped(.name = "quicklink_name", .x = starting_x + 60,
+                           .y = 320, .w = 400, .h = 60,
                            .placeholder = "Enter Name",
-                           .color_bg = CC_TYPE_COLOR,
-                           .initial_text = name_buf,
+                           .color_bg = CC_TYPE_COLOR, .initial_text = name_buf,
                            .text_y = 12);
   if (!cc_quicklink_name_seeded && name_buf[0] &&
       sk_editbox_set_text("quicklink_name", name_buf))
@@ -652,8 +654,8 @@ static void cc_add_quicklink_render(PromptState *state) {
 }
 
 static bool cc_add_quicklink_enter(PromptState *state) {
-  const char* name = sk_editbox_text("quicklink_name");
-  const char* link = sk_editbox_text("quicklink_link");
+  const char *name = sk_editbox_text("quicklink_name");
+  const char *link = sk_editbox_text("quicklink_link");
   if (name && link && name[0] && link[0])
     sk_config_quicklink_set(name, link);
   atomic_store(&cc_entries_dirty, true);
@@ -1169,7 +1171,7 @@ static void cc_update_compact_size(const PromptState *state) {
     return;
   int target_h = expanded ? PromptH : CC_COMPACT_HEIGHT;
   bounds.h = target_h;
-  ski_prompt_resize_animated(&bounds,80);
+  ski_prompt_resize_animated(&bounds, 80);
   cc_compact_expanded = expanded;
 }
 
@@ -1229,8 +1231,8 @@ static void cc_draw_hotkey_chip(const char *hotkey, int right_x, int y) {
   r.color = CC_TYPE_COLOR;
   r.w += 4.5f;
   ski_draw_rect(&r);
-  sk_draw_text(.x = right_x + 2, .y = y, .text = hotkey, .align = "RIGHT", .pad = 0,
-               .color = SK_GRAY, .font_size = font);
+  sk_draw_text(.x = right_x + 2, .y = y, .text = hotkey, .align = "RIGHT",
+               .pad = 0, .color = SK_GRAY, .font_size = font);
 }
 
 static unsigned long cc_glyph_color(unsigned char c) {
@@ -1260,8 +1262,7 @@ static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
   int font = size - 7;
   if (font < 10)
     font = size;
-  sk_draw_text(.text = glyph, .x = x + 5,
-               .y = y - 3, .font_size = 15,
+  sk_draw_text(.text = glyph, .x = x + 5, .y = y - 3, .font_size = 15,
                .color = SK_WHITE, .align = "LEFT", .pad = 0);
 }
 
@@ -1279,8 +1280,8 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   bool glyph_icon = EnableIcons && !icon && ctx->text && ctx->text[0];
   bool has_icon = icon != NULL || glyph_icon;
 
-  int name_x = ctx->x + CC_ITEM_TEXT_X +
-               (has_icon ? FontSize + CC_ICON_GAP : 0);
+  int name_x =
+      ctx->x + CC_ITEM_TEXT_X + (has_icon ? FontSize + CC_ICON_GAP : 0);
   int name_w = sk_text_width(ctx->text, FontSize);
   if (icon)
     sk_draw_image(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
@@ -1390,8 +1391,8 @@ static void cc_on_actions_render(SkPlaceState state) {
 
   float cursor_x = start_x;
   for (size_t i = 0; i < keys.count; i++) {
-    SkRect box = cc_keycap_box(keys.items[i], cursor_x, state.rect.y,
-                               font_size, 4);
+    SkRect box =
+        cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 4);
     box.filled = true;
     box.color = CC_TYPE_COLOR;
     ski_draw_rect(&box);
@@ -1402,14 +1403,14 @@ static void cc_on_actions_render(SkPlaceState state) {
   if (hover_w < state.rect.w - 15)
     hover_w = state.rect.w - 15;
   if (state.hovered)
-    sk_draw_rect(.x = state.rect.x + 15, .y = state.rect.y - 2,
-                 .w = hover_w, .h = state.rect.h, .filled = true,
+    sk_draw_rect(.x = state.rect.x + 15, .y = state.rect.y - 2, .w = hover_w,
+                 .h = state.rect.h, .filled = true,
                  .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.3f), .radius = 6);
 
   cursor_x = start_x;
   for (size_t i = 0; i < keys.count; i++) {
-    SkRect box = cc_keycap_box(keys.items[i], cursor_x, state.rect.y,
-                               font_size, 2);
+    SkRect box =
+        cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 2);
     sk_draw_text(.x = box.x, .y = box.y - 4.0f, .text = keys.items[i],
                  .align = "LEFT", .font_size = font_size,
                  .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.32f));
@@ -1630,10 +1631,11 @@ static void cc_open_control(void) {
   cc_state_changed = false;
   cc_compact_mode = CompactMode;
   cc_compact_expanded = false;
-  sk_prompt(.title = "Control Center", .h = cc_compact_mode ? CC_COMPACT_HEIGHT : PromptH,
-            .anchor_y_to_prompt_h = cc_compact_mode,
-            .refresh = cc_refresh, .enter = cc_enter,
-            .ctrl_enter = cc_ctrl_enter, .shift_enter = cc_shift_enter,
+  sk_prompt(.title = "Control Center",
+            .h = cc_compact_mode ? CC_COMPACT_HEIGHT : PromptH,
+            .anchor_y_to_prompt_h = cc_compact_mode, .refresh = cc_refresh,
+            .enter = cc_enter, .ctrl_enter = cc_ctrl_enter,
+            .shift_enter = cc_shift_enter,
             .ctrl_shift_enter = cc_ctrl_shift_enter,
             .ctrl_alt_enter = cc_ctrl_alt_enter,
             .shift_alt_enter = cc_shift_alt_enter, .render = cc_render,
@@ -1641,8 +1643,11 @@ static void cc_open_control(void) {
 }
 
 static int cc_sub_w(void) { return cc_width / 4; }
+
 static int cc_sub_h(void) { return cc_height / 7; }
+
 static int cc_sub_x(void) { return cc_width / 2 + cc_sub_w() - 10; }
+
 static int cc_sub_y(void) { return cc_height / 2 - 30; }
 
 static const char *cc_action_names[] = {"Register Hotkey", "Register Alias"};
@@ -1674,9 +1679,9 @@ static bool cc_actions_enter(PromptState *state) {
 
 static void cc_open_actions_window(void) {
   sk_prompt_sub(.title = "Actions", .x = cc_sub_x(), .y = cc_sub_y(),
-               .w = cc_sub_w(), .h = 300, .render = cc_actions_render,
-               .refresh = cc_actions_refresh, .enter = cc_actions_enter,
-               .no_separators = true);
+                .w = cc_sub_w(), .h = 300, .render = cc_actions_render,
+                .refresh = cc_actions_refresh, .enter = cc_actions_enter,
+                .no_separators = true);
 }
 
 static char cc_register_target[256];
@@ -1750,13 +1755,13 @@ static void cc_open_register_window(int kind) {
   if (kind == 0) {
     sk_hotkey_capture_begin();
     sk_prompt_sub(.title = "Hotkey Reg", .x = x, .y = y, .w = w, .h = h,
-                 .render = cc_hotkey_capture_render,
-                 .on_close = cc_hotkey_capture_close);
+                  .render = cc_hotkey_capture_render,
+                  .on_close = cc_hotkey_capture_close);
   } else {
     sk_hotkeys_disable();
     sk_prompt_sub(.title = "Alias Reg", .x = x, .y = y, .w = w, .h = h,
-                 .render = cc_alias_render, .enter = cc_alias_enter,
-                 .on_close = cc_alias_close);
+                  .render = cc_alias_render, .enter = cc_alias_enter,
+                  .on_close = cc_alias_close);
   }
 }
 

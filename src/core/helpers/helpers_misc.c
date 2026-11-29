@@ -608,8 +608,8 @@ bool rel_to_abs(Pos pos, Pos *out) {
   int count = monitor_fill(monitors, 16);
   for (int i = 0; i < count; i++) {
     const MonitorEntry *m = &monitors[i];
-    if (mouse_x >= m->x && mouse_x < m->x + m->w &&
-        mouse_y >= m->y && mouse_y < m->y + m->h) {
+    if (mouse_x >= m->x && mouse_x < m->x + m->w && mouse_y >= m->y &&
+        mouse_y < m->y + m->h) {
       out->x = m->x + pos.x;
       out->y = m->y + pos.y;
       return true;

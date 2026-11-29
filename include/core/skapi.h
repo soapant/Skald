@@ -363,7 +363,6 @@ typedef struct {
   int maxout;
 } SkTextWrapLayout;
 
-
 typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 
 #define SK_POS(px, py) ((SkPos){.x = (px), .y = (py)})
@@ -393,8 +392,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
   ski_window_set_geometry(window, &(SkRect){__VA_ARGS__})
 #define sk_listbox_populate(...)                                               \
   ski_listbox_populate(&(SkPopulateListbox){__VA_ARGS__})
-#define sk_editbox_popup(...)                                                \
-  ski_editbox_popup(&(SkEditPopupSpec){__VA_ARGS__})
+#define sk_editbox_popup(...) ski_editbox_popup(&(SkEditPopupSpec){__VA_ARGS__})
 #define sk_popup(...) ski_popup(&(PopupSpec){__VA_ARGS__})
 #define sk_message(...) ski_message(&(SkMessageSpec){__VA_ARGS__})
 #define sk_overlay(...) sk_message(__VA_ARGS__, .timeout = 10000000.0)
@@ -437,7 +435,8 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
   ski_draw_rect(&(DrawRect){.border = EnableBorders, __VA_ARGS__})
 #define sk_draw_line(...) ski_draw_line(&(Line){__VA_ARGS__})
 #define sk_draw_circle(...) ski_draw_circle(&(Circle){__VA_ARGS__})
-#define sk_scroll_area_begin(...) ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
+#define sk_scroll_area_begin(...)                                              \
+  ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
 #define SK_MOUSE_LEFT 1
 #define SK_MOUSE_RIGHT 2
 #define SK_MOUSE_MIDDLE 3
@@ -475,7 +474,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
   ski_hotkey_register(&(SkHotkeySpec){__VA_ARGS__})
 #define sk_config_hotkey_register(...)                                         \
   ski_config_hotkey_register(&(SkConfigHotkeyRegister){__VA_ARGS__})
-#define sk_remap_register(...)                                             \
+#define sk_remap_register(...)                                                 \
   ski_remap_register(&(SkRemappingSpec){__VA_ARGS__})
 #define sk_snippet_register(...)                                               \
   ski_snippet_register(&(SkSnippetSpec){__VA_ARGS__})
@@ -534,7 +533,8 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SK_EVENT_PROMPT_OPEN EVENT_PROMPT_OPEN
 #define SK_EVENT_PROMPT_CLOSE EVENT_PROMPT_CLOSE
 #define sk_prompt_resize(...) ski_prompt_resize(&(SkRect){__VA_ARGS__})
-#define sk_search_add_text(...) ski_search_add_text(&(SkSearchAddTextSpec){__VA_ARGS__})
+#define sk_search_add_text(...)                                                \
+  ski_search_add_text(&(SkSearchAddTextSpec){__VA_ARGS__})
 
 ColorRef sk_rgb(unsigned r, unsigned g, unsigned b);
 
@@ -548,8 +548,6 @@ void sk_search_push_context(SkSearchIndex *idx, int source_id,
                             const char *context);
 
 void sk_search_pop_context(SkSearchIndex *idx);
-
-
 
 void ski_search_add_text(const SkSearchAddTextSpec *spec);
 
@@ -682,7 +680,7 @@ char *sk_terminal_run_blocking(const char *command);
 char *sk_terminal_run_and_open(const char *command);
 
 char *sk_process_run_argv(const char *const argv[], const char *stdin_data,
-                  int *out_status);
+                          int *out_status);
 
 char *sk_which(const char *command);
 
@@ -863,7 +861,7 @@ char *sk_editbox_main_text(void);
 char *ski_editbox_popup(const SkEditPopupSpec *spec);
 
 bool sk_file_replace_line(const char *filepath, int line_index,
-                             const char *new_text);
+                          const char *new_text);
 
 char *ski_popup(const PopupSpec *spec);
 
@@ -1097,7 +1095,8 @@ SkColor sk_screen_pixel(SkPos pos);
 
 bool sk_screen_pixel_matches(SkPos pos, SkColor color, int tolerance);
 
-bool sk_screen_wait_pixel(SkPos pos, SkColor color, int tolerance, double timeout);
+bool sk_screen_wait_pixel(SkPos pos, SkColor color, int tolerance,
+                          double timeout);
 
 bool sk_mouse_move_to(SkPos pos);
 
@@ -1143,7 +1142,8 @@ bool sk_key_alt_down(void);
 
 bool sk_key_super_down(void);
 
-void sk_key_on_event(void (*cb)(int vk, bool down, int mods, void *ud), void *ud);
+void sk_key_on_event(void (*cb)(int vk, bool down, int mods, void *ud),
+                     void *ud);
 
 int sk_key_last_pressed(void);
 

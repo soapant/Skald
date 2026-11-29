@@ -2,10 +2,8 @@
 
 #include <string.h>
 
-static __thread DrawCanvas draw_state = {.clip_x0 = -1,
-                                         .clip_x1 = -1,
-                                         .clip_y0 = -1,
-                                         .clip_y1 = -1};
+static __thread DrawCanvas draw_state = {
+    .clip_x0 = -1, .clip_x1 = -1, .clip_y0 = -1, .clip_y1 = -1};
 
 void draw_state_set_clip(int y0, int y1) {
   draw_state_set_clip_rect(-1, -1, y0, y1);

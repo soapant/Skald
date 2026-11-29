@@ -114,8 +114,7 @@ static char *ch_preview(const ChEntry *entry) {
     return NULL;
   char *dst = out;
   for (const char *p = entry->data; *p; p++) {
-    if (entry->type == CH_TEXT &&
-        (*p == '\n' || *p == '\r' || *p == '\t'))
+    if (entry->type == CH_TEXT && (*p == '\n' || *p == '\r' || *p == '\t'))
       *dst++ = ' ';
     else
       *dst++ = *p;
@@ -369,13 +368,18 @@ static bool clipboard_history_enter(PromptState *state) {
   return true;
 }
 
-static void clipboard_history_render_image(PromptState *state,const ChEntry *entry) {
+static void clipboard_history_render_image(PromptState *state,
+                                           const ChEntry *entry) {}
 
-}
-
-static void clipboard_history_render_text(PromptState *state,const ChEntry *entry) {
-   sk_draw_rect(.x=CLIP_PREVIEW_X,.y=CLIP_PREVIEW_Y,.w=CLIP_PREVIEW_W,.h=CLIP_PREVIEW_H,.color=sk_color_lerp(COLOR_BG,SK_BLACK,0.4f),.radius=4,.filled=true);
-   sk_draw_text_wrapped(.x=CLIP_PREVIEW_X + 8,.y=CLIP_PREVIEW_Y + 8,.w=CLIP_PREVIEW_W - 16,.h=CLIP_PREVIEW_H - 16,.text=entry->data);
+static void clipboard_history_render_text(PromptState *state,
+                                          const ChEntry *entry) {
+  sk_draw_rect(.x = CLIP_PREVIEW_X, .y = CLIP_PREVIEW_Y, .w = CLIP_PREVIEW_W,
+               .h = CLIP_PREVIEW_H,
+               .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.4f), .radius = 4,
+               .filled = true);
+  sk_draw_text_wrapped(.x = CLIP_PREVIEW_X + 8, .y = CLIP_PREVIEW_Y + 8,
+                       .w = CLIP_PREVIEW_W - 16, .h = CLIP_PREVIEW_H - 16,
+                       .text = entry->data);
 }
 
 static void clipboard_history_render(PromptState *state) {
@@ -390,8 +394,10 @@ static void clipboard_history_render(PromptState *state) {
 
   const ChEntry *selected = ch_entry_by_prefix(state->lb->selected_text);
   if (selected) {
-    if (selected->type == CH_IMAGE) clipboard_history_render_image(state,selected);
-    else clipboard_history_render_text(state,selected);
+    if (selected->type == CH_IMAGE)
+      clipboard_history_render_image(state, selected);
+    else
+      clipboard_history_render_text(state, selected);
   }
 
   sk_draw_line(.x1 = CLIP_AREA_WIDTH, .y1 = 0, .x2 = CLIP_AREA_WIDTH,
@@ -402,8 +408,8 @@ static void clipboard_history_render(PromptState *state) {
 
 static void trigger_clipboard_history(void) {
   sk_prompt(.title = "Clipboard History", .refresh = clipboard_history_refresh,
-            .enter = clipboard_history_enter, .render = clipboard_history_render,
-            .no_separators = true);
+            .enter = clipboard_history_enter,
+            .render = clipboard_history_render, .no_separators = true);
 }
 
 SKALD_FEATURE_SHUTDOWN {

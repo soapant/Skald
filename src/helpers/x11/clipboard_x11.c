@@ -701,7 +701,7 @@ static unsigned char *x11_clip_read_target_ex(Atom target, size_t *out_len,
                                                out_actual, out_format);
   }
   return (unsigned char *)x11_clip_read_property(dpy, win, prop, out_len,
-                                                  out_actual, out_format);
+                                                 out_actual, out_format);
 }
 
 static char *x11_clip_read_target(Atom target) {
@@ -810,5 +810,3 @@ int x11_clipboard_get_image(unsigned char **out_bytes, size_t *out_len,
   cl_read_fail++;
   return 0;
 }
-
-

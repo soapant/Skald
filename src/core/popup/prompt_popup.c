@@ -58,7 +58,8 @@ static void prompt_popup_on_show(Popup *self) {
   Platform_PromptPopupResize(&(PlatformPromptPopupResize){
       .self = self, .x = data->x, .y = data->y, .w = data->w, .h = data->h});
   {
-    bool want_rounded = data->spec.rounded ? data->spec.rounded : RoundedCorners;
+    bool want_rounded =
+        data->spec.rounded ? data->spec.rounded : RoundedCorners;
     int want_radius = data->spec.radius > 0 ? data->spec.radius : CornerRadius;
     if (!want_rounded || want_radius < 0)
       want_radius = 0;

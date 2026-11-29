@@ -1027,8 +1027,7 @@ SettingsEditboxGroup settings_entry_add_editbox(SettingsEntry *entry,
       SettingsEditboxFieldMeta *meta = calloc(1, sizeof(*meta));
       if (!meta)
         return invalid;
-      snprintf(meta->key, sizeof(meta->key), "%s",
-               src->key);
+      snprintf(meta->key, sizeof(meta->key), "%s", src->key);
       snprintf(meta->default_value, sizeof(meta->default_value), "%s",
                src->default_value ? src->default_value : "");
       meta->value_type = (unsigned char)src->type;
@@ -1336,8 +1335,7 @@ static void settings_entry_builtin_render(SettingsEntry *entry, void *ud) {
   int open_count = 0;
 
   settings_draw_rect(.x = -7, .y = -10, .w = pane_w + 24, .h = 220,
-                     .color =
-                         color_lerp_bgr(COLOR_BG, RGB(0, 0, 0), 0.42f),
+                     .color = color_lerp_bgr(COLOR_BG, RGB(0, 0, 0), 0.42f),
                      .filled = true, .rounded = false);
 
   if (entry->icon[0] && EnableIcons)
@@ -1603,8 +1601,8 @@ static void settings_entry_builtin_render(SettingsEntry *entry, void *ud) {
         if (i == open_block->selected)
           settings_draw_rect(.x = panel_x + 4, .y = y, .w = opt_w,
                              .h = SETTINGS_DROPDOWN_OPT_H,
-                             .color = color_lerp_bgr(
-                                 COLOR_BG, RGB(255, 255, 255), 0.10f),
+                             .color = color_lerp_bgr(COLOR_BG,
+                                                     RGB(255, 255, 255), 0.10f),
                              .filled = true, .radius = 4);
         s_dispatch_entry = open_entry;
         s_dispatch_index = open_index;

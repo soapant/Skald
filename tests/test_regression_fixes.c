@@ -92,6 +92,7 @@ static int event_a_calls;
 static int event_b_calls;
 
 static void event_a_cb(void) { event_a_calls++; }
+
 static void event_b_cb(void) { event_b_calls++; }
 
 TEST(event_bus_runs_all_registered_callbacks) {

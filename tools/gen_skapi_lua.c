@@ -889,7 +889,7 @@ static void mark_wrapper(const char *name) {
 }
 
 static void gen_wrapper(FILE *out, const char *name, const char *rest,
-                         const char *params) {
+                        const char *params) {
 
   char raw[NAME_SZ] = {0};
   snprintf(raw, sizeof(raw), "ski_%s", name + 3);
@@ -1565,8 +1565,8 @@ static void gen_thunk(FILE *out, const FuncDesc *fd) {
       fprintf(out, "(%s)a%d", t, i);
   }
   fprintf(out, ");\n  slua_owner_clear();\n");
-  const char *ret_struct = strchr(fd->ret, '*') ? struct_name_for_type(fd->ret)
-                                                : NULL;
+  const char *ret_struct =
+      strchr(fd->ret, '*') ? struct_name_for_type(fd->ret) : NULL;
   if (ret_struct) {
     fprintf(out,
             "  if (r) slua_push_struct(L, \"%s\", r); else lua_pushnil(L);\n",

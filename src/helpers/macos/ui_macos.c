@@ -9,6 +9,7 @@ bool is_popup_active(WindowHandle hPopupWnd) {
 }
 
 void UI_RequestPopupRepaint(void) {}
+
 void UI_FlushPopupRepaint(void) {}
 
 void UI_LegacySyncRepaint(void) {}

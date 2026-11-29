@@ -322,8 +322,8 @@ static char *clipboard_save_image_bytes(const unsigned char *bytes, size_t len,
   if (!data_dir(base, sizeof(base)))
     return NULL;
   char dir[1200];
-  if (snprintf(dir, sizeof(dir), "%s%cclipboard", base,
-               CLIPBOARD_PATH_SEP) >= (int)sizeof(dir))
+  if (snprintf(dir, sizeof(dir), "%s%cclipboard", base, CLIPBOARD_PATH_SEP) >=
+      (int)sizeof(dir))
     return NULL;
   if (!Platform_MkdirIfNotExists(dir))
     return NULL;
@@ -332,9 +332,8 @@ static char *clipboard_save_image_bytes(const unsigned char *bytes, size_t len,
   char path[1400];
   for (int attempt = 0; attempt < 1000; attempt++) {
     unsigned long long ms = Platform_GetWallClockMs();
-    int n = snprintf(path, sizeof(path),
-                     "%s%cclip_%llu_%llu_%04d.%s", dir, CLIPBOARD_PATH_SEP,
-                     ms, seq++, attempt, ext);
+    int n = snprintf(path, sizeof(path), "%s%cclip_%llu_%llu_%04d.%s", dir,
+                     CLIPBOARD_PATH_SEP, ms, seq++, attempt, ext);
     if (n < 0 || (size_t)n >= sizeof(path))
       return NULL;
     FILE *f = fopen(path, "wxb");
@@ -359,7 +358,8 @@ bool clipboard_history_push_image_bytes(const unsigned char *bytes, size_t len,
                                         const char *mime, bool *out_added) {
   if (out_added)
     *out_added = false;
-  if (!bytes || !len || clipboard_image_format(bytes, len) == CLIPBOARD_FMT_UNKNOWN)
+  if (!bytes || !len ||
+      clipboard_image_format(bytes, len) == CLIPBOARD_FMT_UNKNOWN)
     return false;
 
   if (clipboard_has_image_bytes(bytes, len))

@@ -133,7 +133,7 @@ static void cfg_commit(void) { sk_config_commit(); }
   static void cfg_##cfg_name##_change(const char *field, const char *value) {  \
     (void)field;                                                               \
     int parsed = cfg_name;                                                     \
-    if (sk_string_parse_int(value, &parsed))                                          \
+    if (sk_string_parse_int(value, &parsed))                                   \
       cfg_name = parsed;                                                       \
     cfg_commit();                                                              \
   }                                                                            \
@@ -154,7 +154,7 @@ static void cfg_commit(void) { sk_config_commit(); }
   static void cfg_##cfg_name##_change(const char *field, const char *value) {  \
     (void)field;                                                               \
     float parsed = cfg_name;                                                   \
-    if (sk_string_parse_float(value, &parsed))                                        \
+    if (sk_string_parse_float(value, &parsed))                                 \
       cfg_name = parsed;                                                       \
     cfg_commit();                                                              \
   }                                                                            \

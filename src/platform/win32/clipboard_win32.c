@@ -271,8 +271,7 @@ int Platform_GetClipboardImage(unsigned char **out_bytes, size_t *out_len,
     DWORD colors = hdr->biClrUsed ? hdr->biClrUsed : (1u << bpp);
     bits_off += (size_t)colors * sizeof(RGBQUAD);
   }
-  size_t stride =
-      (((size_t)hdr->biWidth * bpp + 31) / 32) * 4;
+  size_t stride = (((size_t)hdr->biWidth * bpp + 31) / 32) * 4;
   if (stride == 0 || bits_off > total ||
       (size_t)height > (total - bits_off) / stride)
     goto unlock_fail;
@@ -292,9 +291,8 @@ int Platform_GetClipboardImage(unsigned char **out_bytes, size_t *out_len,
     return 0;
   }
 
-  static const GUID kPng = {0x557CF406, 0x1A04, 0x11D3, 0x9A,
-                            0x73,       0x00,   0x00,  0xF8,
-                            0x1E,       0xF3,   0x2E};
+  static const GUID kPng = {0x557CF406, 0x1A04, 0x11D3, 0x9A, 0x73, 0x00,
+                            0x00,       0xF8,   0x1E,   0xF3, 0x2E};
   IStream *stream = NULL;
   if (FAILED(CreateStreamOnHGlobal(NULL, TRUE, &stream)) || !stream) {
     GdipDisposeImage((GpImage *)bmp);
