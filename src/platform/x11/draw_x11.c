@@ -3,6 +3,7 @@
 #include "helpers/x11/window_factory_x11.h"
 #include "helpers/x11/drawing_x11.h"
 #include "helpers/helpers_ui.h"
+#include <limits.h>
 #include <math.h>
 #include <pthread.h>
 #define RAW_LINE_CAP 4096
@@ -174,11 +175,35 @@ static bool x11_draw_text_raw_inner(DrawTextRaw spec) {
 
 bool Platform_DrawTextRaw(DrawTextRaw spec) {
   const DrawCanvas *ds = draw_state_get();
-  if (ds->clip_y1 <= ds->clip_y0 || !g_draw_xd)
+  bool clip_x = ds->clip_x1 > ds->clip_x0;
+  bool clip_y = ds->clip_y1 > ds->clip_y0;
+  if ((!clip_x && !clip_y) || !g_draw_xd)
     return x11_draw_text_raw_inner(spec);
-  int h = ds->clip_y1 - ds->clip_y0;
-  XRectangle clip = {0, (short)ds->clip_y0, 65535,
-                     (unsigned short)(h > 65535 ? 65535 : h)};
+  XRectangle clip = {0, 0, USHRT_MAX, USHRT_MAX};
+  if (clip_x) {
+    int x0 = ds->clip_x0;
+    int w = ds->clip_x1 - ds->clip_x0;
+    if (x0 < SHRT_MIN)
+      x0 = SHRT_MIN;
+    if (x0 > SHRT_MAX)
+      x0 = SHRT_MAX;
+    if (w > USHRT_MAX)
+      w = USHRT_MAX;
+    clip.x = (short)x0;
+    clip.width = (unsigned short)w;
+  }
+  if (clip_y) {
+    int y0 = ds->clip_y0;
+    int h = ds->clip_y1 - ds->clip_y0;
+    if (y0 < SHRT_MIN)
+      y0 = SHRT_MIN;
+    if (y0 > SHRT_MAX)
+      y0 = SHRT_MAX;
+    if (h > USHRT_MAX)
+      h = USHRT_MAX;
+    clip.y = (short)y0;
+    clip.height = (unsigned short)h;
+  }
   XftDrawSetClipRectangles(g_draw_xd, 0, 0, &clip, 1);
   bool ok = x11_draw_text_raw_inner(spec);
   XftDrawSetClip(g_draw_xd, None);

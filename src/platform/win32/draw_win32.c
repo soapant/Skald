@@ -1,6 +1,7 @@
 #include "helpers/win32/raw_draw_win32.h"
 #include "helpers/win32/common_ui_win32.h"
 #include "helpers/helpers_misc.h"
+#include <limits.h>
 #include <math.h>
 
 static int win32_rotate_begin(HDC hdc, float angle, float cx, float cy);
@@ -189,10 +190,16 @@ static bool win32_draw_text_raw_inner(DrawTextRaw spec) {
 
 bool Platform_DrawTextRaw(DrawTextRaw spec) {
   const DrawCanvas *ds = draw_state_get();
-  if (ds->clip_y1 <= ds->clip_y0 || !g_draw_hdc)
+  bool clip_x = ds->clip_x1 > ds->clip_x0;
+  bool clip_y = ds->clip_y1 > ds->clip_y0;
+  if ((!clip_x && !clip_y) || !g_draw_hdc)
     return win32_draw_text_raw_inner(spec);
+  int x0 = clip_x ? ds->clip_x0 : INT_MIN / 2;
+  int y0 = clip_y ? ds->clip_y0 : INT_MIN / 2;
+  int x1 = clip_x ? ds->clip_x1 : INT_MAX / 2;
+  int y1 = clip_y ? ds->clip_y1 : INT_MAX / 2;
   int saved = SaveDC(g_draw_hdc);
-  IntersectClipRect(g_draw_hdc, 0, ds->clip_y0, 65535, ds->clip_y1);
+  IntersectClipRect(g_draw_hdc, x0, y0, x1, y1);
   bool ok = win32_draw_text_raw_inner(spec);
   RestoreDC(g_draw_hdc, saved);
   return ok;

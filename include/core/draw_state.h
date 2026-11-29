@@ -21,6 +21,8 @@ typedef struct {
   bool suppress_separators;
   bool rendering;
   bool repaint_pending;
+  int clip_x0;
+  int clip_x1;
   int clip_y0;
   int clip_y1;
 } DrawCanvas;
@@ -31,6 +33,7 @@ bool draw_state_begin_render(void);
 bool draw_state_end_render(void);
 
 void draw_state_set_clip(int y0, int y1);
+void draw_state_set_clip_rect(int x0, int x1, int y0, int y1);
 void draw_state_clear_clip(void);
 void draw_state_begin_measure(void);
 void draw_state_track_measure(int x, int y, int w, int h);

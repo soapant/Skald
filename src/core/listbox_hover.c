@@ -484,7 +484,12 @@ bool listbox_begin_common(const List *spec) {
                                            .left_x = common_bx,
                                            .right_x = common_bx + common_bw});
   draw_state_get()->listbox_rows = true;
-  draw_state_set_clip(common_y0, common_y0 + common_h);
+  int clip_x0 = common_spec.x;
+  int clip_w = common_spec.w ? common_spec.w : common_fw;
+  if (clip_w <= 0)
+    clip_w = common_fw;
+  draw_state_set_clip_rect(clip_x0, clip_x0 + clip_w, common_y0,
+                           common_y0 + common_h);
   SkaldContext_Get()->window.listbox_placed = true;
   return true;
 }
