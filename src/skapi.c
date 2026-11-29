@@ -1362,7 +1362,7 @@ bool ski_draw_text(const SkTextSpec *spec) {
     return false;
   if (capture_text(real_text))
     return true;
-  unsigned long col = draw_color(spec->color);
+  ColorRef col = spec->color ? spec->color : COLOR_TEXT;
   int draw_x = spec->x - (spec->no_hscroll ? 0 : listbox_get_row_h_scroll());
   int draw_y = spec->y;
   if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
@@ -1372,7 +1372,7 @@ bool ski_draw_text(const SkTextSpec *spec) {
   return Platform_DrawTextRaw((DrawTextRaw){.x = draw_x,
                                             .y = draw_y,
                                             .text = real_text,
-                                            .color = col,
+                                            .color = rgb_to_hex(col),
                                             .font = fh,
                                             .align = (char *)align,
                                             .pad = spec->pad,
@@ -1576,13 +1576,13 @@ bool ski_draw_text_centered(const SkTextCenteredSpec *spec) {
     return false;
   if (capture_text(real_text))
     return true;
-  unsigned long col = draw_color(spec->color);
+  ColorRef col = spec->color ? spec->color : COLOR_TEXT;
   Platform_DrawTextCentered((DrawTextCentered){.x = spec->x,
                                                .y = spec->y,
                                                .w = spec->w,
                                                .h = spec->h,
                                                .text = real_text,
-                                               .color = col,
+                                               .color = rgb_to_hex(col),
                                                .font = spec->font,
                                                .font_size = spec->font_size});
   return true;
