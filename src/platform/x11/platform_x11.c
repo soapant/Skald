@@ -118,6 +118,7 @@ bool Platform_LaunchTerminalAtPath(const char *working_dir,
     log_error("failed to exec terminal '%s' (extra_args='%s', dir='%s') - "
               "check UsedTerminal config and PATH",
               UsedTerminal, extra_args ? extra_args : "", working_dir);
+    return false;
   } else if (WIFEXITED(st) && WEXITSTATUS(st) != 0) {
     log_warn("terminal '%s' exited with status %d", UsedTerminal,
              WEXITSTATUS(st));
@@ -457,20 +458,23 @@ char *Platform_RunTerminalCommand(const char *command, bool open_terminal) {
   snprintf(temp_file, sizeof(temp_file), "%s/.cache/temp_cmd.sh", real_home);
 
   FILE *f = fopen(temp_file, "w");
-  if (f) {
-    fprintf(f, "#!/bin/%s\n", UsedShell);
-    fprintf(f, "%s\n", command);
-    fclose(f);
-    if (Platform_IsRunningAsRoot()) {
-      char chown_cmd[2048];
-      snprintf(chown_cmd, sizeof(chown_cmd),
-               "chown %.255s:%.255s \"%.511s\" && chmod 755 \"%.511s\"",
-               real_user, real_user, temp_file, temp_file);
-      char *chown_out = Platform_RunTerminalCommand(chown_cmd, false);
-      free(chown_out);
-    } else {
-      chmod(temp_file, 0755);
-    }
+  if (!f) {
+    log_error("open_terminal: fopen failed for '%s': %s", temp_file,
+              strerror(errno));
+    return NULL;
+  }
+  fprintf(f, "#!/bin/%s\n", UsedShell);
+  fprintf(f, "%s\n", command);
+  fclose(f);
+  if (Platform_IsRunningAsRoot()) {
+    char chown_cmd[2048];
+    snprintf(chown_cmd, sizeof(chown_cmd),
+             "chown %.255s:%.255s \"%.511s\" && chmod 755 \"%.511s\"",
+             real_user, real_user, temp_file, temp_file);
+    char *chown_out = Platform_RunTerminalCommand(chown_cmd, false);
+    free(chown_out);
+  } else {
+    chmod(temp_file, 0755);
   }
 
   char runtime_dir[256];
@@ -480,10 +484,11 @@ char *Platform_RunTerminalCommand(const char *command, bool open_terminal) {
   snprintf(extra, sizeof(extra), "%s -c \"%s '%s'; exec %s\"", UsedShell,
            UsedShell, temp_file, UsedShell);
 
-  Platform_LaunchTerminalAtPath(real_home, extra);
+  if (!Platform_LaunchTerminalAtPath(real_home, extra))
+    return NULL;
   log_info("ran terminal command '%s' open_terminal=%d", command,
            open_terminal);
-  return NULL;
+  return strdup(command);
 }
 
 pthread_mutex_t font_mtx = PTHREAD_MUTEX_INITIALIZER;
@@ -1210,10 +1215,6 @@ char *Platform_RunArgvCapture(const char *const argv[], const char *stdin_data,
         break;
       }
       off += (size_t)w;
-    }
-    if (len == 0 || stdin_data[len - 1] != '\n') {
-      ssize_t w = write(pin[1], "\n", 1);
-      (void)w;
     }
     close(pin[1]);
     pin[1] = -1;

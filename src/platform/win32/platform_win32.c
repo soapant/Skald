@@ -125,8 +125,9 @@ char *Platform_RunTerminalCommand(const char *command, bool open_terminal) {
         log_error("Platform_RunTerminalCommand(open_terminal): ShellExecute "
                   "failed for '%s' err=%ld - check UsedTerminal",
                   terminal_exe, (long)(intptr_t)res2);
+        return NULL;
       }
-      return NULL;
+      return _strdup(command);
     }
     char temp_file[MAX_PATH];
     DWORD n = GetTempPathA(MAX_PATH, temp_file);
@@ -137,11 +138,14 @@ char *Platform_RunTerminalCommand(const char *command, bool open_terminal) {
     snprintf(temp_file + strlen(temp_file), MAX_PATH - strlen(temp_file),
              "temp_cmd.sh");
     FILE *f = fopen(temp_file, "w");
-    if (f) {
-      fprintf(f, "#!/bin/%s\n", UsedShell);
-      fprintf(f, "%s\n", clean_cmd);
-      fclose(f);
+    if (!f) {
+      log_error("open_terminal: fopen failed for '%s' err=%lu", temp_file,
+                GetLastError());
+      return NULL;
     }
+    fprintf(f, "#!/bin/%s\n", UsedShell);
+    fprintf(f, "%s\n", clean_cmd);
+    fclose(f);
     char args[2048];
     snprintf(args, sizeof(args), "-e %s \"%s\"", UsedShell, temp_file);
     HINSTANCE res2 =
@@ -150,8 +154,9 @@ char *Platform_RunTerminalCommand(const char *command, bool open_terminal) {
       log_error("Platform_RunTerminalCommand(open_terminal): ShellExecute "
                 "failed for '%s' args='%s' err=%ld - check UsedTerminal",
                 terminal_exe, args, (long)(intptr_t)res2);
+      return NULL;
     }
-    return NULL;
+    return _strdup(command);
   }
   HANDLE hRead, hWrite;
   if (!win32_create_child_pipe(&hRead, &hWrite)) {

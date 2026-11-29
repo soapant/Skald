@@ -1359,7 +1359,7 @@ SkMetrics *sk_metrics(void);
 
 void *sk_prompt_current(void);
 
-char *sk_prompt_last_title(void);
+const char *sk_prompt_last_title(void);
 
 void sk_event_register(SkEvent event, void (*cb)(void));
 

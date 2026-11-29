@@ -919,7 +919,7 @@ int sk_editbox_main_cursor(void) {
 
 char *sk_editbox_main_text(void) {
   PromptState *state = current_prompt_state();
-  return state && state->eb ? strdup(state->eb->filter) : strdup("");
+  return state && state->eb ? strdup(state->eb->filter) : NULL;
 }
 
 void ski_message(const SkMessageSpec *spec) {
@@ -2842,7 +2842,7 @@ bool sk_prompt_exists(const char *title) {
   return WindowManager_IsFeatureWindowOpen(WindowManager_Get(), title);
 }
 
-char *sk_prompt_last_title(void) {
+const char *sk_prompt_last_title(void) {
   static char empty_feature_name[] = "";
   SkaldContext *ctx = SkaldContext_Get();
   if (!ctx || !ctx->window.last_feature_opened)
