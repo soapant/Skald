@@ -122,12 +122,8 @@ const SkClipboardEntry *sk_clipboard_history_get(size_t index) {
   return clipboard_history_get(index);
 }
 
-const SkClipboardEntry *sk_clipboard_history_latest(void) {
-
-  size_t n = clipboard_history_count();
-  if (n == 0)
-    return NULL;
-  return clipboard_history_get(n - 1);
+SkClipboardHistory sk_clipboard_history_get_all(void) {
+  return clipboard_history_get_all();
 }
 
 const SkClipboardEntry *
@@ -1047,21 +1043,47 @@ bool sk_browser_search(const char *query) {
   return Platform_QueryBrowser(query);
 }
 
-char *sk_clipboard_last_text(void) {
-  char *current = Platform_GetClipboardEntry();
-  if (current) {
-    if (current[0]) {
-      const SkClipboardEntry *latest = sk_clipboard_history_latest();
-      if (!latest || latest->type != CLIPBOARD_TEXT || !latest->text ||
-          strcmp(latest->text, current) != 0)
-        clipboard_history_push_text(current);
-    }
-    free(current);
+bool sk_clipboard_sample(void) {
+  bool changed = false;
+  char *text = Platform_GetClipboardEntry();
+  if (text && text[0]) {
+    size_t n = clipboard_history_count();
+    const SkClipboardEntry *e = n ? clipboard_history_get(n - 1) : NULL;
+    if (!e || e->type != CLIPBOARD_TEXT || !e->text ||
+        strcmp(e->text, text) != 0)
+      changed = clipboard_history_push_text(text);
   }
+  free(text);
+
+  unsigned char *bytes = NULL;
+  size_t len = 0;
+  char *mime = NULL;
+  if (Platform_GetClipboardImage(&bytes, &len, &mime)) {
+    bool added = false;
+    if (clipboard_history_push_image_bytes(bytes, len, mime, &added))
+      changed |= added;
+    free(bytes);
+    free(mime);
+  }
+  return changed;
+}
+
+char *sk_clipboard_last_text(void) {
+  sk_clipboard_sample();
   for (size_t i = clipboard_history_count(); i > 0; i--) {
     const SkClipboardEntry *e = clipboard_history_get(i - 1);
     if (e->type == CLIPBOARD_TEXT && e->text)
       return strdup(e->text);
+  }
+  return NULL;
+}
+
+char *sk_clipboard_last_image(void) {
+  sk_clipboard_sample();
+  for (size_t i = clipboard_history_count(); i > 0; i--) {
+    const SkClipboardEntry *e = clipboard_history_get(i - 1);
+    if (e->type == CLIPBOARD_IMAGE && e->image_path)
+      return strdup(e->image_path);
   }
   return NULL;
 }

@@ -1,5 +1,7 @@
 #include "core/clipboard_history.h"
+#include "helpers/helpers_fs.h"
 #include "platform/platform.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -244,7 +246,141 @@ bool clipboard_history_push_image(const char *path) {
   return true;
 }
 
+#if defined(_WIN32)
+#define CLIPBOARD_PATH_SEP '\\'
+#else
+#define CLIPBOARD_PATH_SEP '/'
+#endif
+
+static const char *clipboard_image_ext(ClipboardImageFormat fmt) {
+  switch (fmt) {
+  case CLIPBOARD_FMT_PNG:
+    return "png";
+  case CLIPBOARD_FMT_JPEG:
+    return "jpg";
+  case CLIPBOARD_FMT_GIF:
+    return "gif";
+  case CLIPBOARD_FMT_BMP:
+    return "bmp";
+  default:
+    return NULL;
+  }
+}
+
+static bool clipboard_file_matches_bytes(const char *path,
+                                         const unsigned char *bytes,
+                                         size_t len) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return false;
+  if (fseek(f, 0, SEEK_END) != 0) {
+    fclose(f);
+    return false;
+  }
+  long n = ftell(f);
+  if (n < 0 || (unsigned long)n != len) {
+    fclose(f);
+    return false;
+  }
+  rewind(f);
+  unsigned char buf[65536];
+  size_t off = 0;
+  while (off < len) {
+    size_t want = len - off;
+    if (want > sizeof(buf))
+      want = sizeof(buf);
+    size_t got = fread(buf, 1, want, f);
+    if (got != want || memcmp(buf, bytes + off, got) != 0) {
+      fclose(f);
+      return false;
+    }
+    off += got;
+  }
+  fclose(f);
+  return true;
+}
+
+static bool clipboard_has_image_bytes(const unsigned char *bytes, size_t len) {
+  for (size_t i = 0; i < clipboard_history.count; i++) {
+    const ClipboardEntry *e = &clipboard_history.entries[i];
+    if (e->type == CLIPBOARD_IMAGE && e->image_path &&
+        clipboard_file_matches_bytes(e->image_path, bytes, len))
+      return true;
+  }
+  return false;
+}
+
+static char *clipboard_save_image_bytes(const unsigned char *bytes, size_t len,
+                                        const char *mime) {
+  ClipboardImageFormat fmt = clipboard_image_format(bytes, len);
+  const char *ext = clipboard_image_ext(fmt);
+  if (!ext)
+    return NULL;
+  (void)mime;
+
+  char base[1024];
+  if (!data_dir(base, sizeof(base)))
+    return NULL;
+  char dir[1200];
+  if (snprintf(dir, sizeof(dir), "%s%cclipboard", base,
+               CLIPBOARD_PATH_SEP) >= (int)sizeof(dir))
+    return NULL;
+  if (!Platform_MkdirIfNotExists(dir))
+    return NULL;
+
+  static unsigned long long seq = 0;
+  char path[1400];
+  for (int attempt = 0; attempt < 1000; attempt++) {
+    unsigned long long ms = Platform_GetWallClockMs();
+    int n = snprintf(path, sizeof(path),
+                     "%s%cclip_%llu_%llu_%04d.%s", dir, CLIPBOARD_PATH_SEP,
+                     ms, seq++, attempt, ext);
+    if (n < 0 || (size_t)n >= sizeof(path))
+      return NULL;
+    FILE *f = fopen(path, "wxb");
+    if (!f) {
+      if (errno == EEXIST)
+        continue;
+      return NULL;
+    }
+    bool ok = fwrite(bytes, 1, len, f) == len;
+    if (fclose(f) != 0)
+      ok = false;
+    if (!ok) {
+      remove(path);
+      return NULL;
+    }
+    return strdup(path);
+  }
+  return NULL;
+}
+
+bool clipboard_history_push_image_bytes(const unsigned char *bytes, size_t len,
+                                        const char *mime, bool *out_added) {
+  if (out_added)
+    *out_added = false;
+  if (!bytes || !len || clipboard_image_format(bytes, len) == CLIPBOARD_FMT_UNKNOWN)
+    return false;
+
+  if (clipboard_has_image_bytes(bytes, len))
+    return true;
+
+  char *path = clipboard_save_image_bytes(bytes, len, mime);
+  if (!path)
+    return false;
+  if (!clipboard_history_push_image(path)) {
+    free(path);
+    return false;
+  }
+  free(path);
+  if (out_added)
+    *out_added = true;
+  return true;
+}
+
 size_t clipboard_history_count(void) { return clipboard_history.count; }
+
+ClipboardHistory clipboard_history_get_all(void) { return clipboard_history; }
 
 const ClipboardEntry *clipboard_history_get(size_t index) {
   if (index >= clipboard_history.count)

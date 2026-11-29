@@ -121,6 +121,14 @@ bool Platform_QueryBrowser(const char *query) {
 
 char *Platform_GetClipboardEntry(void) { return NULL; }
 
+int Platform_GetClipboardImage(unsigned char **out_bytes, size_t *out_len,
+                               char **out_mime) {
+  UNUSED(out_bytes);
+  UNUSED(out_len);
+  UNUSED(out_mime);
+  return 0;
+}
+
 bool Platform_PasteContent(const char *content) {
   UNUSED(content);
   return false;

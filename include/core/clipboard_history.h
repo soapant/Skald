@@ -44,9 +44,12 @@ void clipboard_image_dims(const unsigned char *buf, size_t len, uint32_t *out_w,
 
 bool clipboard_history_push_text(const char *text);
 bool clipboard_history_push_image(const char *path);
+bool clipboard_history_push_image_bytes(const unsigned char *bytes, size_t len,
+                                        const char *mime, bool *out_added);
 bool clipboard_set_path(const char *path);
 size_t clipboard_history_count(void);
 const ClipboardEntry *clipboard_history_get(size_t index);
+ClipboardHistory clipboard_history_get_all(void);
 void clipboard_clear_history(void);
 
 #endif

@@ -574,11 +574,15 @@ bool sk_text_paste(const char *content);
 
 char *sk_clipboard_last_text(void);
 
+char *sk_clipboard_last_image(void);
+
+bool sk_clipboard_sample(void);
+
 size_t sk_clipboard_history_count(void);
 
 const SkClipboardEntry *sk_clipboard_history_get(size_t index);
 
-const SkClipboardEntry *sk_clipboard_history_latest(void);
+SkClipboardHistory sk_clipboard_history_get_all(void);
 
 const SkClipboardEntry *sk_clipboard_entry_by_prefix(const char *prefix);
 

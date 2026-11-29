@@ -190,6 +190,8 @@ WindowList Platform_GetWindowTitles(void);
 WindowList Platform_GetWindowIds(void);
 bool Platform_QueryBrowser(const char *query);
 char *Platform_GetClipboardEntry(void);
+int Platform_GetClipboardImage(unsigned char **out_bytes, size_t *out_len,
+                               char **out_mime);
 bool Platform_PasteContent(const char *content);
 int Platform_CopyToClipboard(const char *text);
 int Platform_CopyImageToClipboard(const unsigned char *png, size_t len);

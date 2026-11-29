@@ -531,21 +531,22 @@ static unsigned char *x11_clip_fetch(Display *dpy, Window win, Atom prop,
 typedef struct {
   unsigned char *data;
   Atom actual;
+  int format;
   unsigned long nitems;
 } X11ClipFetchResult;
 
 static X11ClipFetchResult x11_clip_fetch_full(Display *dpy, Window win,
                                               Atom prop) {
   X11ClipFetchResult r = {0};
-  int format = 0;
   unsigned long after = 0;
   r.data =
-      x11_clip_fetch(dpy, win, prop, &r.actual, &format, &r.nitems, &after);
+      x11_clip_fetch(dpy, win, prop, &r.actual, &r.format, &r.nitems, &after);
   return r;
 }
 
 static char *x11_clip_read_property(Display *dpy, Window win, Atom prop,
-                                    size_t *out_len) {
+                                    size_t *out_len, Atom *out_actual,
+                                    int *out_format) {
 
   X11ClipFetchResult r = x11_clip_fetch_full(dpy, win, prop);
   if (!r.data)
@@ -554,6 +555,10 @@ static char *x11_clip_read_property(Display *dpy, Window win, Atom prop,
     XFree(r.data);
     return NULL;
   }
+  if (out_actual)
+    *out_actual = r.actual;
+  if (out_format)
+    *out_format = r.format;
   unsigned char *data = r.data;
   unsigned long nitems = r.nitems;
   char *out = malloc(nitems + 1);
@@ -570,13 +575,15 @@ static char *x11_clip_read_property(Display *dpy, Window win, Atom prop,
 }
 
 static char *x11_clip_read_incr(Display *dpy, Window win, Atom prop,
-                                ClipReadWait *w) {
+                                ClipReadWait *w, size_t *out_len,
+                                Atom *out_actual, int *out_format) {
 
   size_t cap = 65536;
   size_t len = 0;
   char *out = malloc(cap);
   if (!out)
     return NULL;
+  bool got_header = false;
   XEvent ev;
   for (;;) {
     if (!x11_clip_read_wait_event(dpy, &ev, x11_clip_read_prop_pred, w, 400))
@@ -588,6 +595,13 @@ static char *x11_clip_read_incr(Display *dpy, Window win, Atom prop,
       if (data)
         XFree(data);
       break;
+    }
+    if (!got_header) {
+      if (out_actual)
+        *out_actual = r.actual;
+      if (out_format)
+        *out_format = r.format;
+      got_header = true;
     }
     if (len + nitems + 1 > cap) {
       size_t ncap = (len + nitems + 1) * 2;
@@ -605,6 +619,8 @@ static char *x11_clip_read_incr(Display *dpy, Window win, Atom prop,
     XFree(data);
   }
   out[len] = '\0';
+  if (out_len)
+    *out_len = len;
   return out;
 }
 
@@ -638,7 +654,9 @@ static Display *x11_clipboard_read_display(void) {
   return clip_rd_dpy;
 }
 
-static char *x11_clip_read_target(Atom target) {
+static unsigned char *x11_clip_read_target_ex(Atom target, size_t *out_len,
+                                              Atom *out_actual,
+                                              int *out_format) {
   Display *dpy = x11_clipboard_read_display();
   if (!dpy || clip_rd_win == None) {
     cl_trace("READ", "no read display/win");
@@ -679,9 +697,15 @@ static char *x11_clip_read_target(Atom target) {
   if (actual == clip_rd_incr) {
     XDeleteProperty(dpy, win, prop);
     XFlush(dpy);
-    return x11_clip_read_incr(dpy, win, prop, &w);
+    return (unsigned char *)x11_clip_read_incr(dpy, win, prop, &w, out_len,
+                                               out_actual, out_format);
   }
-  return x11_clip_read_property(dpy, win, prop, NULL);
+  return (unsigned char *)x11_clip_read_property(dpy, win, prop, out_len,
+                                                  out_actual, out_format);
+}
+
+static char *x11_clip_read_target(Atom target) {
+  return (char *)x11_clip_read_target_ex(target, NULL, NULL, NULL);
 }
 
 unsigned long x11_clipboard_owner(void) {
@@ -711,6 +735,80 @@ char *x11_clipboard_get_text(void) {
   if (!out)
     cl_read_fail++;
   return out;
+}
+
+int x11_clipboard_get_image(unsigned char **out_bytes, size_t *out_len,
+                            char **out_mime) {
+  if (!out_bytes || !out_len || !out_mime)
+    return 0;
+  *out_bytes = NULL;
+  *out_len = 0;
+  *out_mime = NULL;
+
+  cl_reads++;
+  x11_clipboard_ensure_started();
+  Display *dpy = x11_get_display();
+  if (!dpy || clip_win == None) {
+    cl_trace("GETIMAGE", "no display, read#%ld", cl_reads);
+    return 0;
+  }
+  if (XGetSelectionOwner(dpy, clip_clipboard) == clip_win && clip_png &&
+      clip_png_len) {
+    unsigned char *copy = malloc(clip_png_len);
+    if (!copy)
+      return 0;
+    memcpy(copy, clip_png, clip_png_len);
+    ClipboardImageFormat fmt = clipboard_image_format(copy, clip_png_len);
+    const char *mime = clipboard_image_mime(fmt);
+    if (!mime) {
+      free(copy);
+      return 0;
+    }
+    *out_bytes = copy;
+    *out_len = clip_png_len;
+    *out_mime = strdup(mime);
+    if (!*out_mime) {
+      free(copy);
+      *out_bytes = NULL;
+      *out_len = 0;
+      return 0;
+    }
+    return 1;
+  }
+
+  Display *rd = x11_clipboard_read_display();
+  if (!rd)
+    return 0;
+  static const char *mimes[] = {"image/png", "image/jpeg", "image/gif",
+                                "image/bmp"};
+  for (size_t i = 0; i < sizeof(mimes) / sizeof(mimes[0]); i++) {
+    Atom target = XInternAtom(rd, mimes[i], False);
+    size_t len = 0;
+    int format = 0;
+    unsigned char *data = x11_clip_read_target_ex(target, &len, NULL, &format);
+    if (!data || len == 0 || format != 8) {
+      free(data);
+      continue;
+    }
+    ClipboardImageFormat fmt = clipboard_image_format(data, len);
+    const char *mime = clipboard_image_mime(fmt);
+    if (!mime) {
+      free(data);
+      continue;
+    }
+    *out_bytes = data;
+    *out_len = len;
+    *out_mime = strdup(mime);
+    if (!*out_mime) {
+      free(data);
+      *out_bytes = NULL;
+      *out_len = 0;
+      return 0;
+    }
+    return 1;
+  }
+  cl_read_fail++;
+  return 0;
 }
 
 

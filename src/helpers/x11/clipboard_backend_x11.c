@@ -76,3 +76,13 @@ char *x11_clipboard_backend_get_text(void) {
 #endif
   return x11_clipboard_get_text();
 }
+
+int x11_clipboard_backend_get_image(unsigned char **out_bytes, size_t *out_len,
+                                    char **out_mime) {
+#if defined(SKALD_WAYLAND_SESSION)
+  if (s_backend == X11_CLIPBOARD_BACKEND_WAYLAND &&
+      wayland_clipboard_get_image(out_bytes, out_len, out_mime))
+    return 1;
+#endif
+  return x11_clipboard_get_image(out_bytes, out_len, out_mime);
+}

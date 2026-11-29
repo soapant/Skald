@@ -1,11 +1,13 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <gdiplus.h>
+#include <objidl.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include "core/types.h"
 #include "deps/log.h"
+#include "helpers/win32/raw_platform_win32.h"
 #include "platform/platform.h"
 
 int Platform_CopyToClipboard(const char *text) {
@@ -220,4 +222,123 @@ int Platform_CopyImageToClipboard(const unsigned char *png, size_t len) {
   CloseClipboard();
   log_info("Platform_CopyImageToClipboard ok %dx%d", width, height);
   return 1;
+}
+
+int Platform_GetClipboardImage(unsigned char **out_bytes, size_t *out_len,
+                               char **out_mime) {
+  if (!out_bytes || !out_len || !out_mime)
+    return 0;
+  *out_bytes = NULL;
+  *out_len = 0;
+  *out_mime = NULL;
+
+  bool clip_open = false;
+  for (int i = 0; i < 8 && !clip_open; i++) {
+    clip_open = OpenClipboard(NULL) != FALSE;
+    if (!clip_open)
+      Sleep(10);
+  }
+  if (!clip_open)
+    return 0;
+
+  HANDLE h = GetClipboardData(CF_DIBV5);
+  if (!h)
+    h = GetClipboardData(CF_DIB);
+  if (!h)
+    goto fail;
+
+  BYTE *base = (BYTE *)GlobalLock(h);
+  if (!base)
+    goto fail;
+  SIZE_T total = GlobalSize(h);
+  BITMAPINFOHEADER *hdr = (BITMAPINFOHEADER *)base;
+  if (total < sizeof(BITMAPINFOHEADER) || hdr->biWidth <= 0 ||
+      hdr->biHeight == 0 || hdr->biPlanes != 1)
+    goto unlock_fail;
+
+  DWORD bpp = hdr->biBitCount;
+  if (bpp != 1 && bpp != 4 && bpp != 8 && bpp != 16 && bpp != 24 && bpp != 32)
+    goto unlock_fail;
+  if (hdr->biCompression != BI_RGB && hdr->biCompression != BI_BITFIELDS)
+    goto unlock_fail;
+
+  int height = hdr->biHeight < 0 ? -hdr->biHeight : hdr->biHeight;
+  size_t bits_off = hdr->biSize;
+  if (hdr->biCompression == BI_BITFIELDS &&
+      hdr->biSize == sizeof(BITMAPINFOHEADER))
+    bits_off += 12;
+  if (bpp <= 8) {
+    DWORD colors = hdr->biClrUsed ? hdr->biClrUsed : (1u << bpp);
+    bits_off += (size_t)colors * sizeof(RGBQUAD);
+  }
+  size_t stride =
+      (((size_t)hdr->biWidth * bpp + 31) / 32) * 4;
+  if (stride == 0 || bits_off > total ||
+      (size_t)height > (total - bits_off) / stride)
+    goto unlock_fail;
+
+  HBITMAP hbm = CreateDIBitmap(NULL, hdr, CBM_INIT, base + bits_off,
+                               (BITMAPINFO *)base, DIB_RGB_COLORS);
+  GlobalUnlock(h);
+  CloseClipboard();
+  clip_open = false;
+  if (!hbm)
+    return 0;
+
+  win32_gdiplus_ready();
+  GpBitmap *bmp = NULL;
+  if (GdipCreateBitmapFromHBITMAP(hbm, NULL, &bmp) != 0 || !bmp) {
+    DeleteObject(hbm);
+    return 0;
+  }
+
+  static const GUID kPng = {0x557CF406, 0x1A04, 0x11D3, 0x9A,
+                            0x73,       0x00,   0x00,  0xF8,
+                            0x1E,       0xF3,   0x2E};
+  IStream *stream = NULL;
+  if (FAILED(CreateStreamOnHGlobal(NULL, TRUE, &stream)) || !stream) {
+    GdipDisposeImage((GpImage *)bmp);
+    DeleteObject(hbm);
+    return 0;
+  }
+  if (GdipSaveImageToStream((GpImage *)bmp, stream, &kPng, NULL) != 0) {
+    stream->lpVtbl->Release(stream);
+    GdipDisposeImage((GpImage *)bmp);
+    DeleteObject(hbm);
+    return 0;
+  }
+  GdipDisposeImage((GpImage *)bmp);
+  DeleteObject(hbm);
+
+  HGLOBAL png_mem = NULL;
+  if (FAILED(GetHGlobalFromStream(stream, &png_mem)) || !png_mem) {
+    stream->lpVtbl->Release(stream);
+    return 0;
+  }
+  SIZE_T png_len = GlobalSize(png_mem);
+  void *png_data = png_len ? GlobalLock(png_mem) : NULL;
+  if (png_data && png_len) {
+    *out_bytes = (unsigned char *)malloc((size_t)png_len);
+    if (*out_bytes) {
+      memcpy(*out_bytes, png_data, (size_t)png_len);
+      *out_len = (size_t)png_len;
+      *out_mime = strdup("image/png");
+      if (!*out_mime) {
+        free(*out_bytes);
+        *out_bytes = NULL;
+        *out_len = 0;
+      }
+    }
+  }
+  if (png_data)
+    GlobalUnlock(png_mem);
+  stream->lpVtbl->Release(stream);
+  return *out_bytes ? 1 : 0;
+
+unlock_fail:
+  GlobalUnlock(h);
+fail:
+  if (clip_open)
+    CloseClipboard();
+  return 0;
 }

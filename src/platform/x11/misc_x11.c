@@ -269,6 +269,12 @@ char *Platform_GetClipboardEntry(void) {
   return out;
 }
 
+int Platform_GetClipboardImage(unsigned char **out_bytes, size_t *out_len,
+                               char **out_mime) {
+  x11_clipboard_backend_init();
+  return x11_clipboard_backend_get_image(out_bytes, out_len, out_mime);
+}
+
 bool Platform_PasteContent(const char *content) {
   log_info("Platform_PasteContent content length=%zu",
            content ? strlen(content) : 0);

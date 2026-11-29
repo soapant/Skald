@@ -957,6 +957,18 @@ static const char *wl_pick_mime_locked(void) {
   return NULL;
 }
 
+static const char *wl_pick_image_mime_locked(void) {
+  static const char *prefs[] = {"image/png", "image/jpeg", "image/gif",
+                                "image/bmp"};
+  for (size_t p = 0; p < sizeof(prefs) / sizeof(prefs[0]); p++) {
+    for (int i = 0; i < wl_offer_mime_count; i++) {
+      if (strcmp(wl_offer_mimes[i], prefs[p]) == 0)
+        return prefs[p];
+    }
+  }
+  return NULL;
+}
+
 char *wayland_clipboard_get_text(void) {
   wl_trace("API GetText", "enter offer=%p has_selection=%d mime_count=%d",
            (void *)wl_offer, wl_has_selection ? 1 : 0, wl_offer_mime_count);
@@ -1076,6 +1088,122 @@ char *wayland_clipboard_get_text(void) {
   }
   out[len] = '\0';
   return out;
+}
+
+int wayland_clipboard_get_image(unsigned char **out_bytes, size_t *out_len,
+                                char **out_mime) {
+  if (!out_bytes || !out_len || !out_mime)
+    return 0;
+  *out_bytes = NULL;
+  *out_len = 0;
+  *out_mime = NULL;
+
+  wl_trace("API GetImage", "enter offer=%p has_selection=%d mime_count=%d",
+           (void *)wl_offer, wl_has_selection ? 1 : 0, wl_offer_mime_count);
+  if (!wl_setup()) {
+    wl_trace("API GetImage", "setup failed");
+    return 0;
+  }
+  pthread_mutex_lock(&wl_lock);
+  struct wl_proxy *offer = (wl_offer && wl_has_selection) ? wl_offer : NULL;
+  pthread_mutex_lock(&wl_text_lock);
+  const char *pick = offer ? wl_pick_image_mime_locked() : NULL;
+  char mime[64] = {0};
+  if (pick)
+    safe_copy(mime, sizeof(mime), pick);
+  pthread_mutex_unlock(&wl_text_lock);
+  if (!offer || !mime[0]) {
+    pthread_mutex_unlock(&wl_lock);
+    wl_trace("API GetImage", "NO IMAGE MIME offer=%p mime_count=%d",
+             (void *)offer, wl_offer_mime_count);
+    return 0;
+  }
+  const char *blocked = wl_read_guard(offer);
+  if (blocked) {
+    wl_receive_blocked++;
+    wl_dead_offer = offer;
+    pthread_mutex_unlock(&wl_lock);
+    wl_trace("API GetImage", "RECEIVE BLOCKED reason='%s' offer=%p", blocked,
+             (void *)offer);
+    return 0;
+  }
+  int fds[2] = {-1, -1};
+  if (pipe(fds) != 0) {
+    pthread_mutex_unlock(&wl_lock);
+    wl_trace("API GetImage", "pipe FAILED errno=%d", errno);
+    return 0;
+  }
+  wl_receive_calls++;
+  wl_req_count++;
+  wl_trace("REQ offer.receive", "offer=%p mime='%s' rfd=%d wfd=%d call=%ld",
+           (void *)offer, mime, fds[0], fds[1], wl_receive_calls);
+  wl.proxy_marshal_flags(offer, 0, NULL, 0, 0, mime, fds[1]);
+  wl.display_flush(wl_dpy);
+  pthread_mutex_unlock(&wl_lock);
+  close(fds[1]);
+
+  size_t cap = 8192;
+  size_t len = 0;
+  unsigned char *out = malloc(cap);
+  if (!out) {
+    close(fds[0]);
+    return 0;
+  }
+  int complete = 0;
+  for (;;) {
+    struct pollfd pfd = {fds[0], POLLIN, 0};
+    int r = poll(&pfd, 1, 1000);
+    if (r == 0)
+      break;
+    if (r < 0) {
+      if (errno == EINTR)
+        continue;
+      break;
+    }
+    if (len + 4096 + 1 > cap) {
+      size_t ncap = (len + 4096 + 1) * 2;
+      unsigned char *n = realloc(out, ncap);
+      if (!n) {
+        free(out);
+        close(fds[0]);
+        return 0;
+      }
+      out = n;
+      cap = ncap;
+    }
+    ssize_t got = read(fds[0], out + len, 4096);
+    if (got == 0) {
+      complete = 1;
+      break;
+    }
+    if (got < 0) {
+      if (errno == EINTR)
+        continue;
+      break;
+    }
+    len += (size_t)got;
+  }
+  close(fds[0]);
+  if (!complete || len == 0) {
+    if (len == 0)
+      wl_dead_offer = offer;
+    free(out);
+    return 0;
+  }
+  ClipboardImageFormat fmt = clipboard_image_format(out, len);
+  const char *canonical = clipboard_image_mime(fmt);
+  if (!canonical) {
+    free(out);
+    return 0;
+  }
+  *out_mime = strdup(canonical);
+  if (!*out_mime) {
+    free(out);
+    return 0;
+  }
+  *out_bytes = out;
+  *out_len = len;
+  return 1;
 }
 
 void wayland_clipboard_shutdown(void) {
