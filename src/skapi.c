@@ -1397,7 +1397,9 @@ bool ski_draw_text(const SkTextSpec *spec) {
   int draw_y = spec->y;
   if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
     draw_y += 3;
-  const char *align = spec->align ? spec->align : "LEFT";
+  const char *align =
+      spec->align && string_contains_ci(spec->align, "RIGHT") ? "RIGHT"
+                                                              : "LEFT";
   FontHandle fh = spec->font;
   return Platform_DrawTextRaw((DrawTextRaw){.x = draw_x,
                                             .y = draw_y,
