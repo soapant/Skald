@@ -1707,7 +1707,7 @@ static void cc_hotkey_capture_render(PromptState *state) {
                .filled = true);
 
   if (preview[0] || cc_flashing)
-    sk_draw_text(.x = 27, .y = state->height / 2 + 5,
+    sk_draw_text(.x = 27, .y = state->height / 2,
                  .text = preview[0] ? preview : cc_captured_hotkey,
                  .font_size = 22,
                  .color = cc_flashing ? SK_DARK_GREEN : SK_GRAY,

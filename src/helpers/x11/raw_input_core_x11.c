@@ -1000,6 +1000,7 @@ bool x11_handle_evdev(struct input_event *ev, bool has_popup, bool grabbed) {
   if (widget_key_capture_active() && code >= 0 && code <= KEY_MAX) {
     int vk = x11_convert_key_to_windows_vk(code);
     if (vk) {
+      remap_update_phys(vk, val);
       int mods = remap_current_mods();
       widget_key_capture_push(vk, mods, val != 0, val == 2);
       if (val == 0) {
