@@ -342,6 +342,26 @@ typedef struct {
   const char *blacklist[16];
 } SkSnippetSpec;
 
+typedef struct {
+  SkSearchIndex *idx;
+  const char *text;
+  SkSearchKind kind;
+  const char *widget_name;
+  const char *value;
+} SkSearchAddTextSpec;
+
+typedef struct {
+  const char *text;
+  SkPos pos;
+  int max_width;
+  int line_height;
+  SkWrapMeasureFn measure;
+  void *ctx;
+  SkPos *out;
+  int maxout;
+} SkTextWrapLayout;
+
+
 typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 
 #define SK_POS(px, py) ((SkPos){.x = (px), .y = (py)})
@@ -512,6 +532,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SK_EVENT_PROMPT_OPEN EVENT_PROMPT_OPEN
 #define SK_EVENT_PROMPT_CLOSE EVENT_PROMPT_CLOSE
 #define sk_prompt_resize(...) ski_prompt_resize(&(SkRect){__VA_ARGS__})
+#define sk_search_add_text(...) ski_search_add_text(&(SkSearchAddTextSpec){__VA_ARGS__})
 
 ColorRef sk_rgb(unsigned r, unsigned g, unsigned b);
 
@@ -526,16 +547,7 @@ void sk_search_push_context(SkSearchIndex *idx, int source_id,
 
 void sk_search_pop_context(SkSearchIndex *idx);
 
-typedef struct {
-  SkSearchIndex *idx;
-  const char *text;
-  SkSearchKind kind;
-  const char *widget_name;
-  const char *value;
-} SkSearchAddTextSpec;
 
-#define sk_search_add_text(...)                                                \
-  ski_search_add_text(&(SkSearchAddTextSpec){__VA_ARGS__})
 
 void ski_search_add_text(const SkSearchAddTextSpec *spec);
 
@@ -851,18 +863,7 @@ void ski_message(const SkMessageSpec *spec);
 
 void ski_prompt(const SkPromptSpec *spec);
 
-typedef struct {
-  const char *text;
-  SkPos pos;
-  int max_width;
-  int line_height;
-  SkWrapMeasureFn measure;
-  void *ctx;
-  SkPos *out;
-  int maxout;
-} SkiTextWrapLayout;
-
-int ski_text_wrap_layout(SkiTextWrapLayout *argspec);
+int ski_text_wrap_layout(SkTextWrapLayout *argspec);
 
 int ski_text_measure_wrapped(const SkMeasureSpec *spec);
 

@@ -1588,7 +1588,7 @@ bool ski_draw_text_centered(const SkTextCenteredSpec *spec) {
   return true;
 }
 
-int ski_text_wrap_layout(SkiTextWrapLayout *argspec) {
+int ski_text_wrap_layout(SkTextWrapLayout *argspec) {
   return text_wrap_layout(&(TextWrapLayout){.text = argspec->text,
                                             .x0 = argspec->pos.x,
                                             .y0 = argspec->pos.y,
