@@ -664,6 +664,24 @@ bool sk_feature_registered(const char *name) {
   return feature_list_find(name, NULL) >= 0;
 }
 
+SkStringList sk_feature_names(void) {
+  SkStringList out = {0};
+  int count = feature_list_count();
+  if (count <= 0)
+    return out;
+  char **items = (char **)calloc((size_t)count, sizeof(*items));
+  if (!items)
+    return out;
+  for (int i = 0; i < count; i++) {
+    const char *name = NULL;
+    if (feature_list_at(i, &name, NULL, NULL) && name)
+      items[i] = strdup(name);
+  }
+  out.items = items;
+  out.count = (size_t)count;
+  return out;
+}
+
 char *sk_icon_path(const char *path) {
   if (!path)
     return NULL;
@@ -3012,6 +3030,33 @@ const char *sk_config_setting_name_at(int index) {
 
 const char *sk_config_setting_value_at(int index) {
   return config_entry_value_at(CONFIG_ENTRY_SETTING, index);
+}
+
+SkStringList sk_config_keys_for_feature(const char *feature) {
+  SkStringList out = {0};
+  if (!feature || !feature[0])
+    return out;
+  size_t feature_len = strlen(feature);
+  size_t count = 0;
+  size_t cap = 0;
+  char **items = NULL;
+  int total = sk_config_setting_count();
+  for (int i = 0; i < total; i++) {
+    const char *key = sk_config_setting_name_at(i);
+    if (!key || !string_starts_with_ci(key, feature) || key[feature_len] != '.')
+      continue;
+    if (count == cap) {
+      cap = cap ? cap * 2 : 8;
+      char **grown = (char **)realloc(items, cap * sizeof(*grown));
+      if (!grown)
+        break;
+      items = grown;
+    }
+    items[count++] = strdup(key);
+  }
+  out.items = items;
+  out.count = count;
+  return out;
 }
 
 bool sk_config_quicklink_set(const char *name, const char *target) {

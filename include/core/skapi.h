@@ -676,6 +676,8 @@ SkFeatureList sk_feature_list(void);
 
 void sk_feature_list_free(SkFeatureList *list);
 
+SkStringList sk_feature_names(void);
+
 bool sk_feature_registered(const char *name);
 
 void sk_hotkeys_init(void);
@@ -1195,6 +1197,8 @@ int sk_config_setting_count(void);
 const char *sk_config_setting_name_at(int index);
 
 const char *sk_config_setting_value_at(int index);
+
+SkStringList sk_config_keys_for_feature(const char *feature);
 
 int ski_settings_entry_add_checkbox(SkSettingsEntry *entry,
                                     const SkSettingsCheckbox *spec);
