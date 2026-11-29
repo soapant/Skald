@@ -746,6 +746,7 @@ static int split_decls(const char *decl, char out[16][512]);
 static const char *struct_name_for_type(const char *t);
 static const char *in_struct_ptr_type(const char *t, const char *name);
 static bool can_thunk(const FuncDesc *fd);
+static void lua_wrapper_name(const char *cname, char out[NAME_SZ]);
 
 static void lua_expr(char *out, size_t cap, const char *expr) {
   char e[256];
@@ -844,7 +845,9 @@ static bool gen_struct_call_wrapper(FILE *out, const char *name,
   if (!sn || pn > 7)
     return false;
   const char *rk = strchr(fd->ret, '*') ? "p" : ret_kind(fd->ret);
-  fprintf(out, "function M.%s(t", name);
+  char lname[NAME_SZ];
+  lua_wrapper_name(name, lname);
+  fprintf(out, "function M.%s(t", lname);
   for (int i = 1; i < pn; i++)
     fprintf(out, ", a%d", i);
   fprintf(out,
@@ -855,6 +858,31 @@ static bool gen_struct_call_wrapper(FILE *out, const char *name,
     fprintf(out, ", a%d", i);
   fprintf(out, ") end\n");
   return true;
+}
+
+static char emitted_wrappers[2048][NAME_SZ];
+static int emitted_wrapper_count;
+
+static void lua_wrapper_name(const char *cname, char out[NAME_SZ]) {
+  const char *name = cname;
+  if (!strncmp(name, "ski_", 4))
+    name += 4;
+  else if (!strncmp(name, "sk_", 3))
+    name += 3;
+  snprintf(out, NAME_SZ, "%s", name);
+}
+
+static bool wrapper_emitted(const char *name) {
+  for (int i = 0; i < emitted_wrapper_count; i++)
+    if (strcmp(emitted_wrappers[i], name) == 0)
+      return true;
+  return false;
+}
+
+static void mark_wrapper(const char *name) {
+  if (wrapper_emitted(name) || emitted_wrapper_count >= 2048)
+    return;
+  snprintf(emitted_wrappers[emitted_wrapper_count++], NAME_SZ, "%s", name);
 }
 
 static void gen_wrapper(FILE *out, const char *name, const char *rest,
@@ -869,6 +897,14 @@ static void gen_wrapper(FILE *out, const char *name, const char *rest,
     kind = "v";
 
   bool raw_thunk = can_thunk(func_for(raw));
+
+  char target[NAME_SZ] = {0};
+  int ti = 0;
+  const char *q = rest;
+  while (*q && ti < NAME_SZ - 1 && (isalnum((unsigned char)*q) || *q == '_'))
+    target[ti++] = *q++;
+  target[ti] = '\0';
+
   if (gen_struct_call_wrapper(out, name, func_for(name)))
     return;
   if (can_thunk(func_for(name))) {
@@ -916,10 +952,17 @@ static void gen_wrapper(FILE *out, const char *name, const char *rest,
     return;
   }
   if (strstr(rest, "__FILE__")) {
+    const char *call_name = target[0] ? target : raw;
+    bool call_thunk = can_thunk(func_for(call_name));
+    const char *call_kind = ret_for(call_name);
+    if (strcmp(call_kind, "v") != 0 && strcmp(call_kind, "i") != 0 &&
+        strcmp(call_kind, "b") != 0 && strcmp(call_kind, "s") != 0 &&
+        strcmp(call_kind, "f") != 0 && strcmp(call_kind, "p") != 0)
+      call_kind = kind;
     fprintf(out, "M.%s = function(...) return native.%s(", name,
-            raw_thunk ? raw : kind);
-    if (!raw_thunk)
-      fprintf(out, "\"%s\", ", raw);
+            call_thunk ? call_name : call_kind);
+    if (!call_thunk)
+      fprintf(out, "\"%s\", ", call_name);
     fprintf(out, "..., native.owner()) end\n");
     return;
   }
@@ -949,13 +992,6 @@ static void gen_wrapper(FILE *out, const char *name, const char *rest,
             name, fk, name);
     return;
   }
-
-  char target[NAME_SZ] = {0};
-  int ti = 0;
-  const char *q = rest;
-  while (*q && ti < NAME_SZ - 1 && (isalnum((unsigned char)*q) || *q == '_'))
-    target[ti++] = *q++;
-  target[ti] = '\0';
 
   if (target[0] == 's' && target[1] == 'k' && target[2] == '_' &&
       target[3] != 'i') {
@@ -2227,6 +2263,9 @@ int main(int argc, char **argv) {
       }
       char *rest = trim(p);
       gen_wrapper(out, name, rest, params);
+      char lname[NAME_SZ];
+      lua_wrapper_name(name, lname);
+      mark_wrapper(lname);
       continue;
     }
 
@@ -2249,11 +2288,15 @@ int main(int argc, char **argv) {
       continue;
     memcpy(fname, start, flen);
     fname[flen] = '\0';
-    if (!fname[0] || fname[0] != 's' || fname[1] != 'k' ||
-        strncmp(fname, "ski_", 4) == 0)
+    if (!fname[0] || fname[0] != 's' || fname[1] != 'k')
       continue;
     if (strstr(p, "typedef"))
       continue;
+    char lname[NAME_SZ];
+    lua_wrapper_name(fname, lname);
+    if (wrapper_emitted(lname))
+      continue;
+    mark_wrapper(lname);
     if (strcmp(fname, "sk_cap_resolve") == 0) {
       fprintf(out,
               "M.cap_resolve = function(key) return native.cap_resolve(key) "
@@ -2281,11 +2324,11 @@ int main(int argc, char **argv) {
     if (strstr(fname, "_fmt")) {
       gen_wrapper(out, fname, p, "");
     } else if (can_thunk(func_for(fname))) {
-      fprintf(out, "M.%s = function(...) return native.%s(...) end\n", fname,
+      fprintf(out, "M.%s = function(...) return native.%s(...) end\n", lname,
               fname);
     } else {
       fprintf(out, "function M.%s(...) return native.%s(\"%s\", ...) end\n",
-              fname, ret_kind(p), fname);
+              lname, ret_kind(p), fname);
     }
   }
 
