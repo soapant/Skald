@@ -15,6 +15,7 @@
 #include "core/scroll_area.h"
 #include "core/prompt_keys.h"
 #include "helpers/helpers_input_state.h"
+#include "helpers/helpers_ui.h"
 #include "platform/platform.h"
 #include "platform/draw.h"
 #include "core/context.h"
@@ -169,10 +170,7 @@ static void x11_handle_key_press(Display *dpy, XKeyEvent *ev,
     top->vtable->on_key(top, &key);
 
   x11_drain_selection_complete(dpy, wm);
-  Popup *cur_top = WindowManager_GetTopPopup(wm);
-  if (cur_top && cur_top->vtable && cur_top->vtable->on_render)
-    cur_top->vtable->on_render(cur_top);
-  XFlush(dpy);
+  UI_RequestPopupRepaint();
 }
 
 static void x11_handle_key_release(XKeyEvent *ev) {
@@ -222,17 +220,13 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
           listbox_queue_scroll(notches * LISTBOX_WHEEL_ROWS);
         }
       }
-      if (top->vtable && top->vtable->on_render) {
-        top->vtable->on_render(top);
-      }
+      UI_RequestPopupRepaint();
     } else if (ev->xbutton.button == Button1) {
       if (wm->popup_count > 1 &&
           !WindowManager_IsPointInTopPopup(wm, ev->xbutton.x_root,
                                            ev->xbutton.y_root)) {
         WindowManager_PopPopup(wm);
-        Popup *new_top = WindowManager_GetTopPopup(wm);
-        if (new_top && new_top->vtable && new_top->vtable->on_render)
-          new_top->vtable->on_render(new_top);
+        UI_RequestPopupRepaint();
         XFlush(dpy);
         return;
       }
@@ -248,11 +242,7 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
         prompt_handle_list_click(st, ctrl, shift, alt);
       }
       x11_drain_selection_complete(dpy, wm);
-      Popup *current_top = WindowManager_GetTopPopup(wm);
-      if (current_top && current_top->vtable &&
-          current_top->vtable->on_render) {
-        current_top->vtable->on_render(current_top);
-      }
+      UI_RequestPopupRepaint();
       XFlush(dpy);
     }
     break;
@@ -269,16 +259,12 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
     int wx = 0, wy = 0;
     if (Platform_WindowToRoot(top->handle, &wx, &wy))
       listbox_publish_mouse_pos(wx + last.xmotion.x, wy + last.xmotion.y);
-    if (top->vtable && top->vtable->on_render) {
-      top->vtable->on_render(top);
-      XFlush(dpy);
-    }
+    UI_RequestPopupRepaint();
+    XFlush(dpy);
     break;
   }
   case Expose:
-    if (top->vtable && top->vtable->on_render) {
-      top->vtable->on_render(top);
-    }
+    UI_RequestPopupRepaint();
     break;
   case FocusIn:
     log_info("FocusIn win=%lu mode=%d detail=%d top=%lu count=%d sel=%d",
@@ -494,6 +480,7 @@ int WindowManager_Run(WindowManager *wm) {
     feature_loader_service_builds();
     widget_hover_service();
     hotkey_drain_pending();
+    UI_FlushPopupRepaint();
   }
 
   if (input_started)
@@ -552,6 +539,7 @@ void WindowManager_ProcessEvents(WindowManager *wm) {
   feature_loader_service_builds();
   widget_hover_service();
   hotkey_drain_pending();
+  UI_FlushPopupRepaint();
 }
 
 void WindowManager_Quit(WindowManager *wm) {

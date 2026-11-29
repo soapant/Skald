@@ -145,8 +145,7 @@ void Platform_PromptPopupRender(Popup *self) {
                              (PromptState *)self->user_data, suppress_content);
     }
   }
-  if (draw_state_end_render())
-    Platform_PromptPopupRender(self);
+  draw_state_end_render();
 }
 
 void Platform_PromptPopupDestroyWindow(Popup *self) {

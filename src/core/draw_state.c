@@ -40,10 +40,7 @@ bool draw_state_begin_render(void) {
 bool draw_state_end_render(void) {
   DrawCanvas *ds = draw_state_get();
   ds->rendering = false;
-  if (!ds->repaint_pending)
-    return false;
-  ds->repaint_pending = false;
-  return true;
+  return ds->repaint_pending;
 }
 
 void draw_state_begin_measure(void) {

@@ -190,6 +190,7 @@ void UI_BeginUpdate(void);
 void UI_EndUpdate(void);
 void UI_RequestRepaint(void);
 void UI_RequestPopupRepaint(void);
+void UI_FlushPopupRepaint(void);
 void UI_LegacySyncRepaint(void);
 int UI_GetViewTop(const ListBox *lb);
 int UI_GetVisibleCount(void);

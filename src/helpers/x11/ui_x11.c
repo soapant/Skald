@@ -1,3 +1,4 @@
+#include <stdatomic.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -31,10 +32,20 @@ bool is_popup_active(WindowHandle hPopupWnd) {
   return wm && wm->popup_count > 0;
 }
 
+static atomic_bool ui_repaint_pending = false;
+static bool ui_flushing_repaint = false;
+
 void UI_RequestPopupRepaint(void) {
+  atomic_store_explicit(&ui_repaint_pending, true, memory_order_relaxed);
+}
+
+void UI_FlushPopupRepaint(void) {
   DrawCanvas *ds = draw_state_get();
-  if (ds->rendering) {
-    ds->repaint_pending = true;
+  if (!atomic_exchange_explicit(&ui_repaint_pending, false,
+                                memory_order_relaxed))
+    return;
+  if (ds->rendering || ui_flushing_repaint) {
+    atomic_store_explicit(&ui_repaint_pending, true, memory_order_relaxed);
     return;
   }
   WindowManager *wm = WindowManager_Get();
@@ -43,7 +54,9 @@ void UI_RequestPopupRepaint(void) {
   Popup *top = WindowManager_GetTopPopup(wm);
   if (!top || !top->vtable || !top->vtable->on_render)
     return;
+  ui_flushing_repaint = true;
   top->vtable->on_render(top);
+  ui_flushing_repaint = false;
   Display *dpy = wm->display;
   if (dpy)
     XFlush(dpy);

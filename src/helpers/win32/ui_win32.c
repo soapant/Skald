@@ -27,6 +27,8 @@ void UI_RequestPopupRepaint(void) {
   win32_popup_request_repaint(hPopup);
 }
 
+void UI_FlushPopupRepaint(void) {}
+
 void UI_LegacySyncRepaint(void) {
   HWND hPopup = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
   if (hPopup && IsWindow(hPopup)) {
