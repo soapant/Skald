@@ -60,20 +60,6 @@ int UI_LB_GetVisibleCount(void) { return lb_visible_count; }
 
 void UI_LB_SetVisibleCount(int count) { lb_visible_count = count; }
 
-void UI_LB_ScrollToTop(ListBox *lb, int top_index) {
-  if (!lb)
-    return;
-  int visible = UI_LB_GetVisibleCount();
-  if (top_index < 0)
-    top_index = 0;
-  if (visible > 0 && top_index + visible > lb->item_count)
-    top_index = lb->item_count - visible;
-  if (top_index < 0)
-    top_index = 0;
-  lb->view_offset = top_index;
-  UI_LB_RequestRepaint();
-}
-
 void UI_NavigateTo(ListBox *lb, int index) {
   if (!lb)
     return;

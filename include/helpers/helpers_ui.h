@@ -194,7 +194,6 @@ void UI_LegacySyncRepaint(void);
 int UI_LB_GetViewTop(const ListBox *lb);
 int UI_LB_GetVisibleCount(void);
 void UI_LB_SetVisibleCount(int count);
-void UI_LB_ScrollToTop(ListBox *lb, int top_index);
 void UI_NavigateTo(ListBox *lb, int index);
 void UI_NavigateUp(ListBox *lb);
 void UI_NavigateDown(ListBox *lb);
