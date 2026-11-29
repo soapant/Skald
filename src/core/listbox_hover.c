@@ -263,10 +263,10 @@ void listbox_scroll_to_selection(ListBox *lb) {
     return;
   int geom_visible = 0;
   listbox_get_geometry(NULL, NULL, &geom_visible);
-  int visible = geom_visible > 0 ? geom_visible : UI_LB_GetVisibleCount();
+  int visible = geom_visible > 0 ? geom_visible : UI_GetVisibleCount();
   if (visible <= 0)
     visible = 16;
-  int old_top = UI_LB_GetViewTop(lb);
+  int old_top = UI_GetViewTop(lb);
   int new_top =
       listbox_scroll_top_for(lb->selected_index, visible, lb->item_count);
   if (lb->selected_index >= lb->item_count - 1) {
@@ -284,7 +284,7 @@ void listbox_scroll_to_selection(ListBox *lb) {
     if (new_top > lb->item_count - 1)
       new_top = lb->item_count - 1;
     lb->view_offset = new_top;
-    UI_LB_RequestRepaint();
+    UI_RequestRepaint();
   }
 }
 
@@ -315,7 +315,7 @@ void listbox_navigate_up(ListBox *lb) {
   if (sel == lb->selected_index) {
     if (lb->view_offset > 0) {
       lb->view_offset--;
-      UI_LB_RequestRepaint();
+      UI_RequestRepaint();
     }
     return;
   }
@@ -340,7 +340,7 @@ void listbox_navigate_down(ListBox *lb) {
   if (sel == lb->selected_index) {
     if (lb->view_offset < count - 1) {
       lb->view_offset++;
-      UI_LB_RequestRepaint();
+      UI_RequestRepaint();
     }
     return;
   }
@@ -473,7 +473,7 @@ bool listbox_begin_common(const List *spec) {
   common_separators = lay.list_h >= LISTBOX_SEPARATOR_MIN_LIST_H;
   common_visible = lay.visible;
   common_cur = 0;
-  UI_LB_SetVisibleCount(lay.visible);
+  UI_SetVisibleCount(lay.visible);
   listbox_apply_pending_scroll(lb, lay.visible);
   listbox_set_geometry(common_y0, common_item_h, lay.visible);
   listbox_hover_focus(&(ListboxHoverFocus){.lb = lb,

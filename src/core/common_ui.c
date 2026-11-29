@@ -366,7 +366,7 @@ static void populate_build_cache(ListBox *lb, const char **items,
 
 static void populate_update_ui(ListBox *lb, int total_matches,
                                const char *filter) {
-  UI_LB_SetCount(lb, total_matches);
+  UI_SetCount(lb, total_matches);
   bool has_filter = filter && filter[0] != '\0';
   size_t flen = filter ? strlen(filter) : 0;
   size_t cmp =
@@ -406,7 +406,7 @@ void populate_listbox_ranked(PopulateListboxRanked *argspec) {
   if (!argspec->lb)
     return;
 
-  UI_LB_BeginUpdate();
+  UI_BeginUpdate();
   if (!argspec->filter)
     argspec->filter = "";
   int current_sel;
@@ -436,7 +436,7 @@ void populate_listbox_ranked(PopulateListboxRanked *argspec) {
 
   log_info("populate_listbox completed for filter='%s'",
            argspec->filter ? argspec->filter : "");
-  UI_LB_EndUpdate();
+  UI_EndUpdate();
 }
 
 SlotRect message_slot_to_rect(MessageSlot slot, int prompt_gap) {

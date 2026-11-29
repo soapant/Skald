@@ -14,7 +14,7 @@ void UI_SetSelection(ListBox *lb, int index) {
   lb->text_hscroll = 0;
   lb->selected_index = index;
   lb->selected_text = listbox_info_row(lb, index);
-  UI_LB_RequestRepaint();
+  UI_RequestRepaint();
 }
 
 typedef struct {
@@ -29,9 +29,9 @@ static UiNavRegistry g_ui_nav;
 #define lb_visible_count g_ui_nav.visible_count
 #define lb_repaint_pending g_ui_nav.repaint_pending
 
-void UI_LB_BeginUpdate(void) { lb_update_depth++; }
+void UI_BeginUpdate(void) { lb_update_depth++; }
 
-void UI_LB_EndUpdate(void) {
+void UI_EndUpdate(void) {
   if (lb_update_depth > 0)
     lb_update_depth--;
   if (lb_update_depth == 0 && lb_repaint_pending) {
@@ -40,7 +40,7 @@ void UI_LB_EndUpdate(void) {
   }
 }
 
-void UI_LB_RequestRepaint(void) {
+void UI_RequestRepaint(void) {
   if (lb_update_depth > 0) {
     lb_repaint_pending = true;
     return;
@@ -48,17 +48,17 @@ void UI_LB_RequestRepaint(void) {
   UI_RequestPopupRepaint();
 }
 
-void UI_LB_SetCount(ListBox *lb, int count) {
+void UI_SetCount(ListBox *lb, int count) {
   if (lb)
     lb->item_count = count;
-  UI_LB_RequestRepaint();
+  UI_RequestRepaint();
 }
 
-int UI_LB_GetViewTop(const ListBox *lb) { return lb ? lb->view_offset : 0; }
+int UI_GetViewTop(const ListBox *lb) { return lb ? lb->view_offset : 0; }
 
-int UI_LB_GetVisibleCount(void) { return lb_visible_count; }
+int UI_GetVisibleCount(void) { return lb_visible_count; }
 
-void UI_LB_SetVisibleCount(int count) { lb_visible_count = count; }
+void UI_SetVisibleCount(int count) { lb_visible_count = count; }
 
 void UI_NavigateTo(ListBox *lb, int index) {
   if (!lb)
@@ -67,7 +67,7 @@ void UI_NavigateTo(ListBox *lb, int index) {
   if (count <= 0) {
     lb->selected_index = -1;
     lb->text_hscroll = 0;
-    UI_LB_RequestRepaint();
+    UI_RequestRepaint();
     return;
   }
   if (index >= count)
@@ -75,7 +75,7 @@ void UI_NavigateTo(ListBox *lb, int index) {
   if (index == -1) {
     lb->selected_index = -1;
     lb->text_hscroll = 0;
-    UI_LB_RequestRepaint();
+    UI_RequestRepaint();
     return;
   }
   int old_sel = lb->selected_index;
@@ -87,17 +87,17 @@ void UI_NavigateTo(ListBox *lb, int index) {
   lb->selected_index = index;
   lb->selected_text = listbox_info_row(lb, index);
   listbox_scroll_to_selection(lb);
-  UI_LB_RequestRepaint();
+  UI_RequestRepaint();
 }
 
 void UI_NavigateUp(ListBox *lb) {
-  UI_LB_BeginUpdate();
+  UI_BeginUpdate();
   listbox_navigate_up(lb);
-  UI_LB_EndUpdate();
+  UI_EndUpdate();
 }
 
 void UI_NavigateDown(ListBox *lb) {
-  UI_LB_BeginUpdate();
+  UI_BeginUpdate();
   listbox_navigate_down(lb);
-  UI_LB_EndUpdate();
+  UI_EndUpdate();
 }

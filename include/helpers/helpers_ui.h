@@ -185,15 +185,15 @@ void widget_mouse_poll(WidgetMouseState *state, int *out_x, int *out_y,
 
 bool is_popup_active(WindowHandle hPopupWnd);
 void UI_SetSelection(ListBox *lb, int index);
-void UI_LB_SetCount(ListBox *lb, int count);
-void UI_LB_BeginUpdate(void);
-void UI_LB_EndUpdate(void);
-void UI_LB_RequestRepaint(void);
+void UI_SetCount(ListBox *lb, int count);
+void UI_BeginUpdate(void);
+void UI_EndUpdate(void);
+void UI_RequestRepaint(void);
 void UI_RequestPopupRepaint(void);
 void UI_LegacySyncRepaint(void);
-int UI_LB_GetViewTop(const ListBox *lb);
-int UI_LB_GetVisibleCount(void);
-void UI_LB_SetVisibleCount(int count);
+int UI_GetViewTop(const ListBox *lb);
+int UI_GetVisibleCount(void);
+void UI_SetVisibleCount(int count);
 void UI_NavigateTo(ListBox *lb, int index);
 void UI_NavigateUp(ListBox *lb);
 void UI_NavigateDown(ListBox *lb);
