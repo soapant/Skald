@@ -246,6 +246,7 @@ int main(void) {
   RUN(listbox_scroll_top_keeps_rows_above_selection);
   RUN(populate_repairs_selected_text_after_row_rebuild);
   RUN(populate_grows_beyond_fixed_limits);
+  RUN(listbox_direct_selection_last_row_scrolls_fully);
   RUN(listbox_navigate_past_end_scrolls_view_offset);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }
