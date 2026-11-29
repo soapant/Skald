@@ -1304,6 +1304,7 @@ typedef struct {
 typedef struct {
   int files_scanned;
   int skapi_violations;
+  int feature_include_violations;
   int fn_violations;
   int struct_violations;
   int spec_violations;
@@ -1763,56 +1764,89 @@ static void chk_finish_decl(const char *path, int lineno, bool is_h) {
   check_violation(path, lineno, msg);
 }
 
-static void chk_include_check(const char *path, char *line, int lineno,
-                              bool exempt) {
-  if (exempt)
-    return;
+static bool check_parse_include(const char *line, char *out, size_t cap) {
   size_t j = 0;
   while (line[j] == ' ' || line[j] == '\t')
     j++;
   if (line[j] != '#')
-    return;
+    return false;
   j++;
   while (line[j] == ' ' || line[j] == '\t')
     j++;
   if (strncmp(line + j, "include", 7) != 0)
-    return;
+    return false;
   j += 7;
   if (line[j] && line[j] != ' ' && line[j] != '\t')
-    return;
+    return false;
   while (line[j] == ' ' || line[j] == '\t')
     j++;
   char open = line[j];
   char close = (open == '<') ? '>' : (open == '"' ? '"' : 0);
   if (!close)
-    return;
+    return false;
   j++;
   size_t beg = j;
   while (line[j] && line[j] != close)
     j++;
   if (line[j] != close)
-    return;
-  const char *file = line + beg;
-  size_t flen = (size_t)(line + j - file);
-  const char *slash = NULL;
-  for (const char *p = file; p < file + flen; p++)
-    if (*p == '/')
-      slash = p;
-  const char *base = slash ? slash + 1 : file;
-  size_t blen = (size_t)(file + flen - base);
-  char name[256];
-  if (blen >= sizeof(name))
-    blen = sizeof(name) - 1;
-  memcpy(name, base, blen);
-  name[blen] = '\0';
+    return false;
+  size_t flen = (size_t)(j - beg);
+  if (flen >= cap)
+    flen = cap - 1;
+  memcpy(out, line + beg, flen);
+  out[flen] = '\0';
+  return true;
+}
 
-  if (strcmp(name, "skapi.h") == 0 || strcmp(name, "skapi_types.h") == 0) {
+static void chk_include_check(const char *path, char *line, int lineno,
+                              bool exempt) {
+  if (exempt)
+    return;
+  char file[1024];
+  if (!check_parse_include(line, file, sizeof(file)))
+    return;
+  const char *slash = strrchr(file, '/');
+  const char *base = slash ? slash + 1 : file;
+
+  if (strcmp(base, "skapi.h") == 0 || strcmp(base, "skapi_types.h") == 0) {
     check_state.skapi_violations++;
     char msg[512];
     snprintf(msg, sizeof(msg),
-             "'#include \"%s\"' is only allowed in features/ and tests/", name);
+             "'#include \"%s\"' is only allowed in features/ and tests/", base);
     check_violation(path, lineno, msg);
   }
+}
+
+static bool check_include_from_source_tree(const char *file) {
+  const char *p = file;
+  while (check_starts_with(p, "../"))
+    p += 3;
+  if (check_starts_with(p, "include/"))
+    return true;
+  char candidate[1200];
+  snprintf(candidate, sizeof(candidate), "include/%s", p);
+  return nob_file_exists(candidate);
+}
+
+static void chk_feature_include_check(const char *path, char *line,
+                                      int lineno) {
+  char file[1024];
+  if (!check_parse_include(line, file, sizeof(file)))
+    return;
+  char norm[1024];
+  check_norm_path(file, norm, sizeof(norm));
+  if (strcmp(norm, "core/skapi.h") == 0)
+    return;
+  if (!check_include_from_source_tree(norm))
+    return;
+
+  check_state.feature_include_violations++;
+  char msg[512];
+  snprintf(msg, sizeof(msg),
+           "feature includes source header '%s'; features may only include "
+           "core/skapi.h from the SDK",
+           file);
+  check_violation(path, lineno, msg);
 }
 
 static bool check_walk(Nob_Walk_Entry entry) {
@@ -1961,6 +1995,8 @@ static bool check_walk(Nob_Walk_Entry entry) {
     base = base ? base + 1 : norm;
     bool skapi_impl = check_starts_with(base, "skapi");
     chk_include_check(path, out, lineno, exempt || skapi_impl);
+    if (check_starts_with(norm, "features/"))
+      chk_feature_include_check(path, out, lineno);
 
     if (!exempt && !sk_layer_exempt)
       chk_sk_ident_scan(path, lineno, out, strlen(out), sk_layer_exempt);
@@ -2057,12 +2093,14 @@ static bool check_layering(void) {
              p->name, p->prefix);
     check_violation(p->path, p->line, msg);
   }
-  printf("check: scanned %d files, %d skapi violation(s), %d function-name "
-         "violation(s), %d struct-name violation(s), %d spec violation(s)\n",
+  printf("check: scanned %d files, %d skapi violation(s), %d feature-include "
+         "violation(s), %d function-name violation(s), %d struct-name "
+         "violation(s), %d spec violation(s)\n",
          check_state.files_scanned, check_state.skapi_violations,
-         check_state.fn_violations, check_state.struct_violations,
-         check_state.spec_violations);
-  return check_state.skapi_violations + check_state.fn_violations +
+         check_state.feature_include_violations, check_state.fn_violations,
+         check_state.struct_violations, check_state.spec_violations);
+  return check_state.skapi_violations +
+             check_state.feature_include_violations + check_state.fn_violations +
              check_state.struct_violations + check_state.spec_violations ==
          0;
 }
@@ -2101,6 +2139,8 @@ int main(int argc, char **argv) {
           "  -A, --asan     Build with clang -fsanitize=address,undefined\n");
       printf(
           "  -c, --check    Check for skapi includes outside features/tests,\n"
+          "                 feature includes from source headers (only "
+          "core/skapi.h allowed),\n"
           "                 function naming in platform/ and helpers/ (.c and "
           ".h;\n"
           "                 .c externs must match the directory prefix or be\n"
