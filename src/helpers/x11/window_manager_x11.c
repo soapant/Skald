@@ -312,7 +312,6 @@ int WindowManager_Run(WindowManager *wm) {
   if (!wm)
     return -1;
   wm->running = true;
-  x11_set_window_manager(wm);
 
   Display *dpy = wm->display;
   if (!dpy)
@@ -420,9 +419,17 @@ int WindowManager_Run(WindowManager *wm) {
 
   while (wm->running) {
     Display *rdpy = (Display *)render_thread_display();
-    struct pollfd xfds[3];
+    struct pollfd xfds[4];
     int nfds = 0;
-    int main_idx = -1, render_idx = -1, wake_idx = -1;
+    int main_idx = -1, render_idx = -1, wake_idx = -1, sig_idx = -1;
+    int sig_fd = x11_signal_wake_fd();
+    if (sig_fd >= 0) {
+      sig_idx = nfds;
+      xfds[nfds].fd = sig_fd;
+      xfds[nfds].events = POLLIN;
+      xfds[nfds].revents = 0;
+      nfds++;
+    }
     int hk_fd = hotkey_wake_fd();
     if (hk_fd >= 0) {
       wake_idx = nfds;
@@ -454,6 +461,13 @@ int WindowManager_Run(WindowManager *wm) {
     if (anim_popup && prompt_popup_resize_animating(anim_popup))
       poll_ms = 16;
     int poll_res = poll(xfds, (nfds_t)nfds, poll_ms);
+    if (sig_idx >= 0 && (xfds[sig_idx].revents & POLLIN)) {
+      unsigned char b;
+      while (read(sig_fd, &b, 1) > 0) {
+      }
+    }
+    if (x11_signal_shutdown_requested())
+      WindowManager_Quit(wm);
     if (wake_idx >= 0 && (xfds[wake_idx].revents & POLLIN)) {
       unsigned long long v;
       read(hk_fd, &v, sizeof(v));
@@ -502,7 +516,6 @@ int WindowManager_Run(WindowManager *wm) {
   }
   destroy_uinput();
   render_thread_stop();
-  x11_set_window_manager(NULL);
   return 0;
 }
 

@@ -1746,11 +1746,33 @@ bool Platform_EmitKey(int vk, int down) {
   return true;
 }
 
+typedef struct {
+  void *(*fn)(void *);
+  void *ud;
+} Win32HttpThreadArgs;
+
+static DWORD WINAPI win32_http_thread_trampoline(LPVOID param) {
+  Win32HttpThreadArgs *args = (Win32HttpThreadArgs *)param;
+  void *(*fn)(void *) = args->fn;
+  void *ud = args->ud;
+  free(args);
+  fn(ud);
+  return 0;
+}
+
 bool Platform_HttpThreadStart(void *(*fn)(void *), void *ud) {
-  HANDLE t =
-      CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)(void *)fn, ud, 0, NULL);
-  if (!t)
+  if (!fn)
     return false;
+  Win32HttpThreadArgs *args = (Win32HttpThreadArgs *)malloc(sizeof(*args));
+  if (!args)
+    return false;
+  args->fn = fn;
+  args->ud = ud;
+  HANDLE t = CreateThread(NULL, 0, win32_http_thread_trampoline, args, 0, NULL);
+  if (!t) {
+    free(args);
+    return false;
+  }
   CloseHandle(t);
   return true;
 }

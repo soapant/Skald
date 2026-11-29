@@ -53,6 +53,13 @@ jobs:
           test -f release/features/clipboard_history/manifest.toml
           test -f release/resources/Skald.ico
 
+      - name: Generated files are in sync
+        run: |
+          diff -u \
+            <(sed -n '/<skald-config-generated>/,/<\/skald-config-generated>/p' config/config.toml) \
+            <(sed -n '/<skald-config-generated>/,/<\/skald-config-generated>/p' release/config/config.toml)
+          git diff --exit-code -- src/skapi.lua include/core/skapi_lua_generated.h
+
   linux-asan:
     runs-on: ubuntu-latest
     steps:

@@ -321,28 +321,39 @@ bool x11_should_use_grab(void) {
   return true;
 }
 
-static struct WindowManager *x11_wm = NULL;
-
-void x11_set_window_manager(struct WindowManager *wm) { x11_wm = wm; }
-
 static void x11_force_cleanup(void);
 static void x11_install_cleanup_handlers(void);
 void x11_mouse_grab_end(void);
 static volatile sig_atomic_t x11_cleanup_done = 0;
+static volatile sig_atomic_t x11_shutdown_requested = 0;
+static int x11_signal_pipe[2] = {-1, -1};
 
-static void x11_sig_handler(int sig) {
-  x11_force_cleanup();
-  signal(sig, SIG_DFL);
-  raise(sig);
-}
+int x11_signal_wake_fd(void) { return x11_signal_pipe[0]; }
 
-static void x11_term_handler(int sig) {
-  (void)sig;
-  x11_force_cleanup();
-  if (x11_wm) {
-    WindowManager_Quit(x11_wm);
+bool x11_signal_shutdown_requested(void) { return x11_shutdown_requested != 0; }
+
+static void x11_signal_handler(int sig) {
+  if (sig == SIGTERM || sig == SIGINT || sig == SIGHUP || sig == SIGQUIT) {
+    x11_shutdown_requested = 1;
+    int wfd = x11_signal_pipe[1];
+    if (wfd >= 0) {
+      const unsigned char byte = 1;
+      ssize_t ignored = write(wfd, &byte, 1);
+      (void)ignored;
+    }
+    return;
   }
-  _exit(0);
+  struct sigaction sa;
+  memset(&sa, 0, sizeof(sa));
+  sa.sa_handler = SIG_DFL;
+  sigemptyset(&sa.sa_mask);
+  sigaction(sig, &sa, NULL);
+  sigset_t unblock;
+  sigemptyset(&unblock);
+  sigaddset(&unblock, sig);
+  sigprocmask(SIG_UNBLOCK, &unblock, NULL);
+  raise(sig);
+  _exit(128 + sig);
 }
 
 static void x11_force_cleanup(void) {
@@ -393,15 +404,18 @@ static void x11_install_cleanup_handlers(void) {
   }
   installed = true;
   atexit(x11_atexit_handler);
+  if (pipe2(x11_signal_pipe, O_CLOEXEC | O_NONBLOCK) != 0) {
+    x11_signal_pipe[0] = -1;
+    x11_signal_pipe[1] = -1;
+  }
   struct sigaction sa;
   memset(&sa, 0, sizeof(sa));
-  sa.sa_handler = x11_term_handler;
+  sa.sa_handler = x11_signal_handler;
   sigemptyset(&sa.sa_mask);
   sigaction(SIGTERM, &sa, NULL);
   sigaction(SIGINT, &sa, NULL);
   sigaction(SIGHUP, &sa, NULL);
   sigaction(SIGQUIT, &sa, NULL);
-  sa.sa_handler = x11_sig_handler;
   sigaction(SIGSEGV, &sa, NULL);
   sigaction(SIGABRT, &sa, NULL);
   sigaction(SIGBUS, &sa, NULL);

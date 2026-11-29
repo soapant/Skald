@@ -1,6 +1,5 @@
 #include "core/timer.h"
 #include "helpers/helpers_text.h"
-#include <time.h>
 #if defined(SKALD_WAYLAND_SESSION)
 #include "helpers/wayland/clipboard_wayland.h"
 #include "helpers/x11/env_helpers_x11.h"
@@ -19,13 +18,7 @@
 #include <stdint.h>
 #include <errno.h>
 
-static long wl_ev_count = 0;
-static long wl_req_count = 0;
-static long wl_send_count = 0;
-static long wl_recv_count = 0;
-static long wl_prepare_fail = 0;
 static long wl_receive_calls = 0;
-static long wl_receive_blocked = 0;
 static const void *wl_dead_offer = NULL;
 static long wl_hypr_pid = -1;
 static long wl_hypr_fd = -1;
@@ -33,12 +26,6 @@ static bool wl_read_disabled = false;
 static char wl_read_block_reason[128] = {0};
 #define WL_MAX_RECEIVE_CALLS 3
 #define WL_HYPR_FD_ALARM 20000
-
-static void wl_trace(const char *what, const char *fmt, ...) {
-
-  (void)what;
-  (void)fmt;
-}
 
 static int wl_dir_fd_count(const char *pid, const char *want) {
 
@@ -301,7 +288,6 @@ static struct wl_proxy *wl_psource = NULL;
 static uint32_t mgr_name = 0;
 static uint32_t mgr_ver = 0;
 static uint32_t seat_name = 0;
-static const char *mgr_proto = "none";
 static bool mgr_ext = false;
 static int mgr_bind_ver = 0;
 static char *wl_text = NULL;
@@ -326,10 +312,6 @@ static void reg_global(void *data, struct wl_proxy *reg, uint32_t name,
 
   (void)data;
   (void)reg;
-  wl_ev_count++;
-  wl_trace("EV registry.global",
-           "name=%u iface='%s' version=%u (mgr=%u proto=%s ext=%d)", name,
-           iface ? iface : "?", version, mgr_name, mgr_proto, mgr_ext ? 1 : 0);
   if (strcmp(iface, "zwlr_data_control_manager_v1") == 0 ||
       strcmp(iface, "ext_data_control_manager_v1") == 0) {
     bool is_ext = strcmp(iface, "ext_data_control_manager_v1") == 0;
@@ -338,13 +320,7 @@ static void reg_global(void *data, struct wl_proxy *reg, uint32_t name,
     if (take) {
       mgr_name = name;
       mgr_ver = version;
-      mgr_proto = is_ext ? "ext" : "zwlr";
       mgr_ext = is_ext;
-    } else {
-      wl_trace(
-          "EV registry.global",
-          "SKIP data-control manager iface='%s' version=%u (have '%s' v%u)",
-          iface, version, mgr_proto, mgr_ver);
     }
   } else if (strcmp(iface, "wl_seat") == 0 && seat_name == 0) {
     seat_name = name;
@@ -356,8 +332,6 @@ static void reg_global_remove(void *data, struct wl_proxy *reg, uint32_t name) {
   (void)data;
   (void)reg;
   (void)name;
-  wl_ev_count++;
-  wl_trace("EV registry.global_remove", "name=%u mgr=%u", name, mgr_name);
 }
 
 static void (*reg_listener[])(void) = {
@@ -372,9 +346,6 @@ static void offer_mime(void *data, struct wl_proxy *offer, const char *mime) {
   if (!mime) {
     return;
   }
-  wl_ev_count++;
-  wl_trace("EV offer.mime", "offer=%p mime='%s' idx_before=%d", (void *)offer,
-           mime, wl_offer_mime_count);
   pthread_mutex_lock(&wl_text_lock);
   if (wl_offer_mime_count < 8) {
     safe_copy(wl_offer_mimes[wl_offer_mime_count], sizeof(wl_offer_mimes[0]),
@@ -382,8 +353,6 @@ static void offer_mime(void *data, struct wl_proxy *offer, const char *mime) {
     wl_offer_mime_count++;
   }
   pthread_mutex_unlock(&wl_text_lock);
-  wl_trace("EV offer.mime", "offer=%p stored idx_after=%d", (void *)offer,
-           wl_offer_mime_count);
 }
 
 static void (*offer_listener[])(void) = {
@@ -395,12 +364,6 @@ static void dev_data_offer(void *data, struct wl_proxy *dev,
 
   (void)data;
   (void)dev;
-  wl_ev_count++;
-  wl_recv_count++;
-  wl_trace("EV device.data_offer",
-           "dev=%p offer=%p prev_offer=%p prev_source=%p prev_psource=%p",
-           (void *)dev, (void *)offer, (void *)wl_offer, (void *)wl_source,
-           (void *)wl_psource);
   if (wl_offer && wl_offer != offer) {
     wl.proxy_marshal_flags(wl_offer, 1, NULL, 0, 0);
     wl.proxy_destroy(wl_offer);
@@ -411,8 +374,6 @@ static void dev_data_offer(void *data, struct wl_proxy *dev,
   wl_offer_mime_count = 0;
   pthread_mutex_unlock(&wl_text_lock);
   wl.proxy_add_listener(offer, (void (**)(void))offer_listener, NULL);
-  wl_trace("EV device.data_offer", "installed listener on offer=%p",
-           (void *)offer);
 }
 
 static void dev_selection(void *data, struct wl_proxy *dev,
@@ -420,21 +381,13 @@ static void dev_selection(void *data, struct wl_proxy *dev,
 
   (void)data;
   (void)dev;
-  wl_ev_count++;
-  wl_recv_count++;
-  wl_trace("EV device.selection",
-           "dev=%p offer=%p cur_offer=%p -> has_selection=%d", (void *)dev,
-           (void *)offer, (void *)wl_offer, offer != NULL ? 1 : 0);
   wl_has_selection = offer != NULL;
 }
 
 static void dev_finished(void *data, struct wl_proxy *dev) {
 
   (void)data;
-  wl_ev_count++;
-  wl_trace("EV device.finished", "dev=%p display_err=%d", (void *)dev,
-           (wl_dpy && wl.display_get_error) ? wl.display_get_error(wl_dpy)
-                                            : -1);
+  (void)dev;
 }
 
 static void dev_primary(void *data, struct wl_proxy *dev,
@@ -443,10 +396,6 @@ static void dev_primary(void *data, struct wl_proxy *dev,
   (void)data;
   (void)dev;
   (void)offer;
-  wl_ev_count++;
-  wl_recv_count++;
-  wl_trace("EV device.primary_selection", "dev=%p offer=%p", (void *)dev,
-           (void *)offer);
 }
 
 static void (*dev_listener[])(void) = {
@@ -460,14 +409,7 @@ static void src_send(void *data, struct wl_proxy *src, const char *mime,
                      int fd) {
 
   (void)data;
-  wl_ev_count++;
-  wl_send_count++;
-  wl_trace(
-      "EV source.send",
-      "src=%p is_source=%d is_psource=%d mime='%s' fd=%d text=%d png_len=%d",
-      (void *)src, src == wl_source ? 1 : 0, src == wl_psource ? 1 : 0,
-      mime ? mime : "?", fd, wl_text ? (int)strlen(wl_text) : -1,
-      (int)wl_png_len);
+  (void)src;
   pthread_mutex_lock(&wl_text_lock);
   char *text = wl_text ? strdup(wl_text) : NULL;
   char *uri = wl_uri_list ? strdup(wl_uri_list) : NULL;
@@ -494,38 +436,22 @@ static void src_send(void *data, struct wl_proxy *src, const char *mime,
     n = text ? strlen(text) : 0;
   }
   size_t off = 0;
-  int writes = 0;
-  int gaveup = 0;
   while (off < n) {
     struct pollfd wp = {fd, POLLOUT, 0};
     int pr = poll(&wp, 1, 200);
-    if (pr == 0) {
-      gaveup = 1;
-      wl_trace("EV source.send", "write would block after %d bytes, abandoning",
-               (int)off);
+    if (pr == 0)
       break;
-    }
-    if (pr < 0) {
-      wl_trace("EV source.send", "poll ERR %d errno=%d", pr, errno);
+    if (pr < 0)
       break;
-    }
     ssize_t w = write(fd, buf + off, n - off);
-    writes++;
     if (w <= 0) {
-      if (w < 0 && (errno == EAGAIN || errno == EINTR)) {
-        if (errno == EINTR)
-          continue;
-      }
-      wl_trace("EV source.send", "write FAILED off=%d of %d errno=%d (%s)",
-               (int)off, (int)n, errno, strerror(errno));
+      if (w < 0 && errno == EINTR)
+        continue;
       break;
     }
     off += (size_t)w;
   }
-  int cerr = close(fd);
-  wl_trace("EV source.send",
-           "done mime=%s bytes=%d writes=%d close_ret=%d abandoned=%d",
-           mime ? mime : "?", (int)off, writes, cerr, gaveup);
+  close(fd);
   free(text);
   free(png);
   free(uri);
@@ -534,9 +460,6 @@ static void src_send(void *data, struct wl_proxy *src, const char *mime,
 static void src_cancelled(void *data, struct wl_proxy *src) {
 
   (void)data;
-  wl_ev_count++;
-  wl_trace("EV source.cancelled", "src=%p is_source=%d is_psource=%d",
-           (void *)src, src == wl_source ? 1 : 0, src == wl_psource ? 1 : 0);
   if (src == wl_source)
     wl_source = NULL;
   if (src == wl_psource)
@@ -600,61 +523,32 @@ static bool wl_load(void) {
 static void *wl_thread_func(void *arg) {
 
   (void)arg;
-  int iter = 0;
   while (wl_running) {
-    iter++;
     int dpyfd = wl.display_get_fd(wl_dpy);
     pthread_mutex_lock(&wl_lock);
-    int spin = 0;
-    int pr = 0;
-    while (wl_running && (pr = wl.display_prepare_read(wl_dpy)) != 0) {
-      spin++;
-      wl_prepare_fail++;
-      int dp = wl.display_dispatch_pending(wl_dpy);
-      if (spin == 1 || spin % 2000 == 0) {
-        wl_trace("THREAD",
-                 "SPINNING prepare_read=%d errno=%d dperr=%d spin=%d iter=%d",
-                 pr, errno, wl.display_get_error(wl_dpy), spin, iter);
-      }
-      if (dp < 0) {
-        wl_trace("THREAD",
-                 "dispatch_pending FAILED %d during prepare_read spin", dp);
+    while (wl_running && wl.display_prepare_read(wl_dpy) != 0) {
+      if (wl.display_dispatch_pending(wl_dpy) < 0)
         break;
-      }
     }
     pthread_mutex_unlock(&wl_lock);
     if (!wl_running)
       break;
     struct pollfd pfd = {dpyfd, POLLIN, 0};
     int r = poll(&pfd, 1, 100);
-    int re = 0, dp = 0;
     pthread_mutex_lock(&wl_lock);
     if (r == 0) {
       wl.display_cancel_read(wl_dpy);
     } else {
-      re = wl.display_read_events(wl_dpy);
-      if (re < 0) {
-        wl_trace("THREAD", "read_events FAILED %d errno=%d dperr=%d iter=%d",
-                 re, errno, wl.display_get_error(wl_dpy), iter);
+      if (wl.display_read_events(wl_dpy) < 0) {
         pthread_mutex_unlock(&wl_lock);
         break;
       }
-      dp = wl.display_dispatch_pending(wl_dpy);
-      if (dp < 0) {
-        wl_trace("THREAD", "dispatch_pending FAILED %d dperr=%d iter=%d", dp,
-                 wl.display_get_error(wl_dpy), iter);
+      if (wl.display_dispatch_pending(wl_dpy) < 0) {
         pthread_mutex_unlock(&wl_lock);
         break;
       }
     }
     pthread_mutex_unlock(&wl_lock);
-    if (iter % 50 == 0 || r > 0) {
-      wl_trace("THREAD",
-               "iter=%d dpyfd=%d poll=%d revents=%d re=%d dp=%d spin=%d "
-               "dperr=%d ev=%ld",
-               iter, dpyfd, r, pfd.revents, re, dp, spin,
-               wl.display_get_error(wl_dpy), wl_ev_count);
-    }
   }
   return NULL;
 }
@@ -663,10 +557,8 @@ static bool wl_setup(void) {
 
   if (wl_ready)
     return true;
-  if (wl_dead) {
-    wl_trace("SETUP", "already dead, refusing");
+  if (wl_dead)
     return false;
-  }
   if (!wl_load()) {
     wl_dead = true;
     return false;
@@ -754,16 +646,7 @@ static bool wl_setup(void) {
   }
   wl_thread_started = true;
   wl_ready = true;
-  wl_trace("SETUP",
-           "READY dpy=%p dpyfd=%d mgr=%p dev=%p seat=%p bind_ver=%d proto=%s",
-           (void *)wl_dpy, wl.display_get_fd(wl_dpy), (void *)wl_manager,
-           (void *)wl_device, (void *)wl_seat, mgr_bind_ver, mgr_proto);
   wl_hypr_refresh();
-  wl_trace("SETUP",
-           "read path state: hyprland_pid=%ld hyprland_fd=%ld read_disabled=%d "
-           "receive_cap=%d",
-           wl_hypr_pid, wl_hypr_fd, wl_read_disabled ? 1 : 0,
-           WL_MAX_RECEIVE_CALLS);
   if (wl_hypr_pid > 0) {
     wl_read_disabled = true;
     snprintf(wl_read_block_reason, sizeof(wl_read_block_reason),
@@ -779,29 +662,23 @@ static struct wl_proxy *wl_make_source(void) {
 
   struct wl_proxy *src =
       wl.proxy_marshal_constructor(wl_manager, 0, use_source, NULL);
-  wl_req_count++;
   pthread_mutex_lock(&wl_text_lock);
   bool has_text = wl_text != NULL;
   bool has_png = wl_png != NULL && wl_png_len > 0;
   bool has_uri = wl_uri_list != NULL;
   pthread_mutex_unlock(&wl_text_lock);
-  wl_trace("REQ manager.create_data_source", "src=%p has_text=%d has_png=%d",
-           (void *)src, has_text ? 1 : 0, has_png ? 1 : 0);
   if (has_text) {
     const char *mimes[] = {"text/plain;charset=utf-8", "text/plain", "TEXT",
                            "STRING", "UTF8_STRING"};
     for (int i = 0; i < 5; i++) {
       wl.proxy_marshal_flags(src, 0, NULL, 0, 0, mimes[i]);
-      wl_req_count++;
     }
   }
   if (has_uri) {
     wl.proxy_marshal_flags(src, 0, NULL, 0, 0, "text/uri-list");
-    wl_req_count++;
   }
   if (has_png) {
     wl.proxy_marshal_flags(src, 0, NULL, 0, 0, wl_png_mime);
-    wl_req_count++;
   }
   wl.proxy_add_listener(src, (void (**)(void))src_listener, NULL);
   return src;
@@ -810,8 +687,6 @@ static struct wl_proxy *wl_make_source(void) {
 static void wl_drop_source(struct wl_proxy **slot) {
 
   if (slot && *slot) {
-    wl_req_count++;
-    wl_trace("REQ source.destroy", "proxy=%p", (void *)*slot);
     wl.proxy_marshal_flags(*slot, 1, NULL, 0, 0);
     wl.proxy_destroy(*slot);
     *slot = NULL;
@@ -820,52 +695,32 @@ static void wl_drop_source(struct wl_proxy **slot) {
 
 static void wl_publish_locked(void) {
 
-  wl_req_count += 2;
-  wl_trace("REQ publish.begin", "old_source=%p old_psource=%p",
-           (void *)wl_source, (void *)wl_psource);
   wl_drop_source(&wl_source);
   wl_drop_source(&wl_psource);
   pthread_mutex_lock(&wl_text_lock);
   bool has_any = wl_text != NULL || (wl_png != NULL && wl_png_len > 0);
   pthread_mutex_unlock(&wl_text_lock);
-  if (!has_any) {
-    wl_trace("REQ publish.abort", "no text and no png");
+  if (!has_any)
     return;
-  }
   wl_source = wl_make_source();
-  wl_trace("REQ device.set_selection", "src=%p", (void *)wl_source);
   wl.proxy_marshal_flags(wl_device, 0, NULL, 0, 0, wl_source);
   if (mgr_bind_ver >= 2) {
     wl_psource = wl_make_source();
-    wl_trace("REQ device.set_primary_selection", "src=%p bind_ver=%d",
-             (void *)wl_psource, mgr_bind_ver);
     wl.proxy_marshal_flags(wl_device, 2, NULL, 0, 0, wl_psource);
-  } else {
-    wl_trace("REQ device.set_primary_selection SKIPPED", "bind_ver=%d < 2",
-             mgr_bind_ver);
   }
-  int fr = wl.display_flush(wl_dpy);
-  wl_trace("REQ publish.end", "flush=%d dperr=%d", fr,
-           wl.display_get_error(wl_dpy));
+  wl.display_flush(wl_dpy);
 }
 
 int wayland_clipboard_set_text(const char *text) {
   if (!text)
     return 0;
-  wl_trace("API SetText", "len=%d text='%s'", (int)strlen(text), text);
   pthread_mutex_lock(&wl_text_lock);
   bool same = wl_text != NULL && strcmp(wl_text, text) == 0 && wl_png == NULL;
   pthread_mutex_unlock(&wl_text_lock);
-  if (same && wl_source != NULL) {
-    wl_trace("API SetText",
-             "SKIPPED identical text already published (source=%p)",
-             (void *)wl_source);
+  if (same && wl_source != NULL)
     return 1;
-  }
-  if (!wl_setup()) {
-    wl_trace("API SetText", "setup failed, returning 0");
+  if (!wl_setup())
     return 0;
-  }
   pthread_mutex_lock(&wl_text_lock);
   char *nt = strdup(text);
   if (nt) {
@@ -880,15 +735,9 @@ int wayland_clipboard_set_text(const char *text) {
   pthread_mutex_unlock(&wl_text_lock);
   if (!nt)
     return 0;
-  long long t0 = 0;
-  struct timespec ts0, ts1;
-  clock_gettime(CLOCK_MONOTONIC, &ts0);
   pthread_mutex_lock(&wl_lock);
   wl_publish_locked();
   pthread_mutex_unlock(&wl_lock);
-  clock_gettime(CLOCK_MONOTONIC, &ts1);
-  t0 = (ts1.tv_sec - ts0.tv_sec) * 1000 + (ts1.tv_nsec - ts0.tv_nsec) / 1000000;
-  wl_trace("API SetText", "DONE lock+publish took %lldms", t0);
   return 1;
 }
 
@@ -970,12 +819,8 @@ static const char *wl_pick_image_mime_locked(void) {
 }
 
 char *wayland_clipboard_get_text(void) {
-  wl_trace("API GetText", "enter offer=%p has_selection=%d mime_count=%d",
-           (void *)wl_offer, wl_has_selection ? 1 : 0, wl_offer_mime_count);
-  if (!wl_setup()) {
-    wl_trace("API GetText", "setup failed");
+  if (!wl_setup())
     return NULL;
-  }
   pthread_mutex_lock(&wl_lock);
   struct wl_proxy *offer = (wl_offer && wl_has_selection) ? wl_offer : NULL;
   pthread_mutex_lock(&wl_text_lock);
@@ -986,37 +831,22 @@ char *wayland_clipboard_get_text(void) {
   pthread_mutex_unlock(&wl_text_lock);
   if (!offer || !mime[0]) {
     pthread_mutex_unlock(&wl_lock);
-    wl_trace(
-        "API GetText",
-        "NO OFFER offer=%p has_selection=%d mime_count=%d picked='%s' dperr=%d",
-        (void *)wl_offer, wl_has_selection ? 1 : 0, wl_offer_mime_count, mime,
-        wl.display_get_error(wl_dpy));
     return NULL;
   }
   int fds[2] = {-1, -1};
   const char *blocked = wl_read_guard(offer);
   if (blocked) {
-    wl_receive_blocked++;
     wl_dead_offer = offer;
     pthread_mutex_unlock(&wl_lock);
-    wl_trace("API GetText",
-             "RECEIVE BLOCKED reason='%s' offer=%p blocked_total=%ld", blocked,
-             (void *)offer, wl_receive_blocked);
     return NULL;
   }
   if (pipe(fds) != 0) {
     pthread_mutex_unlock(&wl_lock);
-    wl_trace("API GetText", "pipe FAILED errno=%d", errno);
     return NULL;
   }
   wl_receive_calls++;
-  wl_req_count++;
-  wl_trace("REQ offer.receive", "offer=%p mime='%s' rfd=%d wfd=%d call=%ld",
-           (void *)offer, mime, fds[0], fds[1], wl_receive_calls);
   wl.proxy_marshal_flags(offer, 0, NULL, 0, 0, mime, fds[1]);
-  int fr = wl.display_flush(wl_dpy);
-  wl_trace("REQ offer.receive", "flush=%d dperr=%d", fr,
-           wl.display_get_error(wl_dpy));
+  wl.display_flush(wl_dpy);
   pthread_mutex_unlock(&wl_lock);
   close(fds[1]);
   size_t cap = 8192;
@@ -1026,20 +856,15 @@ char *wayland_clipboard_get_text(void) {
     close(fds[0]);
     return NULL;
   }
-  int timeouts = 0, reads = 0, eofs = 0, complete = 0;
+  int complete = 0;
   for (;;) {
     struct pollfd pfd = {fds[0], POLLIN, 0};
     int r = poll(&pfd, 1, 500);
-    if (r == 0) {
-      timeouts++;
-      wl_trace("API GetText", "poll TIMEOUT len=%d timeouts=%d", (int)len,
-               timeouts);
+    if (r == 0)
       break;
-    }
     if (r < 0) {
       if (errno == EINTR)
         continue;
-      wl_trace("API GetText", "poll ERR %d errno=%d", r, errno);
       break;
     }
     if (len + 4096 + 1 > cap) {
@@ -1054,36 +879,25 @@ char *wayland_clipboard_get_text(void) {
       cap = ncap;
     }
     ssize_t got = read(fds[0], out + len, 4096);
-    reads++;
     if (got == 0) {
-      eofs = 1;
       complete = 1;
-      wl_trace("API GetText", "read EOF after %d bytes", (int)len);
       break;
     }
     if (got < 0) {
       if (errno == EINTR)
         continue;
-      wl_trace("API GetText", "read ERR errno=%d after %d bytes", errno,
-               (int)len);
       break;
     }
     len += (size_t)got;
   }
   close(fds[0]);
-  wl_trace("API GetText", "result len=%d timeouts=%d reads=%d eof=%d", (int)len,
-           timeouts, reads, eofs);
   if (!complete) {
-    wl_trace("API GetText", "incomplete transfer, discarding %d bytes",
-             (int)len);
     free(out);
     return NULL;
   }
   if (len == 0) {
     free(out);
     wl_dead_offer = offer;
-    wl_trace("API GetText", "marking offer=%p dead, no further receive from it",
-             (void *)offer);
     return NULL;
   }
   out[len] = '\0';
@@ -1098,12 +912,8 @@ int wayland_clipboard_get_image(unsigned char **out_bytes, size_t *out_len,
   *out_len = 0;
   *out_mime = NULL;
 
-  wl_trace("API GetImage", "enter offer=%p has_selection=%d mime_count=%d",
-           (void *)wl_offer, wl_has_selection ? 1 : 0, wl_offer_mime_count);
-  if (!wl_setup()) {
-    wl_trace("API GetImage", "setup failed");
+  if (!wl_setup())
     return 0;
-  }
   pthread_mutex_lock(&wl_lock);
   struct wl_proxy *offer = (wl_offer && wl_has_selection) ? wl_offer : NULL;
   pthread_mutex_lock(&wl_text_lock);
@@ -1114,29 +924,20 @@ int wayland_clipboard_get_image(unsigned char **out_bytes, size_t *out_len,
   pthread_mutex_unlock(&wl_text_lock);
   if (!offer || !mime[0]) {
     pthread_mutex_unlock(&wl_lock);
-    wl_trace("API GetImage", "NO IMAGE MIME offer=%p mime_count=%d",
-             (void *)offer, wl_offer_mime_count);
     return 0;
   }
   const char *blocked = wl_read_guard(offer);
   if (blocked) {
-    wl_receive_blocked++;
     wl_dead_offer = offer;
     pthread_mutex_unlock(&wl_lock);
-    wl_trace("API GetImage", "RECEIVE BLOCKED reason='%s' offer=%p", blocked,
-             (void *)offer);
     return 0;
   }
   int fds[2] = {-1, -1};
   if (pipe(fds) != 0) {
     pthread_mutex_unlock(&wl_lock);
-    wl_trace("API GetImage", "pipe FAILED errno=%d", errno);
     return 0;
   }
   wl_receive_calls++;
-  wl_req_count++;
-  wl_trace("REQ offer.receive", "offer=%p mime='%s' rfd=%d wfd=%d call=%ld",
-           (void *)offer, mime, fds[0], fds[1], wl_receive_calls);
   wl.proxy_marshal_flags(offer, 0, NULL, 0, 0, mime, fds[1]);
   wl.display_flush(wl_dpy);
   pthread_mutex_unlock(&wl_lock);

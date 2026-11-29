@@ -44,7 +44,7 @@
   X(bool, AllowWindowOverride, false)                                          \
   X(ColorRef, COLOR_BG, RGB(13, 13, 17))                                       \
   X(ColorRef, COLOR_TEXT, RGB(226, 230, 236))                                  \
-  X(ColorRef, COLOR_SELECTION_HIGHLIGHT, RGB(13, 13, 13))                      \
+  X(ColorRef, COLOR_SELECTION_HIGHLIGHT, RGB(3, 3, 3))                         \
   X(ColorRef, COLOR_CURSOR, RGB(130, 170, 255))                                \
   X(ColorRef, COLOR_BORDER, RGB(50, 55, 65))
 
