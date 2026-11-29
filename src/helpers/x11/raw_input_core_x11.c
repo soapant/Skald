@@ -1000,9 +1000,20 @@ bool x11_handle_evdev(struct input_event *ev, bool has_popup, bool grabbed) {
   if (widget_key_capture_active() && code >= 0 && code <= KEY_MAX) {
     int vk = x11_convert_key_to_windows_vk(code);
     if (vk) {
-      widget_key_capture_push(vk, remap_current_mods(), val != 0, val == 2);
-      if (val == 0)
+      int mods = remap_current_mods();
+      widget_key_capture_push(vk, mods, val != 0, val == 2);
+      if (val == 0) {
+        input_state_release_key(vk);
         hotkey_key_up(vk);
+        KeyEvent gev = {.vk = vk,
+                        .scancode = code,
+                        .mods = mods,
+                        .down = false,
+                        .repeat = false};
+        global_key_push(&gev);
+        x11_forward_evdev(ev, grabbed);
+        return false;
+      }
       return true;
     }
   }

@@ -194,6 +194,8 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
       return;
     widget_key_capture_release_pin();
   }
+  if (ev->type == KeyRelease)
+    x11_handle_key_release(&ev->xkey);
   Popup *top = WindowManager_GetTopPopup(wm);
   if (!top && !widget_key_capture_active()) {
     return;
@@ -201,9 +203,6 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
   switch (ev->type) {
   case KeyPress:
     x11_handle_key_press(dpy, &ev->xkey, wm);
-    break;
-  case KeyRelease:
-    x11_handle_key_release(&ev->xkey);
     break;
   case ButtonPress:
     if (ev->xbutton.button == Button4 || ev->xbutton.button == Button5) {

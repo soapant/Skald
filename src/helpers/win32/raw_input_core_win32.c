@@ -247,8 +247,12 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
           }
         }
         if (widget_key_capture_active()) {
-          if (_isUp)
+          if (_isUp) {
+            input_state_release_key(_vk);
+            global_key_push(&_gev);
             hotkey_key_up(_vk);
+            return 0;
+          }
           return 1;
         }
         if (_vk == VK_ESCAPE && input_key_is_window_escape(_vk)) {

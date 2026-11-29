@@ -64,12 +64,24 @@ static int norm_vk(int vk) {
   return vk;
 }
 
+void input_state_release_key(int vk) {
+  int nv = norm_vk(vk);
+  if (nv < 0 || nv >= 256)
+    return;
+  bool was = down_map[nv];
+  down_map[nv] = false;
+  released[nv] = was;
+}
+
 void input_state_update(int vk, bool down, int mods, int char_hint) {
   int nv = norm_vk(vk);
   if (nv < 0 || nv >= 256)
     return;
-  if (widget_key_capture_push(vk, mods, down, false))
+  if (widget_key_capture_push(vk, mods, down, false)) {
+    if (!down)
+      input_state_release_key(vk);
     return;
+  }
   if (input_key_is_window_escape(vk))
     return;
   last_mods = mods;

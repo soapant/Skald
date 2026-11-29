@@ -13,6 +13,7 @@ typedef struct {
 } KeyEvent;
 
 void input_state_update(int vk, bool down, int mods, int char_hint);
+void input_state_release_key(int vk);
 bool input_key_is_window_escape(int vk);
 bool input_escape_was_swallowed(void);
 void input_state_swallow_escape(void);
