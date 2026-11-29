@@ -1,16 +1,39 @@
 #include "core/skapi.h"
+#include "helpers/helpers_text.h"
 #include <ctype.h>
 #include <limits.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define CLIP_AREA_WIDTH 200
+#define CLIP_PREVIEW_X (CLIP_AREA_WIDTH + 60)
+#define CLIP_PREVIEW_Y 30
+#define CLIP_PREVIEW_W 600
+#define CLIP_PREVIEW_H 400
 
-static SkStringList ch_items = {0};
+typedef enum {
+  CH_TEXT,
+  CH_IMAGE,
+} ChType;
+
+typedef struct {
+  ChType type;
+  char *data;
+} ChEntry;
+
+static ChEntry *ch_items = NULL;
+static size_t ch_count = 0;
 static size_t ch_cap = 0;
+static ChType ch_seen_type = CH_TEXT;
+static char *ch_seen_data = NULL;
 
 static void ch_free_items(void) {
-  sk_string_list_free(&ch_items);
+  for (size_t i = 0; i < ch_count; i++)
+    free(ch_items[i].data);
+  free(ch_items);
+  ch_items = NULL;
+  ch_count = 0;
   ch_cap = 0;
 }
 
@@ -83,56 +106,102 @@ static char *ch_unescape(const char *src) {
   return out;
 }
 
-static char *ch_preview(const char *src) {
-  if (!src)
+static char *ch_preview(const ChEntry *entry) {
+  if (!entry || !entry->data)
     return NULL;
-  char *out = malloc(strlen(src) + 1);
+  char *out = malloc(strlen(entry->data) + 1);
   if (!out)
     return NULL;
   char *dst = out;
-  for (const char *p = src; *p; p++)
-    *dst++ = (*p == '\n' || *p == '\r' || *p == '\t') ? ' ' : *p;
+  for (const char *p = entry->data; *p; p++) {
+    if (entry->type == CH_TEXT &&
+        (*p == '\n' || *p == '\r' || *p == '\t'))
+      *dst++ = ' ';
+    else
+      *dst++ = *p;
+  }
   *dst = '\0';
   return out;
 }
 
 static void ch_remove_at(size_t index) {
-  if (index >= ch_items.count)
+  if (index >= ch_count)
     return;
-  free(ch_items.items[index]);
-  for (size_t k = index; k + 1 < ch_items.count; k++)
-    ch_items.items[k] = ch_items.items[k + 1];
-  ch_items.count--;
+  free(ch_items[index].data);
+  for (size_t k = index; k + 1 < ch_count; k++)
+    ch_items[k] = ch_items[k + 1];
+  ch_count--;
 }
 
-static void ch_remember_locked(const char *text) {
-  char *trimmed = ch_trim(text);
-  if (!trimmed)
-    return;
-  for (size_t i = 0; i < ch_items.count; i++) {
-    if (strcmp(ch_items.items[i], trimmed) == 0) {
-      ch_remove_at(i);
-      break;
-    }
+static size_t ch_find_exact(ChType type, const char *data) {
+  if (!data)
+    return (size_t)-1;
+  for (size_t i = 0; i < ch_count; i++) {
+    if (ch_items[i].type == type && ch_items[i].data &&
+        strcmp(ch_items[i].data, data) == 0)
+      return i;
   }
-  if (ch_items.count == ch_cap) {
+  return (size_t)-1;
+}
+
+static const ChEntry *ch_last_entry(void) {
+  if (!ch_count)
+    return NULL;
+  return &ch_items[ch_count - 1];
+}
+
+static bool ch_remember(ChType type, const char *data) {
+  char *copy = type == CH_TEXT ? ch_trim(data) : (data ? strdup(data) : NULL);
+  if (!copy || !copy[0]) {
+    free(copy);
+    return false;
+  }
+  const ChEntry *last = ch_last_entry();
+  if (last && last->type == type && last->data &&
+      strcmp(last->data, copy) == 0) {
+    free(copy);
+    return false;
+  }
+  size_t existing = ch_find_exact(type, copy);
+  if (existing != (size_t)-1)
+    ch_remove_at(existing);
+  if (ch_count == ch_cap) {
     size_t ncap = ch_cap ? ch_cap * 2 : 64;
-    char **grown = realloc(ch_items.items, ncap * sizeof(char *));
+    ChEntry *grown = realloc(ch_items, ncap * sizeof(ChEntry));
     if (!grown) {
-      free(trimmed);
-      return;
+      free(copy);
+      return false;
     }
-    ch_items.items = grown;
+    ch_items = grown;
     ch_cap = ncap;
   }
-  ch_items.items[ch_items.count++] = trimmed;
+  ch_items[ch_count].type = type;
+  ch_items[ch_count].data = copy;
+  ch_count++;
+  return true;
+}
+
+static char *ch_line_for(const ChEntry *entry) {
+  char *payload = ch_escape(entry->data);
+  if (!payload)
+    return NULL;
+  const char *prefix = entry->type == CH_IMAGE ? "Image:" : "Text:";
+  size_t len = strlen(prefix) + strlen(payload) + 1;
+  char *line = malloc(len);
+  if (!line) {
+    free(payload);
+    return NULL;
+  }
+  snprintf(line, len, "%s%s", prefix, payload);
+  free(payload);
+  return line;
 }
 
 static void ch_save(void) {
   const char **lines = NULL;
   int count = 0;
-  for (size_t i = 0; i < ch_items.count && count < INT_MAX; i++) {
-    char *line = ch_escape(ch_items.items[i]);
+  for (size_t i = 0; i < ch_count && count < INT_MAX; i++) {
+    char *line = ch_line_for(&ch_items[i]);
     if (!line)
       break;
     void *arr = sk_array_push(lines, sizeof(char *), &line);
@@ -143,8 +212,7 @@ static void ch_save(void) {
     lines = arr;
     count++;
   }
-  if (count > 0)
-    sk_store_replace_all(lines, count);
+  sk_store_replace_all(lines, count);
   sk_list_free(lines, count);
   sk_array_free(lines);
 }
@@ -152,37 +220,121 @@ static void ch_save(void) {
 static void ch_load(void) {
   SkStringList lines = sk_store_get_all();
   for (size_t i = 0; i < lines.count; i++) {
-    char *text = ch_unescape(lines.items[i]);
-    if (text) {
-      ch_remember_locked(text);
-      free(text);
+    ChType type = CH_TEXT;
+    const char *payload = lines.items[i];
+    if (string_starts_with(payload, "Text:")) {
+      type = CH_TEXT;
+      payload += 5;
+    } else if (string_starts_with(payload, "Image:")) {
+      type = CH_IMAGE;
+      payload += 6;
+    }
+    char *data = ch_unescape(payload);
+    if (data) {
+      ch_remember(type, data);
+      free(data);
     }
   }
   sk_string_list_free(&lines);
 }
 
+static const char *ch_core_entry_data(const SkClipboardEntry *entry) {
+  if (!entry)
+    return NULL;
+  if (entry->type == CLIPBOARD_TEXT)
+    return entry->text && entry->text[0] ? entry->text : NULL;
+  if (entry->type == CLIPBOARD_IMAGE)
+    return entry->image_path && entry->image_path[0] ? entry->image_path : NULL;
+  return NULL;
+}
+
+static ChType ch_core_entry_type(const SkClipboardEntry *entry) {
+  return entry->type == CLIPBOARD_IMAGE ? CH_IMAGE : CH_TEXT;
+}
+
+static bool ch_is_seen(const SkClipboardEntry *entry) {
+  const char *data = ch_core_entry_data(entry);
+  if (!ch_seen_data || !data)
+    return false;
+  return ch_core_entry_type(entry) == ch_seen_type &&
+         strcmp(ch_seen_data, data) == 0;
+}
+
+static void ch_mark_seen(const SkClipboardEntry *entry) {
+  const char *data = ch_core_entry_data(entry);
+  if (!data)
+    return;
+  free(ch_seen_data);
+  ch_seen_data = strdup(data);
+  ch_seen_type = ch_core_entry_type(entry);
+}
+
 static bool ch_sample_once(void) {
-  char *cur = sk_clipboard_last_text();
-  bool changed = false;
-  if (cur && (!ch_items.count ||
-              strcmp(ch_items.items[ch_items.count - 1], cur) != 0)) {
-    ch_remember_locked(cur);
-    changed = true;
+  sk_clipboard_sample();
+  SkClipboardHistory history = sk_clipboard_history_get_all();
+  size_t start = 0;
+  for (size_t i = 0; i < history.count; i++) {
+    if (ch_is_seen(&history.entries[i])) {
+      start = i + 1;
+      break;
+    }
   }
-  if (cur)
-    free(cur);
-  if (changed)
+  bool added = false;
+  for (size_t i = start; i < history.count; i++) {
+    const SkClipboardEntry *entry = &history.entries[i];
+    const char *data = ch_core_entry_data(entry);
+    if (!data)
+      continue;
+    if (ch_remember(ch_core_entry_type(entry), data))
+      added = true;
+  }
+  if (history.count)
+    ch_mark_seen(&history.entries[history.count - 1]);
+  if (added)
     ch_save();
-  return changed;
+  return added;
 }
 
 static void ch_tick(void) { ch_sample_once(); }
 
+static bool ch_matches_prefix(const ChEntry *entry, const char *prefix) {
+  if (!entry || !entry->data || !prefix || !prefix[0])
+    return false;
+  if (string_starts_with(entry->data, prefix))
+    return true;
+  char *preview = ch_preview(entry);
+  if (!preview)
+    return false;
+  bool matched = string_starts_with(preview, prefix);
+  free(preview);
+  return matched;
+}
+
+static const ChEntry *ch_entry_by_prefix(const char *prefix) {
+  for (size_t i = ch_count; i > 0; i--) {
+    if (ch_matches_prefix(&ch_items[i - 1], prefix))
+      return &ch_items[i - 1];
+  }
+  return NULL;
+}
+
+static const ChEntry *ch_selected_entry(PromptState *state) {
+  if (!sk_listbox_has_selection(state->lb))
+    return NULL;
+  int sel = state->lb->selected_index;
+  if (sel < 0 || sel >= state->lb->total_matches)
+    return NULL;
+  int idx = state->lb->matching_indices[sel];
+  if (idx < 0 || (size_t)idx >= ch_count)
+    return NULL;
+  return &ch_items[ch_count - 1 - (size_t)idx];
+}
+
 static void clipboard_history_refresh(PromptState *state) {
   const char **items = NULL;
   int count = 0;
-  for (size_t i = ch_items.count; i > 0 && count < INT_MAX; i--) {
-    char *buffer = ch_preview(ch_items.items[i - 1]);
+  for (size_t i = ch_count; i > 0 && count < INT_MAX; i--) {
+    char *buffer = ch_preview(&ch_items[i - 1]);
     if (!buffer)
       break;
     void *arr = sk_array_push(items, sizeof(char *), &buffer);
@@ -200,47 +352,65 @@ static void clipboard_history_refresh(PromptState *state) {
 }
 
 static bool clipboard_history_enter(PromptState *state) {
-  if (!sk_listbox_has_selection(state->lb))
+  const ChEntry *selected = ch_selected_entry(state);
+  if (!selected || !selected->data)
     return true;
-  int sel = state->lb->selected_index;
-  if (sel < 0 || sel >= state->lb->total_matches)
+  ChType type = selected->type;
+  char *copy = strdup(selected->data);
+  if (!copy)
     return true;
-  int idx = state->lb->matching_indices[sel];
-  char *copy = NULL;
-  if (idx >= 0 && (size_t)idx < ch_items.count) {
-    size_t real = ch_items.count - 1 - (size_t)idx;
-    copy = strdup(ch_items.items[real]);
-    if (copy)
-      ch_remember_locked(copy);
-  }
-  if (copy) {
+  ch_remember(type, copy);
+  if (type == CH_IMAGE)
+    sk_clipboard_copy_file_path(copy);
+  else
     sk_clipboard_copy(copy);
-    free(copy);
-    ch_save();
-  }
+  free(copy);
+  ch_save();
   return true;
 }
+
+static void clipboard_history_render_image(PromptState *state,const ChEntry *entry) {
+
+}
+
+static void clipboard_history_render_text(PromptState *state,const ChEntry *entry) {
+   sk_draw_rect(.x=CLIP_PREVIEW_X,.y=CLIP_PREVIEW_Y,.w=CLIP_PREVIEW_W,.h=CLIP_PREVIEW_H,.color=sk_color_lerp(COLOR_BG,SK_BLACK,0.4f),.radius=4,.filled=true);
+   sk_draw_text_wrapped(.x=CLIP_PREVIEW_X + 8,.y=CLIP_PREVIEW_Y + 8,.w=CLIP_PREVIEW_W - 16,.h=CLIP_PREVIEW_H - 16,.text=entry->data);
+}
+
 static void clipboard_history_render(PromptState *state) {
-  sk_editbox_place(.w=CLIP_AREA_WIDTH);
-  if (!sk_listbox_begin(.lb = state->lb, .item_height = FontSize * 2,.w=CLIP_AREA_WIDTH,.h=state->height))
-      return;
+  sk_editbox_place(.w = CLIP_AREA_WIDTH);
+  if (!sk_listbox_begin(.lb = state->lb, .item_height = FontSize * 2,
+                        .w = CLIP_AREA_WIDTH, .h = state->height))
+    return;
   SkListItemCtx ctx;
-  while (sk_listbox_next(&ctx)) {
-     sk_draw_text(.text=ctx.text,.x=ctx.x + 4,.y=ctx.y);
-  }
+  while (sk_listbox_next(&ctx))
+    sk_draw_text(.text = ctx.text, .x = ctx.x + 4, .y = ctx.y);
   sk_listbox_end();
-  sk_draw_line(.x1=CLIP_AREA_WIDTH,.y1=0,.x2=CLIP_AREA_WIDTH,.y2=state->height,.color=COLOR_BORDER);
-  sk_draw_line(.x1=0,.y1=50,.x2=CLIP_AREA_WIDTH,.y2=50,.color=COLOR_BORDER);
+
+  const ChEntry *selected = ch_entry_by_prefix(state->lb->selected_text);
+  if (selected) {
+    if (selected->type == CH_IMAGE) clipboard_history_render_image(state,selected);
+    else clipboard_history_render_text(state,selected);
+  }
+
+  sk_draw_line(.x1 = CLIP_AREA_WIDTH, .y1 = 0, .x2 = CLIP_AREA_WIDTH,
+               .y2 = state->height, .color = COLOR_BORDER);
+  sk_draw_line(.x1 = 0, .y1 = 50, .x2 = CLIP_AREA_WIDTH, .y2 = 50,
+               .color = COLOR_BORDER);
 }
 
 static void trigger_clipboard_history(void) {
   sk_prompt(.title = "Clipboard History", .refresh = clipboard_history_refresh,
-            .enter = clipboard_history_enter,.render=clipboard_history_render,.no_separators=true);
+            .enter = clipboard_history_enter, .render = clipboard_history_render,
+            .no_separators = true);
 }
 
 SKALD_FEATURE_SHUTDOWN {
   ch_save();
   ch_free_items();
+  free(ch_seen_data);
+  ch_seen_data = NULL;
 }
 
 SKALD_FEATURE_INIT {

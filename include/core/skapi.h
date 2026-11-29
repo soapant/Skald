@@ -234,6 +234,8 @@ typedef struct {
   int count;
   int x;
   int y;
+  int w;
+  int h;
   int max_width;
   int line_height;
   unsigned long color;

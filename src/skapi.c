@@ -1457,7 +1457,12 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
     return 0;
   int fs = spec->font_size > 0 ? spec->font_size : FontSize;
   int line_h = spec->line_height > 0 ? spec->line_height : fs + 4;
-  int max_w = spec->max_width > 40 ? spec->max_width : 40;
+  int max_w = spec->w > 40 ? spec->w
+                           : (spec->max_width > 40 ? spec->max_width : 40);
+  int max_lines = spec->h > 0 ? (spec->h + line_h - 1) / line_h
+                              : INT_MAX / line_h;
+  if (max_lines < 1)
+    max_lines = 1;
   if (search_index_current() && !spec->measure_only) {
     if (spec->segments && spec->count > 0) {
       for (int i = 0; i < spec->count; i++) {
@@ -1577,9 +1582,22 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
       line_w[w->line] = end;
   }
   if (!spec->measure_only) {
+    DrawCanvas *canvas = draw_state_get();
+    int old_x0 = canvas->clip_x0;
+    int old_x1 = canvas->clip_x1;
+    int old_y0 = canvas->clip_y0;
+    int old_y1 = canvas->clip_y1;
+    bool clipped = spec->w > 0 || spec->h > 0;
+    if (clipped)
+      draw_state_set_clip_rect(spec->w > 0 ? spec->x : -1,
+                               spec->w > 0 ? spec->x + spec->w : -1,
+                               spec->h > 0 ? spec->y : -1,
+                               spec->h > 0 ? spec->y + spec->h : -1);
     const char *align = spec->align ? spec->align : "LEFT";
     for (int i = 0; i < count; i++) {
       WrappedWord *w = &words[i];
+      if (w->line >= max_lines)
+        continue;
       int offset = 0;
       if (string_contains_ci(align, "CENTER"))
         offset = (max_w - line_w[w->line]) / 2;
@@ -1597,10 +1615,15 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
                                   .no_hscroll = spec->no_hscroll,
                                   .angle = spec->angle});
     }
+    if (clipped)
+      draw_state_set_clip_rect(old_x0, old_x1, old_y0, old_y1);
   }
   free(line_w);
   free(words);
-  return spec->y + (max_line + 1) * line_h;
+  int visible_lines = max_line + 1;
+  if (visible_lines > max_lines)
+    visible_lines = max_lines;
+  return spec->y + visible_lines * line_h;
 }
 
 bool ski_draw_text_centered(const SkTextCenteredSpec *spec) {
