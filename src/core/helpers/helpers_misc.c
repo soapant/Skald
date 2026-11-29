@@ -601,11 +601,22 @@ bool paths_equal(const char *a, const char *b) {
 bool rel_to_abs(Pos pos, Pos *out) {
   if (!out)
     return false;
-  int vx = 0, vy = 0, vw = 0, vh = 0;
-  if (!Platform_GetVirtualBounds(&vx, &vy, &vw, &vh))
+  int mouse_x = 0, mouse_y = 0;
+  if (!Platform_GetMousePos(&mouse_x, &mouse_y))
     return false;
-  out->x = vx + pos.x;
-  out->y = vy + pos.y;
+  MonitorEntry monitors[16];
+  int count = monitor_fill(monitors, 16);
+  for (int i = 0; i < count; i++) {
+    const MonitorEntry *m = &monitors[i];
+    if (mouse_x >= m->x && mouse_x < m->x + m->w &&
+        mouse_y >= m->y && mouse_y < m->y + m->h) {
+      out->x = m->x + pos.x;
+      out->y = m->y + pos.y;
+      return true;
+    }
+  }
+  out->x = pos.x;
+  out->y = pos.y;
   return true;
 }
 
