@@ -21,7 +21,7 @@ TEST(settings_editbox_group_get_and_set) {
        .buffer_size = sizeof(second)},
   };
 
-  SkSettingsEntry *entry = sk_add_settings_entry(.name = "__test_editbox_group",
+  SkSettingsEntry *entry = sk_settings_entry_add_spec(.name = "__test_editbox_group",
                                                  .icon = "", .desc = "");
   ASSERT_TRUE(entry != NULL);
 
@@ -52,7 +52,7 @@ TEST(settings_editbox_persists_missing_defaults) {
       .min_value = 6.0f,
   };
   SkSettingsEntry *entry =
-      sk_add_settings_entry(.name = "__test_defaults", .icon = "", .desc = "");
+      sk_settings_entry_add_spec(.name = "__test_defaults", .icon = "", .desc = "");
   ASSERT_TRUE(entry != NULL);
   SkSettingsEditboxGroup group = sk_settings_entry_add_editbox(
       entry, .title = "Font Size", .fields = &field, .field_count = 1);

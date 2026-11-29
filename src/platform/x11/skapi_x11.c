@@ -36,7 +36,7 @@
 #include "core/thread_registry.h"
 #include "helpers/helpers_owner.h"
 
-bool sk_launch_with_args_platform(const char *path, const char *args) {
+bool sk_process_launch_with_args_platform(const char *path, const char *args) {
   log_info("sk_launch path='%s' args='%s'", path ? path : "null",
            args ? args : "null");
   if (!path)
@@ -198,7 +198,7 @@ bool sk_launch_with_args_platform(const char *path, const char *args) {
   }
 }
 
-bool sk_launch_with_args_as_admin_platform(const char *path, const char *args) {
+bool sk_process_launch_with_args_as_admin_platform(const char *path, const char *args) {
   if (!path)
     return false;
   char expanded[MAX_PATH];
@@ -222,7 +222,7 @@ bool sk_launch_with_args_as_admin_platform(const char *path, const char *args) {
   return true;
 }
 
-char *sk_search_file_in_dir_platform(const char *directory,
+char *sk_file_search_in_dir_platform(const char *directory,
                                      const char *search_string) {
   if (!directory || !search_string || strlen(search_string) == 0)
     return NULL;
@@ -270,7 +270,7 @@ static void *x11_timer_thread(void *arg) {
   return NULL;
 }
 
-bool sk_run_after_time_arm_platform(SkRunAfterPayload *payload) {
+bool sk_timer_after_arm_platform(SkRunAfterPayload *payload) {
 
   pthread_t thread;
   if (pthread_create(&thread, NULL, x11_timer_thread, payload) != 0)
@@ -279,7 +279,7 @@ bool sk_run_after_time_arm_platform(SkRunAfterPayload *payload) {
   return true;
 }
 
-int sk_get_active_interface_platform(char out[], size_t max_len) {
+int sk_net_interface_get_active_platform(char out[], size_t max_len) {
   static char content[16384];
   if (file_read_all("/proc/net/route", content, (long)sizeof(content)) <= 0)
     return 0;
@@ -313,7 +313,7 @@ int sk_get_active_interface_platform(char out[], size_t max_len) {
 
 unsigned long long sk_net_rx_bytes_platform(void) {
   char want[64];
-  if (!sk_get_active_interface_platform(want, sizeof(want)) || !want[0])
+  if (!sk_net_interface_get_active_platform(want, sizeof(want)) || !want[0])
     return 0;
   FILE *f = fopen("/proc/net/dev", "r");
   if (!f)
@@ -346,7 +346,7 @@ unsigned long long sk_net_rx_bytes_platform(void) {
 
 SkNetStatus sk_net_status_platform(void) {
   char iface[32] = {0};
-  int found = sk_get_active_interface_platform(iface, sizeof(iface));
+  int found = sk_net_interface_get_active_platform(iface, sizeof(iface));
 
   if (!found)
     return SK_NET_OFFLINE;
@@ -372,9 +372,9 @@ SkNetStatus sk_net_status_platform(void) {
   return SK_NET_OFFLINE;
 }
 
-bool sk_dismiss_message_platform(const char *name) {
+bool sk_message_dismiss_platform(const char *name) {
   Platform_DismissIndefiniteMessage();
   return Platform_DismissMessage(name);
 }
 
-int sk_get_pid_platform(void) { return (int)getpid(); }
+int sk_process_pid_platform(void) { return (int)getpid(); }

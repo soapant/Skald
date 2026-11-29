@@ -63,7 +63,7 @@ static bool win32_exec_shell(const char *file, const char *params,
   return true;
 }
 
-bool sk_launch_with_args_platform(const char *path, const char *args) {
+bool sk_process_launch_with_args_platform(const char *path, const char *args) {
   if (!path)
     return false;
   char params[2048];
@@ -107,7 +107,7 @@ bool sk_launch_with_args_platform(const char *path, const char *args) {
   return false;
 }
 
-bool sk_launch_with_args_as_admin_platform(const char *path, const char *args) {
+bool sk_process_launch_with_args_as_admin_platform(const char *path, const char *args) {
   if (!path)
     return false;
   char expanded[MAX_PATH];
@@ -135,7 +135,7 @@ bool sk_launch_with_args_as_admin_platform(const char *path, const char *args) {
   return ok;
 }
 
-char *sk_search_file_in_dir_platform(const char *directory,
+char *sk_file_search_in_dir_platform(const char *directory,
                                      const char *search_string) {
 
   char search_path[MAX_PATH];
@@ -179,7 +179,7 @@ static VOID CALLBACK win32_timer_trampoline(PVOID lpParam,
   }
 }
 
-bool sk_run_after_time_arm_platform(SkRunAfterPayload *payload) {
+bool sk_timer_after_arm_platform(SkRunAfterPayload *payload) {
   DWORD delay_ms = (DWORD)(payload->seconds * 1000.0);
   HANDLE hTimer = NULL;
   if (!CreateTimerQueueTimer(&hTimer, NULL, win32_timer_trampoline, payload,
@@ -307,7 +307,7 @@ static void net_refresh(void) {
   }
 }
 
-int sk_get_active_interface_platform(char out[], size_t max_len) {
+int sk_net_interface_get_active_platform(char out[], size_t max_len) {
   if (!out || max_len == 0)
     return 0;
   SkNetAdapter a = net_active_adapter();
@@ -354,11 +354,11 @@ SkNetStatus sk_net_status_platform(void) {
   return st;
 }
 
-bool sk_dismiss_message_platform(const char *name) {
+bool sk_message_dismiss_platform(const char *name) {
   if (!win32_message_popup_any_open()) {
     return false;
   }
   return Platform_DismissMessage(name);
 }
 
-int sk_get_pid_platform(void) { return (int)GetCurrentProcessId(); }
+int sk_process_pid_platform(void) { return (int)GetCurrentProcessId(); }

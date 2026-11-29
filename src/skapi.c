@@ -183,7 +183,7 @@ char *sk_file_find_in_dir(const char *directory, const char *search_string) {
   if (!expand_path(directory, expanded_dir, sizeof(expanded_dir)))
     return NULL;
   directory = expanded_dir;
-  return sk_search_file_in_dir_platform(directory, search_string);
+  return sk_file_search_in_dir_platform(directory, search_string);
 }
 
 bool sk_process_launch(const char *path, const char *args) {
@@ -194,7 +194,7 @@ bool sk_process_launch(const char *path, const char *args) {
   if (!expand_path(path, expanded, sizeof(expanded))) {
     return false;
   }
-  return sk_launch_with_args_platform(expanded, args);
+  return sk_process_launch_with_args_platform(expanded, args);
 }
 
 bool sk_process_launch_as_admin(const char *path, const char *args) {
@@ -203,7 +203,7 @@ bool sk_process_launch_as_admin(const char *path, const char *args) {
   char expanded[MAX_PATH];
   if (!expand_path(path, expanded, sizeof(expanded)))
     return false;
-  return sk_launch_with_args_as_admin_platform(expanded, args);
+  return sk_process_launch_with_args_as_admin_platform(expanded, args);
 }
 
 bool ski_feature_add_dep(const char *dep_name, const char *owner_file) {
@@ -644,7 +644,7 @@ char *sk_hotkey_for_ud(void *ud) {
   return hotkey_binding_format(hotkey_find_by_ud(ud));
 }
 
-void sk_init_deferred(void (*cb)(void)) { deferred_init_register(cb); }
+void sk_deferred_init(void (*cb)(void)) { deferred_init_register(cb); }
 
 char *sk_hotkey_for_callback(void (*cb)(void)) {
   return hotkey_binding_format(hotkey_find_by_callback((void (*)(void))cb));
@@ -1234,7 +1234,7 @@ bool sk_window_send_message(SkWindowHandle window, const char *atom,
 bool sk_active_close(void) { return Platform_CloseActiveWindow(); }
 
 bool sk_message_dismiss(const char *name) {
-  return sk_dismiss_message_platform(name);
+  return sk_message_dismiss_platform(name);
 }
 
 bool sk_message_active(const char *name) {
@@ -1320,7 +1320,7 @@ void sk_refresh(void) {
   UI_RequestPopupRepaint();
 }
 
-void sk_request_refresh(void) {
+void sk_refresh_request(void) {
   prompt_refresh(current_prompt_state());
   UI_RequestPopupRepaint();
 }
@@ -1382,7 +1382,7 @@ char *ski_popup(const PopupSpec *spec) {
   return r ? strdup(r) : NULL;
 }
 
-bool ski_draw_text(const SkTextSpec *spec) {
+bool ski_text_draw(const SkTextSpec *spec) {
   if (!spec) {
     return false;
   }
@@ -1412,7 +1412,7 @@ bool ski_draw_text(const SkTextSpec *spec) {
                                             .angle = spec->angle});
 }
 
-bool ski_draw_text_segments(const SkTextSegmentsSpec *spec) {
+bool ski_text_draw_segments(const SkTextSegmentsSpec *spec) {
   if (!spec || !spec->segments || spec->count <= 0)
     return false;
   int total = 0;
@@ -1433,7 +1433,7 @@ bool ski_draw_text_segments(const SkTextSegmentsSpec *spec) {
     unsigned long color = seg->color;
     if (color == 0 || color == COLOR_AUTO)
       color = spec->color;
-    if (!ski_draw_text(&(SkTextSpec){.text = seg->text,
+    if (!ski_text_draw(&(SkTextSpec){.text = seg->text,
                                      .x = cx,
                                      .y = spec->y,
                                      .color = color,
@@ -1448,7 +1448,7 @@ bool ski_draw_text_segments(const SkTextSegmentsSpec *spec) {
   return ok;
 }
 
-int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
+int ski_text_draw_wrapped(const SkTextWrappedSpec *spec) {
   if (!spec)
     return 0;
   int fs = spec->font_size > 0 ? spec->font_size : FontSize;
@@ -1601,7 +1601,7 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
         offset = max_w - line_w[w->line];
       if (offset < 0)
         offset = 0;
-      ski_draw_text(&(SkTextSpec){.text = w->text,
+      ski_text_draw(&(SkTextSpec){.text = w->text,
                                   .x = spec->x + offset + w->x,
                                   .y = spec->y + w->line * line_h,
                                   .color = w->color,
@@ -1622,7 +1622,7 @@ int ski_draw_text_wrapped(const SkTextWrappedSpec *spec) {
   return spec->y + visible_lines * line_h;
 }
 
-bool ski_draw_text_centered(const SkTextCenteredSpec *spec) {
+bool ski_text_draw_centered(const SkTextCenteredSpec *spec) {
   if (!spec)
     return false;
   char tmp[2] = {0};
@@ -1751,7 +1751,7 @@ SkImage sk_image_from_window_id(const char *id) {
 
 void sk_image_free(SkImage image) { Platform_FreeImage(&image); }
 
-bool ski_draw_image(const SkImageSpec *spec) {
+bool ski_image_draw(const SkImageSpec *spec) {
   if (!spec)
     return false;
   if (search_index_current())
@@ -1798,7 +1798,7 @@ SkSize ski_image_size(const char *path, int *w, int *h) {
   return size;
 }
 
-bool ski_draw_rect(const DrawRect *spec) {
+bool ski_rect_draw(const DrawRect *spec) {
   if (!spec)
     return false;
   if (search_index_current())
@@ -1877,9 +1877,9 @@ ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t) {
   return color_lerp_bgr(a, b, t);
 }
 
-void sk_draw_set_offset(SkPos pos) { set_draw_offset(pos.x, pos.y); }
+void sk_draw_offset_set(SkPos pos) { set_draw_offset(pos.x, pos.y); }
 
-SkPos sk_draw_get_offset(void) {
+SkPos sk_draw_offset_get(void) {
   int x = 0, y = 0;
   get_draw_offset(&x, &y);
   return SK_POS(x, y);
@@ -1908,7 +1908,7 @@ bool ski_scroll_area_begin(const SkScrollSpec *spec) {
   return ok;
 }
 
-bool ski_draw_text_scrolled(const SkScrollTextSpec *spec) {
+bool ski_text_draw_scrolled(const SkScrollTextSpec *spec) {
   if (!spec || !spec->text || spec->w <= 0 || spec->h <= 0)
     return false;
   int pad = spec->pad > 0 ? spec->pad : 8;
@@ -1916,7 +1916,7 @@ bool ski_draw_text_scrolled(const SkScrollTextSpec *spec) {
   if (text_w <= 0)
     return false;
 
-  int content_h = ski_draw_text_wrapped(&(SkTextWrappedSpec){
+  int content_h = ski_text_draw_wrapped(&(SkTextWrappedSpec){
       .text = spec->text,
       .x = 0,
       .y = 0,
@@ -1953,7 +1953,7 @@ bool ski_draw_text_scrolled(const SkScrollTextSpec *spec) {
   };
   bool ok = scroll_area_begin(&scroll_spec);
   if (ok) {
-    ski_draw_text_wrapped(&(SkTextWrappedSpec){
+    ski_text_draw_wrapped(&(SkTextWrappedSpec){
         .text = spec->text,
         .x = spec->x + pad,
         .y = spec->y + pad,
@@ -1994,7 +1994,7 @@ void sk_http_get_async(const char *url, SkHttpCallback cb, void *userdata) {
   return;
 }
 
-bool ski_draw_line(const Line *spec) {
+bool ski_line_draw(const Line *spec) {
   if (!spec) {
     return false;
   }
@@ -2008,7 +2008,7 @@ bool ski_draw_line(const Line *spec) {
                                             .thickness = spec->thickness});
 }
 
-bool ski_draw_circle(const Circle *spec) {
+bool ski_circle_draw(const Circle *spec) {
   if (!spec) {
     return false;
   }
@@ -2058,7 +2058,7 @@ bool ski_listbox_place(const SkList *spec) {
     pad_top = 0;
   SkListItemCtx ctx;
   while (sk_listbox_next(&ctx)) {
-    sk_draw_text(.x = ctx.x + 10, .y = ctx.y + pad_top, .text = ctx.text,
+    sk_text_draw(.x = ctx.x + 10, .y = ctx.y + pad_top, .text = ctx.text,
                  .align = "LEFT", .pad = ctx.x + 10);
   }
   sk_listbox_end();
@@ -2518,7 +2518,7 @@ void sk_timer_after(double seconds, void (*callback)(void)) {
     free(payload);
     return;
   }
-  if (!sk_run_after_time_arm_platform(payload)) {
+  if (!sk_timer_after_arm_platform(payload)) {
     thread_registry_finish(payload);
     owner_strfree(&payload->owner);
     free(payload);
@@ -2908,7 +2908,7 @@ bool sk_user_elevated(void) { return Platform_IsRunningAsRoot(); }
 
 void sk_feature_reload(const char *name) { feature_loader_reload(name); }
 
-int sk_process_pid(void) { return sk_get_pid_platform(); }
+int sk_process_pid(void) { return sk_process_pid_platform(); }
 
 int sk_feature_reload_all(void) {
   return feature_loader_build_stale_sources(true, true);

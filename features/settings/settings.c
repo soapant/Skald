@@ -63,18 +63,18 @@ static void settings_list(PromptState *state) {
 
     int text_x = ctx.x + 10;
     if (EnableIcons && entry && entry->icon && entry->icon[0]) {
-      sk_draw_image(.path = entry->icon, .x = ctx.x + 10, .y = ctx.y + 6,
+      sk_image_draw(.path = entry->icon, .x = ctx.x + 10, .y = ctx.y + 6,
                     .w = 18, .h = 18);
       text_x = ctx.x + 36;
     }
-    sk_draw_text(.text = ctx.text, .x = text_x, .y = row_y + 3, .align = "LEFT",
+    sk_text_draw(.text = ctx.text, .x = text_x, .y = row_y + 3, .align = "LEFT",
                  .color = COLOR_TEXT, .font_size = 15);
   }
   sk_listbox_end();
 }
 
 static void settings_render(PromptState *state) {
-  sk_draw_rect(.w = SETTINGS_SIDEBAR_W, .h = state->height,
+  sk_rect_draw(.w = SETTINGS_SIDEBAR_W, .h = state->height,
                .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.82f),
                .filled = true, .rounded = false);
 
@@ -82,11 +82,11 @@ static void settings_render(PromptState *state) {
                    .w = SETTINGS_SIDEBAR_W, .h = SETTINGS_EB_H, .font_size = 16,
                    .placeholder = "Search settings");
 
-  sk_draw_line(.x1 = SETTINGS_EB_X, .y1 = SETTINGS_SEP_Y,
+  sk_line_draw(.x1 = SETTINGS_EB_X, .y1 = SETTINGS_SEP_Y,
                .x2 = SETTINGS_EB_X + SETTINGS_SIDEBAR_W - 2,
                .y2 = SETTINGS_SEP_Y, .color = COLOR_BORDER);
 
-  sk_draw_line(.x1 = SETTINGS_SIDEBAR_W, .x2 = SETTINGS_SIDEBAR_W,
+  sk_line_draw(.x1 = SETTINGS_SIDEBAR_W, .x2 = SETTINGS_SIDEBAR_W,
                .y2 = state->height, .color = COLOR_BORDER);
 
   settings_list(state);
@@ -96,10 +96,10 @@ static void settings_render(PromptState *state) {
     const SkSettingsEntrySpec *entry =
         settings_entry_by_name(state->lb->selected_text);
     if (entry && entry->render) {
-      SkPos saved = sk_draw_get_offset();
-      sk_draw_set_offset(SK_POS(SETTINGS_SIDEBAR_W + 8, 8));
+      SkPos saved = sk_draw_offset_get();
+      sk_draw_offset_set(SK_POS(SETTINGS_SIDEBAR_W + 8, 8));
       entry->render((SkSettingsEntry *)entry, entry->ud);
-      sk_draw_set_offset(saved);
+      sk_draw_offset_set(saved);
     }
   }
 }
@@ -272,7 +272,7 @@ static void cfg_add_Theme(SkSettingsEntry *entry) {
 
 static void cfg_add_all(void) {
   SkSettingsEntry *entry =
-      sk_add_settings_entry(.name = "Config", .icon = "/settings.png",
+      sk_settings_entry_add_spec(.name = "Config", .icon = "/settings.png",
                             .desc = "Values stored in config/config.toml.");
   cfg_add_Tray(entry);
   cfg_add_RememberLastIndex(entry);
@@ -340,7 +340,7 @@ SKALD_FEATURE_INIT {
   };
 
   SkSettingsEntry *ql =
-      sk_add_settings_entry(.name = "Quicklinks", .icon = "/quicklinks.png",
+      sk_settings_entry_add_spec(.name = "Quicklinks", .icon = "/quicklinks.png",
                             .desc = "Add Quicklinks for your most commonly "
                                     "opened websites.");
 
@@ -348,11 +348,11 @@ SKALD_FEATURE_INIT {
                                 .sub = "Add a quicklink to appear in cc",
                                 .fields = fields, .field_count = 2);
 
-  sk_add_settings_entry(.name = "Snippets", .icon = "/snippets.png",
+  sk_settings_entry_add_spec(.name = "Snippets", .icon = "/snippets.png",
 
                         .desc = "Coming soon.");
-  sk_add_settings_entry(.name = "Hotkeys", .icon = "/hotkeys.png",
+  sk_settings_entry_add_spec(.name = "Hotkeys", .icon = "/hotkeys.png",
                         .desc = "Edit registered hotkeys.");
-  sk_add_settings_entry(.name = "Remaps", .icon = "/remaps.png",
+  sk_settings_entry_add_spec(.name = "Remaps", .icon = "/remaps.png",
                         .desc = "Coming soon.");
 }

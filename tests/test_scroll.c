@@ -31,7 +31,7 @@ TEST(scroll_event_queue_roundtrip) {
 }
 
 TEST(scroll_area_wheel_clamps_offset) {
-  sk_draw_set_offset(SK_POS(0, 0));
+  sk_draw_offset_set(SK_POS(0, 0));
   int off_y = 0;
   SkScrollSpec spec = {
       .name = "test-scroll-area",
@@ -60,13 +60,13 @@ TEST(scroll_area_wheel_clamps_offset) {
   wheel.dy = 1;
   ASSERT_FALSE(scroll_area_dispatch_wheel(&wheel));
   sk_scroll_area_end();
-  SkPos off = sk_draw_get_offset();
+  SkPos off = sk_draw_offset_get();
   ASSERT_EQ_INT(off.x, 0);
   ASSERT_EQ_INT(off.y, 0);
 }
 
 TEST(scroll_area_wheel_ignores_stale_popup) {
-  sk_draw_set_offset(SK_POS(0, 0));
+  sk_draw_offset_set(SK_POS(0, 0));
   int off_y = 0;
   SkScrollSpec spec = {
       .name = "stale-popup-scroll",

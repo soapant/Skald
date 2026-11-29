@@ -100,7 +100,7 @@ static void cc_set_state(CcState state) {
     return;
   cc_state = state;
   cc_state_changed = true;
-  sk_request_refresh();
+  sk_refresh_request();
 }
 
 static CcEntry *cc_entries;
@@ -611,9 +611,9 @@ static void cc_add_quicklink_render(PromptState *state) {
   bool is_url = clip && sk_string_starts_with(clip, "https://");
   int starting_x = state->width / 2 - 270;
 
-  sk_draw_text(.text = "Link", .color = CC_TYPE_COLOR, .x = starting_x,
+  sk_text_draw(.text = "Link", .color = CC_TYPE_COLOR, .x = starting_x,
                .y = 45);
-  sk_place_editbox_wrapped(.name = "quicklink_link", .x = starting_x + 60,
+  sk_editbox_place_wrapped(.name = "quicklink_link", .x = starting_x + 60,
                            .y = 40, .w = 400, .h = 200,
                            .placeholder = "Enter URL or Link",
                            .initial_text = is_url ? clip : "",
@@ -640,9 +640,9 @@ static void cc_add_quicklink_render(PromptState *state) {
     free(after_scheme);
   }
 
-  sk_draw_text(.text = "Name", .color = CC_TYPE_COLOR, .x = starting_x,
+  sk_text_draw(.text = "Name", .color = CC_TYPE_COLOR, .x = starting_x,
                .y = 335);
-  sk_place_editbox_wrapped(.name = "quicklink_name", .x = starting_x + 60,
+  sk_editbox_place_wrapped(.name = "quicklink_name", .x = starting_x + 60,
                            .y = 320, .w = 400, .h = 60,
                            .placeholder = "Enter Name",
                            .color_bg = CC_TYPE_COLOR, .initial_text = name_buf,
@@ -1230,8 +1230,8 @@ static void cc_draw_hotkey_chip(const char *hotkey, int right_x, int y) {
   r.radius = 4;
   r.color = CC_TYPE_COLOR;
   r.w += 4.5f;
-  ski_draw_rect(&r);
-  sk_draw_text(.x = right_x + 2, .y = y, .text = hotkey, .align = "RIGHT",
+  ski_rect_draw(&r);
+  sk_text_draw(.x = right_x + 2, .y = y, .text = hotkey, .align = "RIGHT",
                .pad = 0, .color = SK_GRAY, .font_size = font);
 }
 
@@ -1258,11 +1258,11 @@ static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
   box.color = cc_glyph_color(ch);
   box.radius = 5;
   box.border = false;
-  ski_draw_rect(&box);
+  ski_rect_draw(&box);
   int font = size - 7;
   if (font < 10)
     font = size;
-  sk_draw_text(.text = glyph, .x = x + 5, .y = y - 3, .font_size = 15,
+  sk_text_draw(.text = glyph, .x = x + 5, .y = y - 3, .font_size = 15,
                .color = SK_WHITE, .align = "LEFT", .pad = 0);
 }
 
@@ -1284,13 +1284,13 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
       ctx->x + CC_ITEM_TEXT_X + (has_icon ? FontSize + CC_ICON_GAP : 0);
   int name_w = sk_text_width(ctx->text, FontSize);
   if (icon)
-    sk_draw_image(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
+    sk_image_draw(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
                   .y = ctx->y + (ctx->h - FontSize) / 2 - 1, .w = FontSize,
                   .h = FontSize);
   else if (glyph_icon)
     cc_draw_glyph_icon(ctx->text, ctx->x + CC_ITEM_TEXT_X,
                        ctx->y + (ctx->h - FontSize) / 2 - 1, FontSize);
-  sk_draw_text(.x = name_x, .y = ctx->y + CC_ITEM_TEXT_Y, .text = ctx->text,
+  sk_text_draw(.x = name_x, .y = ctx->y + CC_ITEM_TEXT_Y, .text = ctx->text,
                .align = "LEFT", .pad = 0);
 
   int cursor = name_x + name_w + CC_TYPE_GAP;
@@ -1320,7 +1320,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     snprintf(chip, sizeof(chip), "[%s]", alias);
     int alias_w = sk_text_width(chip, FontSize - 3);
     if (cursor + alias_w + CC_TYPE_GAP <= left_limit) {
-      sk_draw_text(.x = cursor, .y = ctx->y + CC_ITEM_TEXT_Y, .text = chip,
+      sk_text_draw(.x = cursor, .y = ctx->y + CC_ITEM_TEXT_Y, .text = chip,
                    .align = "LEFT", .color = SK_GRAY, .font_size = FontSize);
       cursor += alias_w + CC_TYPE_GAP;
     }
@@ -1332,7 +1332,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
       tag_size = FontSize;
     int tag_w = sk_text_width(e->type, tag_size);
     if (cursor + tag_w + CC_TYPE_GAP <= left_limit) {
-      sk_draw_text(.x = cursor,
+      sk_text_draw(.x = cursor,
                    .y = ctx->y + CC_ITEM_TEXT_Y + CC_TYPE_SIZE_DELTA,
                    .text = e->type, .align = "LEFT", .pad = 0,
                    .font_size = tag_size, .color = CC_TYPE_COLOR);
@@ -1345,7 +1345,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   if (has_hotkey && cursor + CC_TYPE_GAP + hk_w <= hk_right)
     cc_draw_hotkey_chip(hotkey, hk_right, ctx->y + 7);
   if (far_fits)
-    sk_draw_text(.x = type_x, .y = ctx->y + CC_ITEM_TEXT_Y, .text = right_label,
+    sk_text_draw(.x = type_x, .y = ctx->y + CC_ITEM_TEXT_Y, .text = right_label,
                  .align = "RIGHT", .pad = 0, .color = CC_TYPE_COLOR);
 }
 
@@ -1395,7 +1395,7 @@ static void cc_on_actions_render(SkPlaceState state) {
         cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 4);
     box.filled = true;
     box.color = CC_TYPE_COLOR;
-    ski_draw_rect(&box);
+    ski_rect_draw(&box);
     cursor_x += box.w + spacing;
   }
 
@@ -1403,7 +1403,7 @@ static void cc_on_actions_render(SkPlaceState state) {
   if (hover_w < state.rect.w - 15)
     hover_w = state.rect.w - 15;
   if (state.hovered)
-    sk_draw_rect(.x = state.rect.x + 15, .y = state.rect.y - 2, .w = hover_w,
+    sk_rect_draw(.x = state.rect.x + 15, .y = state.rect.y - 2, .w = hover_w,
                  .h = state.rect.h, .filled = true,
                  .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.3f), .radius = 6);
 
@@ -1411,14 +1411,14 @@ static void cc_on_actions_render(SkPlaceState state) {
   for (size_t i = 0; i < keys.count; i++) {
     SkRect box =
         cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 2);
-    sk_draw_text(.x = box.x, .y = box.y - 4.0f, .text = keys.items[i],
+    sk_text_draw(.x = box.x, .y = box.y - 4.0f, .text = keys.items[i],
                  .align = "LEFT", .font_size = font_size,
                  .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.32f));
     cursor_x += box.w + spacing;
   }
 
   int lh_title = sk_text_height(16);
-  sk_draw_text(.x = state.rect.x + 16,
+  sk_text_draw(.x = state.rect.x + 16,
                .y = state.rect.y - 2 + (state.rect.h - lh_title) / 2,
                .text = "Actions", .align = "LEFT",
                .color = sk_color_lerp(COLOR_BG, SK_GRAY, 0.52f),
@@ -1574,7 +1574,7 @@ static bool cc_finish_enter(CcState was, bool close) {
   cc_state = CC_STATE_LAUNCHER;
   cc_state_changed = true;
   sk_editbox_set_active(NULL);
-  sk_request_refresh();
+  sk_refresh_request();
   return false;
 }
 
@@ -1663,10 +1663,10 @@ static void cc_actions_render(PromptState *state) {
   if (!sk_listbox_begin(.lb = state->lb))
     return;
   SkListItemCtx ctx;
-  sk_draw_line(.x1 = 0, .y1 = 55, .x2 = state->width, .y2 = 55,
+  sk_line_draw(.x1 = 0, .y1 = 55, .x2 = state->width, .y2 = 55,
                .color = COLOR_BORDER);
   while (sk_listbox_next(&ctx)) {
-    sk_draw_text(.y = ctx.y - 1, .text = ctx.text, .align = "LEFT", .pad = 10,
+    sk_text_draw(.y = ctx.y - 1, .text = ctx.text, .align = "LEFT", .pad = 10,
                  .font_size = 20);
   }
   sk_listbox_end();
@@ -1703,16 +1703,16 @@ static void cc_hotkey_capture_render(PromptState *state) {
     cc_flashing = false;
 
   const char *preview = sk_hotkey_capture_preview();
-  sk_draw_text(.x = 25, .y = 20, .text = "Hold A Key Sequence", .font_size = 15,
+  sk_text_draw(.x = 25, .y = 20, .text = "Hold A Key Sequence", .font_size = 15,
                .color = CC_TYPE_COLOR, .align = "LEFT");
 
-  sk_draw_rect(.x = 20, .y = state->height / 2, .h = 40, .w = 180, .radius = 6,
+  sk_rect_draw(.x = 20, .y = state->height / 2, .h = 40, .w = 180, .radius = 6,
                .color = cc_flashing ? CC_TYPE_COLOR
                                     : sk_color_lerp(COLOR_BG, SK_BLACK, 0.12f),
                .filled = true);
 
   if (preview[0] || cc_flashing)
-    sk_draw_text(.x = 27, .y = state->height / 2,
+    sk_text_draw(.x = 27, .y = state->height / 2,
                  .text = preview[0] ? preview : cc_captured_hotkey,
                  .font_size = 22,
                  .color = cc_flashing ? SK_DARK_GREEN : SK_GRAY,
@@ -1725,7 +1725,7 @@ static void cc_alias_render(PromptState *state) {
   char label[284];
   snprintf(label, sizeof(label), "Alias For: %s", cc_register_target);
 
-  sk_draw_text(.x = 14, .y = 8, .text = label, .font_size = 15,
+  sk_text_draw(.x = 14, .y = 8, .text = label, .font_size = 15,
                .color = SK_GRAY, .align = "LEFT", .pad = 0);
 
   sk_editbox_place(.x = (state->width - 160) / 2,
@@ -1778,7 +1778,7 @@ SKALD_FEATURE_INIT {
   cc_build();
   sk_hotkey_register(.hotkey = (char *)ControlHotkey, .cb = cc_open_control);
   sk_hotkey_register(.hotkey = (char *)ReloadFeaturesHotkey, .cb = cc_reload);
-  sk_init_deferred(cc_deferred_build);
+  sk_deferred_init(cc_deferred_build);
 }
 
 SKALD_FEATURE_SHUTDOWN {

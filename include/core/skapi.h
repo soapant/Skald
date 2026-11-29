@@ -417,10 +417,10 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_text_measure_wrapped(...)                                           \
   ski_text_measure_wrapped(&(SkMeasureSpec){__VA_ARGS__})
 #define sk_text_bounds(...) ski_text_bounds(&(SkTextBoundsSpec){__VA_ARGS__})
-#define sk_draw_text_segments(...)                                             \
-  ski_draw_text_segments(&(SkTextSegmentsSpec){__VA_ARGS__})
-#define sk_draw_text_wrapped(...)                                              \
-  ski_draw_text_wrapped(&(SkTextWrappedSpec){__VA_ARGS__})
+#define sk_text_draw_segments(...)                                             \
+  ski_text_draw_segments(&(SkTextSegmentsSpec){__VA_ARGS__})
+#define sk_text_draw_wrapped(...)                                              \
+  ski_text_draw_wrapped(&(SkTextWrappedSpec){__VA_ARGS__})
 #define sk_image_size(path) ski_image_size((path), NULL, NULL)
 #define sk_button_place(...)                                                   \
   ski_checkbox_place(&(SkCheckbox){.border = true, __VA_ARGS__, .button = true})
@@ -430,29 +430,29 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_slider_place(...)                                                   \
   ski_slider_place(&(SkSlider){                                                \
       .border = true, __VA_ARGS__, .orientation = SLIDER_HORIZONTAL})
-#define sk_place_vslider(...)                                                  \
+#define sk_vslider_place(...)                                                  \
   ski_slider_place(&(SkSlider){                                                \
       .border = true, __VA_ARGS__, .orientation = SLIDER_VERTICAL})
-#define sk_draw_text(...) ski_draw_text(&(SkTextSpec){__VA_ARGS__})
-#define sk_draw_text_centered(...)                                             \
-  ski_draw_text_centered(&(SkTextCenteredSpec){__VA_ARGS__})
-#define sk_draw_image(...) ski_draw_image(&(SkImageSpec){__VA_ARGS__})
+#define sk_text_draw(...) ski_text_draw(&(SkTextSpec){__VA_ARGS__})
+#define sk_text_draw_centered(...)                                             \
+  ski_text_draw_centered(&(SkTextCenteredSpec){__VA_ARGS__})
+#define sk_image_draw(...) ski_image_draw(&(SkImageSpec){__VA_ARGS__})
 #define sk_editbox_place(...) ski_editbox_place(&(SkEditSpec){__VA_ARGS__})
-#define sk_place_editbox_wrapped(...)                                          \
+#define sk_editbox_place_wrapped(...)                                          \
   ski_editbox_place(&(SkEditSpec){.wrapped = true, __VA_ARGS__})
 #define sk_listbox_place(...) ski_listbox_place(&(SkList){__VA_ARGS__})
 #define sk_listbox_begin(...) ski_listbox_begin(&(SkList){__VA_ARGS__})
 #define sk_widget(...) sk_widget_create(&(SkWidgetSpec){__VA_ARGS__})
 #define SK_DRAW_ALPHA_OPAQUE 255
 #define SK_DRAW_ALPHA_TRANSPARENT 128
-#define sk_draw_rect(...)                                                      \
-  ski_draw_rect(&(DrawRect){.border = EnableBorders, __VA_ARGS__})
-#define sk_draw_line(...) ski_draw_line(&(Line){__VA_ARGS__})
-#define sk_draw_circle(...) ski_draw_circle(&(Circle){__VA_ARGS__})
+#define sk_rect_draw(...)                                                      \
+  ski_rect_draw(&(DrawRect){.border = EnableBorders, __VA_ARGS__})
+#define sk_line_draw(...) ski_line_draw(&(Line){__VA_ARGS__})
+#define sk_circle_draw(...) ski_circle_draw(&(Circle){__VA_ARGS__})
 #define sk_scroll_area_begin(...)                                              \
   ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
-#define sk_draw_text_scrolled(...)                                             \
-  ski_draw_text_scrolled(&(SkScrollTextSpec){__VA_ARGS__})
+#define sk_text_draw_scrolled(...)                                             \
+  ski_text_draw_scrolled(&(SkScrollTextSpec){__VA_ARGS__})
 #define SK_MOUSE_LEFT 1
 #define SK_MOUSE_RIGHT 2
 #define SK_MOUSE_MIDDLE 3
@@ -463,7 +463,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SK_MOUSE_WHEEL 8
 #define sk_cc_entry_add(...) ski_cc_entry_add(&(SkCcEntrySpec){__VA_ARGS__})
 #define sk_feature_add(...) sk_cc_entry_add(.type = "Feature", __VA_ARGS__)
-#define sk_add_settings_entry(...)                                             \
+#define sk_settings_entry_add_spec(...)                                             \
   sk_settings_entry_add(&(SkSettingsEntrySpec){__VA_ARGS__})
 #define SK_SETTINGS_EDITBOX_X_OFFSET_DEFAULT SETTINGS_EDITBOX_X_OFFSET_DEFAULT
 #define SK_SETTINGS_EDITBOX_INVALID ((SkSettingsEditboxGroup){-1, -1})
@@ -485,7 +485,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
                            __VA_ARGS__})
 #define sk_config_hotkey_set(...)                                              \
   ski_config_hotkey_set(&(SkConfigHotkeySpec){__VA_ARGS__})
-#define sk_add_dep(...) ski_feature_add_dep(__VA_ARGS__, __FILE__)
+#define sk_dep_add(...) ski_feature_add_dep(__VA_ARGS__, __FILE__)
 #define sk_hotkey_register(...)                                                \
   ski_hotkey_register(&(SkHotkeySpec){__VA_ARGS__})
 #define sk_config_hotkey_register(...)                                         \
@@ -814,7 +814,7 @@ bool sk_config_save(void);
 
 void sk_refresh(void);
 
-void sk_request_refresh(void);
+void sk_refresh_request(void);
 
 bool sk_config_commit(void);
 
@@ -897,15 +897,15 @@ SkImage sk_image_from_window_id(const char *id);
 
 void sk_image_free(SkImage image);
 
-bool ski_draw_text(const SkTextSpec *spec);
+bool ski_text_draw(const SkTextSpec *spec);
 
-bool ski_draw_text_centered(const SkTextCenteredSpec *spec);
+bool ski_text_draw_centered(const SkTextCenteredSpec *spec);
 
-bool ski_draw_text_segments(const SkTextSegmentsSpec *spec);
+bool ski_text_draw_segments(const SkTextSegmentsSpec *spec);
 
-int ski_draw_text_wrapped(const SkTextWrappedSpec *spec);
+int ski_text_draw_wrapped(const SkTextWrappedSpec *spec);
 
-bool ski_draw_image(const SkImageSpec *spec);
+bool ski_image_draw(const SkImageSpec *spec);
 
 SkSize ski_image_size(const char *path, int *w, int *h);
 
@@ -997,11 +997,11 @@ void sk_widget_hide(SkWidget *widget);
 
 void sk_widget_destroy(SkWidget *widget);
 
-bool ski_draw_rect(const SkRect *spec);
+bool ski_rect_draw(const SkRect *spec);
 
-bool ski_draw_line(const SkLine *spec);
+bool ski_line_draw(const SkLine *spec);
 
-bool ski_draw_circle(const SkCircle *spec);
+bool ski_circle_draw(const SkCircle *spec);
 
 int sk_random_between(int min, int max);
 
@@ -1011,13 +1011,13 @@ int sk_text_height(int font_size);
 
 ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
 
-void sk_draw_set_offset(SkPos pos);
+void sk_draw_offset_set(SkPos pos);
 
-SkPos sk_draw_get_offset(void);
+SkPos sk_draw_offset_get(void);
 
 bool ski_scroll_area_begin(const SkScrollSpec *spec);
 
-bool ski_draw_text_scrolled(const SkScrollTextSpec *spec);
+bool ski_text_draw_scrolled(const SkScrollTextSpec *spec);
 
 void sk_scroll_area_end(void);
 
@@ -1351,7 +1351,7 @@ char *sk_hotkey_for_callback(void (*cb)(void));
 
 char *sk_hotkey_for_ud(void *ud);
 
-void sk_init_deferred(void (*cb)(void));
+void sk_deferred_init(void (*cb)(void));
 
 bool ski_remap_register(const SkRemappingSpec *spec);
 
