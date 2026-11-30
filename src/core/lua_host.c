@@ -1439,7 +1439,7 @@ static bool feature_start(LuaFeature *f, const char *name, const char *path) {
   int status = luaL_dofile(f->L, path);
   slua_owner_clear();
   if (status != 0) {
-    log_error("lua feature %s failed: %s", name, lua_tostring(f->L, -1));
+    display_message_slot(&(MessageSlotSpec){.message=lua_tostring(f->L,-1),.slot=TOP_CENTER,.timeout=MSG_TIMEOUT_INDEFINITE,.color=COLOR_TEXT});
     feature_shutdown(f);
     lua_unlock();
     return false;

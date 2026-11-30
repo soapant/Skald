@@ -8,7 +8,9 @@
 
 #include "deps/log.h"
 #include "platform/platform.h"
+#include "config.h"
 #include "helpers/helpers_fs.h"
+#include "helpers/helpers_ui.h"
 #include "helpers/helpers_misc.h"
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wundef"
@@ -67,7 +69,7 @@ bool reload_lib_compile(const char *src, const char *out, const char *log_tag) {
   bool ok = captured && status == 0;
   if (captured) {
     if (output[0])
-      log_info("%s", output);
+      display_message_slot(&(MessageSlotSpec){.message=output,.slot=TOP_CENTER,.timeout=MSG_TIMEOUT_INDEFINITE,.color=COLOR_TEXT});
     free(output);
   }
   if (!ok) {
