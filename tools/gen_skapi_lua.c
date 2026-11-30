@@ -1372,7 +1372,7 @@ static bool can_thunk(const FuncDesc *fd) {
       memcpy(pname, pstart, nn);
       pname[nn] = '\0';
     }
-    snprintf(ptype, sizeof(ptype), "%s", p);
+    snprintf(ptype, sizeof(ptype), "%.255s", p);
     char *last_space = strrchr(ptype, ' ');
     if (last_space)
       *last_space = '\0';
@@ -2205,8 +2205,8 @@ static void validate_ret_kinds(void) {
         strstr(t, "Handle") || strcmp(t, "SkLibrary") == 0 ||
         strcmp(t, "SkThread") == 0 || strcmp(t, "SkMutex") == 0)
       continue;
-    char message[256];
-    snprintf(message, sizeof(message), "unsupported return type '%s' for '%s'",
+    char message[512];
+    snprintf(message, sizeof(message), "unsupported return type '%.127s' for '%.127s'",
              t, funcs[i].name);
     gen_error(message);
   }
