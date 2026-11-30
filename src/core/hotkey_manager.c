@@ -63,6 +63,78 @@ static void hotkey_binding_free_window_list(HotkeyBinding *b) {
   b->window_count = 0;
 }
 
+static void hotkey_binding_snapshot_free(HotkeyBinding *b) {
+  hotkey_binding_free_window_list(b);
+  owner_strfree(&b->tag.owner);
+}
+
+static bool hotkey_binding_snapshot(const HotkeyBinding *src,
+                                    HotkeyBinding *dst) {
+  if (!src || !dst)
+    return false;
+  *dst = *src;
+  dst->tag.owner = owner_strdup(src->tag.owner);
+  dst->window_list = NULL;
+  dst->window_count = 0;
+  if (src->window_list && src->window_count > 0) {
+    dst->window_list =
+        (char **)calloc((size_t)src->window_count, sizeof(*dst->window_list));
+    if (!dst->window_list) {
+      owner_strfree(&dst->tag.owner);
+      return false;
+    }
+    dst->window_count = src->window_count;
+    for (int i = 0; i < src->window_count; i++) {
+      dst->window_list[i] = strdup(src->window_list[i]);
+      if (!dst->window_list[i]) {
+        hotkey_binding_snapshot_free(dst);
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+static int pending_meta_vk;
+static int pending_meta_mod;
+static long pending_meta_time_ms;
+static void *pending_meta_mutex;
+
+void hotkey_pending_snapshot(int *vk, int *modifiers, long *time_ms) {
+  void *mutex = lazy_mutex_get(&pending_meta_mutex);
+  if (mutex)
+    Platform_MutexLock(mutex);
+  if (vk)
+    *vk = pending_meta_vk;
+  if (modifiers)
+    *modifiers = pending_meta_mod;
+  if (time_ms)
+    *time_ms = pending_meta_time_ms;
+  if (mutex)
+    Platform_MutexUnlock(mutex);
+}
+
+void hotkey_pending_set(int vk, int modifiers, long time_ms) {
+  void *mutex = lazy_mutex_get(&pending_meta_mutex);
+  if (mutex)
+    Platform_MutexLock(mutex);
+  pending_meta_vk = vk;
+  pending_meta_mod = modifiers;
+  pending_meta_time_ms = time_ms;
+  if (mutex)
+    Platform_MutexUnlock(mutex);
+}
+
+void hotkey_pending_clear(void) {
+  void *mutex = lazy_mutex_get(&pending_meta_mutex);
+  if (mutex)
+    Platform_MutexLock(mutex);
+  pending_meta_vk = 0;
+  pending_meta_mod = 0;
+  if (mutex)
+    Platform_MutexUnlock(mutex);
+}
+
 static void hotkey_destroy_cb(void *element) {
   HotkeyBinding *b = (HotkeyBinding *)element;
   log_info("hotkey vk=0x%X mods=%d purged (owner unloaded)", b->vk,
@@ -283,22 +355,27 @@ static void hotkey_tick_holds(void) {
   for (int d = 0; d < due_count; d++) {
     int vk = due[d].vk;
     int mods = due[d].mods;
-    HotkeyBinding *b = NULL;
+    HotkeyBinding copy = {0};
+    bool found = false;
+    HOTKEYS_LOCK();
     for (int k = 0; k < arrlen(hotkeys); k++) {
       if (hotkeys[k].vk == vk && hotkeys[k].modifiers == mods &&
           hotkeys[k].hold) {
-        b = &hotkeys[k];
+        found = hotkey_binding_snapshot(&hotkeys[k], &copy);
         break;
       }
     }
-    if (!b || !hotkey_binding_allowed(b, vk, mods)) {
+    HOTKEYS_UNLOCK();
+    if (!found || !hotkey_binding_allowed(&copy, vk, mods)) {
       HOTKEY_Q_LOCK();
       hold_slots[due[d].slot].active = false;
       HOTKEY_Q_UNLOCK();
+      hotkey_binding_snapshot_free(&copy);
       continue;
     }
-    hotkey_enqueue(b->hotkey_callback, b->hotkey_callback_ud, b->user_ud,
-                   b->tag.owner);
+    hotkey_enqueue(copy.hotkey_callback, copy.hotkey_callback_ud, copy.user_ud,
+                   copy.tag.owner);
+    hotkey_binding_snapshot_free(&copy);
   }
 }
 
@@ -609,41 +686,36 @@ bool hotkey_process(int vk, int modifiers) {
   int eff_modifiers = hotkey_strip_self_mod(vk, modifiers);
   HOTKEYS_LOCK();
   int nbindings = arrlen(hotkeys);
-  HotkeyBinding *snapshot = NULL;
-  if (nbindings > 0) {
-    snapshot = (HotkeyBinding *)malloc((size_t)nbindings * sizeof(*snapshot));
-    if (snapshot)
-      memcpy(snapshot, hotkeys, (size_t)nbindings * sizeof(*snapshot));
-    else
-      nbindings = 0;
-  }
   HOTKEYS_UNLOCK();
   for (int i = 0; i < nbindings; i++) {
-    HotkeyBinding *b = &snapshot[i];
-
-    if (b->vk != vk) {
+    HotkeyBinding copy = {0};
+    HOTKEYS_LOCK();
+    bool have = i < arrlen(hotkeys) && hotkeys[i].vk == vk &&
+                hotkey_binding_snapshot(&hotkeys[i], &copy);
+    HOTKEYS_UNLOCK();
+    if (!have)
+      continue;
+    if (!hotkey_binding_allowed(&copy, vk, eff_modifiers)) {
+      hotkey_binding_snapshot_free(&copy);
       continue;
     }
-    if (!hotkey_binding_allowed(b, vk, eff_modifiers)) {
-      continue;
-    }
 
-    void (*cb)(void) = b->hotkey_callback;
+    void (*cb)(void) = copy.hotkey_callback;
     bool swallow = true;
-    if (b->should_swallow) {
+    if (copy.should_swallow) {
       if (feature_loader_try_lock()) {
-        swallow = b->should_swallow();
+        swallow = copy.should_swallow();
         feature_loader_unlock();
       } else {
         swallow = false;
       }
     }
-    hotkey_enqueue(cb, b->hotkey_callback_ud, b->user_ud, b->tag.owner);
-    char buf[2556];
+    hotkey_enqueue(cb, copy.hotkey_callback_ud, copy.user_ud, copy.tag.owner);
     char hotkey_buf[2422];
     hotkey_string_format((HotkeyKey){.vk = vk, .mods = eff_modifiers},
                          hotkey_buf, sizeof(hotkey_buf));
     if (MessageAfterEachHotkey) {
+      char buf[2556];
       snprintf(buf, sizeof(buf), "Ran Hotkey %s", hotkey_buf);
       display_message_slot(&(MessageSlotSpec){.message = buf,
                                               .slot = BOTTOM_CENTER,
@@ -654,29 +726,35 @@ bool hotkey_process(int vk, int modifiers) {
                                               .color = COLOR_TEXT});
     }
     log_info("hotkey_process Hotkey %s Matches", hotkey_buf);
-    if (b->hold)
-      hotkey_hold_begin(vk, b->modifiers);
-    free(snapshot);
+    if (copy.hold)
+      hotkey_hold_begin(vk, copy.modifiers);
+    hotkey_binding_snapshot_free(&copy);
     return swallow;
   }
-  free(snapshot);
   return false;
 }
 
 bool hotkey_execute(int vk, int modifiers) {
   int eff_modifiers = hotkey_strip_self_mod(vk, modifiers);
   HOTKEYS_LOCK();
-  for (int i = 0; i < arrlen(hotkeys); i++) {
-    HotkeyBinding *b = &hotkeys[i];
-    if (b->vk != vk)
-      continue;
-    if (hotkey_strip_self_mod(b->vk, b->modifiers) != eff_modifiers)
-      continue;
-    hotkey_enqueue(b->hotkey_callback, b->hotkey_callback_ud, b->user_ud,
-                   b->tag.owner);
+  int nbindings = arrlen(hotkeys);
+  HOTKEYS_UNLOCK();
+  for (int i = 0; i < nbindings; i++) {
+    HotkeyBinding copy = {0};
+    HOTKEYS_LOCK();
+    bool have = i < arrlen(hotkeys) && hotkeys[i].vk == vk &&
+                hotkey_binding_snapshot(&hotkeys[i], &copy);
     HOTKEYS_UNLOCK();
+    if (!have)
+      continue;
+    if (hotkey_strip_self_mod(copy.vk, copy.modifiers) != eff_modifiers) {
+      hotkey_binding_snapshot_free(&copy);
+      continue;
+    }
+    hotkey_enqueue(copy.hotkey_callback, copy.hotkey_callback_ud, copy.user_ud,
+                   copy.tag.owner);
+    hotkey_binding_snapshot_free(&copy);
     return true;
   }
-  HOTKEYS_UNLOCK();
   return false;
 }

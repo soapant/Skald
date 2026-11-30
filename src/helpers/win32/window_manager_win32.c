@@ -13,10 +13,6 @@
 #include "core/widget_registry.h"
 #include "helpers/win32/raw_input_core_win32.h"
 
-int pending_hotkey_vk = 0;
-int pending_hotkey_mod = 0;
-long pending_hotkey_timeMs = 0;
-
 int WindowManager_Run(WindowManager *wm) {
   if (!wm)
     return -1;

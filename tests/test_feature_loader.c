@@ -44,12 +44,16 @@ TEST(load_reload_unload) {
   remove_hot_artifacts();
 
   const char *ext = Platform_LibExtension();
-  char fixture[512];
+  char fixture[1024];
   snprintf(fixture, sizeof(fixture), "%s/%s%s", FIXTURE_DIR, FIXTURE_NAME, ext);
-  char hot1[512];
-  snprintf(hot1, sizeof(hot1), "%s.hot1", fixture);
-  char hot2[512];
-  snprintf(hot2, sizeof(hot2), "%s.hot2", hot1);
+  char hot1[1024];
+  char hot2[1024];
+  size_t fl = strlen(fixture);
+  ASSERT_TRUE(fl + 5 < sizeof(hot1));
+  memcpy(hot1, fixture, fl);
+  memcpy(hot1 + fl, ".hot1", 6);
+  memcpy(hot2, hot1, fl + 5);
+  memcpy(hot2 + fl + 5, ".hot2", 6);
 
   ASSERT_TRUE(has_file(fixture));
   ASSERT_FALSE(has_file(hot1));

@@ -475,7 +475,7 @@ GC x11_raw_prepare(unsigned long color, int thickness) {
 void x11_draw_editbox(X11DrawEditbox *argspec) {
   if (!argspec->state)
     return;
-  SkaldContext_Get()->window.editbox_placed = true;
+  ctx_set_editbox_placed(true);
   FontHandle font =
       x11_create_font_on_display(argspec->dpy, FontSize, UsedFont);
   x11_draw_edit_background(&(X11DrawEditBackground){.state = argspec->state,
@@ -509,7 +509,7 @@ void x11_draw_listbox(X11DrawListbox *argspec) {
 
   if (!argspec->state || !argspec->state->lb)
     return;
-  SkaldContext_Get()->window.listbox_placed = true;
+  ctx_set_listbox_placed(true);
   FontHandle font =
       x11_create_font_on_display(argspec->dpy, FontSize, UsedFont);
   ListBox *lb = argspec->state->lb;

@@ -36,7 +36,7 @@ bool Platform_PromptPopupShowWindow(PlatformPromptPopupShowWindow *argspec) {
                                                         .y = argspec->y,
                                                         .w = argspec->w,
                                                         .h = argspec->h});
-  SkaldContext_Get()->window.hPopupWnd = WH_FROM_XID(argspec->self->handle.xid);
+  ctx_set_popup_window(WH_FROM_XID(argspec->self->handle.xid));
   XSelectInput(dpy, argspec->self->handle.xid,
                KeyPressMask | KeyReleaseMask | ExposureMask | FocusChangeMask |
                    ButtonPressMask | PointerMotionMask);

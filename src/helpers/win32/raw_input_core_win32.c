@@ -311,9 +311,7 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
         modifiers |= HOTKEY_MOD_SUPER;
 
       if (_freshDown && hotkey_process(pressed_vk, modifiers)) {
-        pending_hotkey_vk = pressed_vk;
-        pending_hotkey_mod = modifiers;
-        pending_hotkey_timeMs = (long)GetTickCount();
+        hotkey_pending_set(pressed_vk, modifiers, (long)GetTickCount());
         char *_t2 = Platform_GetActiveWindowTitle();
         log_info("hook swallow=hotkey vk=0x%X mods=%d title='%s'", pressed_vk,
                  modifiers, _t2 ? _t2 : "");

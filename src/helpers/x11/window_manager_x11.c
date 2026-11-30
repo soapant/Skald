@@ -41,10 +41,6 @@
 #include "core/remap_manager.h"
 #include "config_values.h"
 
-int pending_hotkey_vk = 0;
-int pending_hotkey_mod = 0;
-long pending_hotkey_timeMs = 0;
-
 static bool x11_autorepeat_saved = false;
 static unsigned int x11_saved_delay = 0;
 static unsigned int x11_saved_interval = 0;
@@ -271,20 +267,20 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
              (unsigned long)ev->xfocus.window, ev->xfocus.mode,
              ev->xfocus.detail, top ? (unsigned long)top->handle.xid : 0UL,
              wm ? wm->popup_count : 0,
-             SkaldContext_Get()->window.selection_complete ? 1 : 0);
+             ctx_selection_complete() ? 1 : 0);
     break;
   case FocusOut: {
     Window lost_win = ev->xfocus.window;
     bool lost_is_top = top && WH_EQUALS(top->handle, WH_FROM_XID(lost_win));
     long long since_pop = Platform_GetWallClockMs() -
-                          SkaldContext_Get()->window.last_popup_pop_ms;
+                          ctx_last_popup_pop_ms();
     log_info(
         "FocusOut win=%lu mode=%d detail=%d lost_is_top=%d top=%lu count=%d "
         "since_pop=%lld sel=%d",
         (unsigned long)lost_win, ev->xfocus.mode, ev->xfocus.detail,
         lost_is_top ? 1 : 0, top ? (unsigned long)top->handle.xid : 0UL,
         wm ? wm->popup_count : 0, since_pop,
-        SkaldContext_Get()->window.selection_complete ? 1 : 0);
+        ctx_selection_complete() ? 1 : 0);
     if (since_pop >= 0 && since_pop < 250) {
       break;
     }
@@ -296,7 +292,7 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
       break;
     }
     if (CloseOnLossOfFocus) {
-      SkaldContext_Get()->window.selection_complete = true;
+      ctx_set_selection_complete(true);
     }
     break;
   }

@@ -49,6 +49,20 @@ typedef struct {
 
 SkaldContext *SkaldContext_Get(void);
 
+WindowHandle ctx_popup_window(void);
+void ctx_set_popup_window(WindowHandle handle);
+bool ctx_selection_complete(void);
+void ctx_set_selection_complete(bool value);
+const PromptCallbacks *ctx_prompt_callbacks(void);
+bool ctx_listbox_placed(void);
+void ctx_set_listbox_placed(bool value);
+bool ctx_editbox_placed(void);
+void ctx_set_editbox_placed(bool value);
+void ctx_clear_output_buffer(void);
+const char *ctx_title(void);
+long long ctx_last_popup_pop_ms(void);
+void ctx_set_last_popup_pop_ms(long long ms);
+
 void window_set_current_feature(const char *name);
 
 #endif

@@ -29,8 +29,8 @@ TEST(window_set_current_feature_copies) {
 }
 
 TEST(content_hash_detects_change) {
-  char a[512];
-  char b[512];
+  char a[1024];
+  char b[1024];
   snprintf(a, sizeof(a), "%s/a.bin", REGRESSION_TMP);
   snprintf(b, sizeof(b), "%s/b.bin", REGRESSION_TMP);
   FILE *fa = fopen(a, "wb");

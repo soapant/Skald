@@ -76,18 +76,18 @@ bool Platform_PromptPopupShowWindow(PlatformPromptPopupShowWindow *argspec) {
   }
   HINSTANCE hInstance = GetModuleHandle(NULL);
   DWORD ex_style = WS_EX_TOOLWINDOW | WS_EX_LAYERED;
-  SkaldContext_Get()->window.hPopupWnd = WH_FROM_HWND(CreateWindowExA(
+  ctx_set_popup_window(WH_FROM_HWND(CreateWindowExA(
       ex_style, SKALD_CLASS, NULL, WS_POPUP | WS_CLIPCHILDREN, argspec->x,
-      argspec->y, argspec->w, argspec->h, NULL, NULL, hInstance, NULL));
-  if (WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd) == NULL) {
+      argspec->y, argspec->w, argspec->h, NULL, NULL, hInstance, NULL)));
+  if (WH_TO_HWND(ctx_popup_window()) == NULL) {
     return false;
   }
-  HWND hwnd = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+  HWND hwnd = WH_TO_HWND(ctx_popup_window());
   if (argspec->self)
-    argspec->self->handle = SkaldContext_Get()->window.hPopupWnd;
+    argspec->self->handle = ctx_popup_window();
   win32_apply_rounded_corners(hwnd, argspec->w, argspec->h);
   ShowWindow(hwnd, SW_SHOW);
-  win32_force_window_focus(SkaldContext_Get()->window.hPopupWnd);
+  win32_force_window_focus(ctx_popup_window());
   return true;
 }
 
@@ -96,7 +96,7 @@ bool Platform_PromptPopupResize(PlatformPromptPopupResize *argspec) {
     return false;
   HWND hwnd = argspec->self ? WH_TO_HWND(argspec->self->handle) : NULL;
   if (!hwnd || !IsWindow(hwnd))
-    hwnd = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+    hwnd = WH_TO_HWND(ctx_popup_window());
   if (!hwnd || !IsWindow(hwnd))
     return false;
   if (!SetWindowPos(hwnd, NULL, argspec->x, argspec->y, argspec->w, argspec->h,
@@ -107,7 +107,7 @@ bool Platform_PromptPopupResize(PlatformPromptPopupResize *argspec) {
 }
 
 void Platform_PromptPopupHideWindow(Popup *self) {
-  HWND ctx_hwnd = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+  HWND ctx_hwnd = WH_TO_HWND(ctx_popup_window());
   HWND hwnd = self ? WH_TO_HWND(self->handle) : ctx_hwnd;
   if (!hwnd) {
     if (self)
@@ -120,8 +120,8 @@ void Platform_PromptPopupHideWindow(Popup *self) {
     KillTimer(hwnd, 999);
     KillTimer(hwnd, UI_TICK_TIMER_ID);
     DestroyWindow(hwnd);
-    if (hwnd == WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd)) {
-      SkaldContext_Get()->window.hPopupWnd = WH_NULL;
+    if (hwnd == WH_TO_HWND(ctx_popup_window())) {
+      ctx_set_popup_window(WH_NULL);
     }
   }
 

@@ -46,6 +46,40 @@ TEST(lua_bindings_generated_wrappers) {
   free(lua);
 }
 
+TEST(lua_bindings_wrapper_kinds_match_return_types) {
+  char *lua = read_text("src/skapi.lua");
+  ASSERT_TRUE(lua);
+
+  static const char *void_fns[] = {
+      "sk_search_destroy",   "sk_search_push_context",
+      "sk_search_pop_context", "sk_search_set_activate",
+      "sk_search_reindex",   "sk_search_activate",
+      "sk_library_register", "sk_library_close",
+      "sk_thread_join",      "sk_mutex_destroy",
+      "sk_mutex_lock",       "sk_mutex_unlock",
+      "sk_hashmap_init",     "sk_hashmap_free",
+      "sk_hashmap_put",      "sk_hashmap_add",
+  };
+  char expected[256];
+  for (size_t i = 0; i < sizeof(void_fns) / sizeof(void_fns[0]); i++) {
+    snprintf(expected, sizeof(expected), "native.v(\"%s\"", void_fns[i]);
+    if (!contains(lua, expected)) {
+      printf("  missing void wrapper: %s\n", expected);
+      ASSERT_TRUE(false);
+    }
+    snprintf(expected, sizeof(expected), "native.p(\"%s\"", void_fns[i]);
+    ASSERT_FALSE(contains(lua, expected));
+  }
+
+  ASSERT_TRUE(contains(lua, "error(\"skapi: sk_window_geometry has "
+                            "unsupported struct return type SkRect\")"));
+  ASSERT_FALSE(contains(lua, "native.i(\"sk_window_geometry\""));
+  ASSERT_TRUE(
+      contains(lua, "M.library_open = function(...) return "
+                    "native.sk_library_open(...) end"));
+  free(lua);
+}
+
 TEST(lua_bindings_generated_structs) {
   char *hdr = read_text("include/core/skapi_lua_generated.h");
   ASSERT_TRUE(hdr);
@@ -185,6 +219,7 @@ TEST(lua_bindings_runtime_wrappers) {
 
 int main(void) {
   RUN(lua_bindings_generated_wrappers);
+  RUN(lua_bindings_wrapper_kinds_match_return_types);
   RUN(lua_bindings_generated_structs);
   RUN(lua_bindings_inline_callback_arguments);
   RUN(lua_bindings_runtime_wrappers);

@@ -208,12 +208,12 @@ TEST(parse_depends_cap_at_max) {
   int written = snprintf(data, sizeof(data), "[depends]\n");
   off += (size_t)written;
   for (int i = 0; i < MANIFEST_LIST_MAX + 5; i++) {
-    int written = snprintf(data + off, sizeof(data) - off, "dep_%03d\n", i);
-    if (written <= 0) {
+    int n = snprintf(data + off, sizeof(data) - off, "dep_%03d\n", i);
+    if (n <= 0) {
       ASSERT_TRUE(false);
       return;
     }
-    off += (size_t)written;
+    off += (size_t)n;
   }
   FeatureManifest m;
   ASSERT_TRUE(manifest_parse_string("x", data, &m));

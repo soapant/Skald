@@ -1177,10 +1177,15 @@ static bool run_tests(void) {
       Nob_Cmd ccmd = {0};
       append_cc(&ccmd);
       nob_cmd_append(
-          &ccmd, "-I", "include", "-I", "tests", "-Wall", "-MMD", "-MP", "-MF",
-          test_dep, "-c", src,
+          &ccmd, "-I", "include", "-I", "tests", "-Wall", "-Wextra",
+          "-Wshadow", "-Wmissing-prototypes", "-Wstrict-prototypes",
+          "-Wformat=2", "-Wundef", "-Wvla", "-Wno-override-init", "-MMD",
+          "-MP", "-MF", test_dep, "-c", src,
           nob_temp_sprintf("-DTEST_BUILD_DIR=\"%s\"", test_build_folder), "-o",
           test_obj);
+      if (werror)
+        nob_cmd_append(&ccmd, "-Werror", "-Wno-error=unused-parameter",
+                       "-Wno-error=undef");
       append_san_flags(&ccmd);
       append_dep_cflags(&ccmd);
       if (!nob_cmd_run(&ccmd)) {
@@ -2128,7 +2133,7 @@ int main(int argc, char **argv) {
       printf("  -w, --win32    Cross compile for Windows using MinGW\n");
       printf("  -D, --dynamic  Link external dependencies dynamically "
              "(static by default)\n");
-      printf("  -W, --werror   Build the main app with warnings as errors\n");
+      printf("  -W, --werror   Build the app and tests with warnings as errors\n");
       printf("      --wayland  Include the Wayland clipboard backend in the "
              "build\n");
       printf("  -r, --run      Run skald after build\n");

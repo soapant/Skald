@@ -498,8 +498,6 @@ bool widget_owner_active(const char *path) {
   return active;
 }
 
-static void widget_capture_click(void) {}
-
 static void widget_attach_window(void *ud) {
   Widget *widget = (Widget *)ud;
   if (!widget)
@@ -513,7 +511,6 @@ static void widget_attach_window(void *ud) {
   bool has_bg = widget->has_bg;
   ColorRef bg_color = widget->bg_color;
   void (*click_cb)(void) = widget->on_click;
-  bool capture_keys = widget->capture_keys;
   int x = widget->x, y = widget->y, w = widget->w, h = widget->h;
   int fps = widget->fps;
   bool no_bg = widget->no_bg;
@@ -521,8 +518,6 @@ static void widget_attach_window(void *ud) {
   snprintf(name, sizeof(name), "%s", widget->name);
   W_UNLOCK();
 
-  if (!click_cb && capture_keys)
-    click_cb = widget_capture_click;
   bool created = false;
   if (!widget_is_valid(win)) {
     set_draw_bg_color(has_bg ? bg_color : 0);
@@ -736,18 +731,26 @@ static void widget_apply_hide(void *ud) {
 void widget_show(Widget *widget) {
   if (!widget_valid(widget))
     return;
-  if (widget->mapped)
+  W_LOCK();
+  if (widget->mapped) {
+    W_UNLOCK();
     return;
+  }
   widget->mapped = true;
+  W_UNLOCK();
   render_thread_post(widget_apply_show, widget);
 }
 
 void widget_hide(Widget *widget) {
   if (!widget_valid(widget))
     return;
-  if (!widget->mapped)
+  W_LOCK();
+  if (!widget->mapped) {
+    W_UNLOCK();
     return;
+  }
   widget->mapped = false;
+  W_UNLOCK();
   render_thread_post(widget_apply_hide, widget);
 }
 

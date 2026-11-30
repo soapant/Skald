@@ -779,11 +779,14 @@ bool hotkey_text_should_swallow(const PopupKeyEvent *key) {
   if (!key)
     return false;
   bool trigger_press = false;
-  if (pending_hotkey_vk != 0 && key->text_len == 1) {
+  int pending_vk = 0;
+  long pending_ms = 0;
+  hotkey_pending_snapshot(&pending_vk, NULL, &pending_ms);
+  if (pending_vk != 0 && key->text_len == 1) {
     struct timeval tv;
     gettimeofday(&tv, NULL);
     long now = tv.tv_sec * 1000 + tv.tv_usec / 1000;
-    if (now - pending_hotkey_timeMs < 800) {
+    if (now - pending_ms < 800) {
       unsigned char c = (unsigned char)key->text[0];
       int vkc = 0;
       if (c >= 'a' && c <= 'z')
@@ -800,11 +803,10 @@ bool hotkey_text_should_swallow(const PopupKeyEvent *key) {
         vkc = VK_OEM_1;
       else if (c == '/' || c == '?')
         vkc = VK_OEM_2;
-      if (vkc != 0 && vkc == pending_hotkey_vk)
+      if (vkc != 0 && vkc == pending_vk)
         trigger_press = true;
     }
-    pending_hotkey_vk = 0;
-    pending_hotkey_mod = 0;
+    hotkey_pending_clear();
   }
   return !trigger_press && (key->ctrl);
 }

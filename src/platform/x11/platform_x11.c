@@ -1941,7 +1941,7 @@ void Platform_CondBroadcast(PlatformCond *cond) {
 }
 
 void Platform_InvalidatePrompt(void) {
-  Window win = (Window)SkaldContext_Get()->window.hPopupWnd.xid;
+  Window win = (Window)ctx_popup_window().xid;
   log_debug("x11 invalidate prompt win=%lu: skip erase, request repaint",
             (unsigned long)win);
   UI_RequestPopupRepaint();

@@ -25,13 +25,13 @@ jobs:
         run: cc -O2 nob.c -o nob
 
       - name: Main Build
-        run: ./nob --dynamic
+        run: ./nob --dynamic --werror
 
       - name: Check skapi layering
         run: ./nob --check
 
       - name: Run tests
-        run: ./nob --test --dynamic
+        run: ./nob --test --dynamic --werror
 
       - name: Cross-compile for Windows
         run: ./nob --win32
@@ -126,7 +126,7 @@ jobs:
         run: cc -O2 nob.c -o nob
 
       - name: Build with Wayland backend
-        run: ./nob --wayland --dynamic
+        run: ./nob --wayland --dynamic --werror
 
       - name: Run tests with Wayland backend
-        run: ./nob --wayland --test --dynamic
+        run: ./nob --wayland --test --dynamic --werror

@@ -121,6 +121,7 @@ typedef struct {
   OwnerTag tag;
   Popup *pins[MAX_PINS];
   int npins;
+  bool pins_truncated;
 } RetiredLib;
 
 static RetiredLib *retired = NULL;
@@ -156,10 +157,15 @@ static bool retire_old_lib(LibHandle handle, const char *uniq,
   owner_tag_set_owned(&r.tag, (owner && owner[0]) ? owner_strdup(owner) : NULL,
                       widget_current_generation());
   r.npins = 0;
-  if (wm && wm->popup_count > MAX_PINS) {
-    r.npins = -1;
-  } else if (wm) {
-    for (int i = 0; i < wm->popup_count; i++)
+  if (wm) {
+    int n = wm->popup_count;
+    if (n > MAX_PINS) {
+      n = MAX_PINS;
+      r.pins_truncated = true;
+      log_warn("retire: %d popups exceed pin capacity %d for %s",
+               wm->popup_count, MAX_PINS, owner ? owner : "?");
+    }
+    for (int i = 0; i < n; i++)
       r.pins[r.npins++] = wm->popups[i];
   }
   if (!ensure_retired_capacity(retired_count + 1)) {
@@ -280,7 +286,7 @@ static void sweep_retired_libs(void) {
       alive = true;
     else if (owner && owner[0] && thread_registry_owner_active(owner))
       alive = true;
-    else if (wm && retired[i].npins >= 0) {
+    else if (wm) {
       for (int a = 0; a < retired[i].npins && !alive; a++) {
         for (int b = 0; b < wm->popup_count; b++)
           if (wm->popups[b] == retired[i].pins[a]) {
@@ -288,8 +294,7 @@ static void sweep_retired_libs(void) {
             break;
           }
       }
-    } else if (wm && wm->popup_count > 0)
-      alive = true;
+    }
     if (alive) {
       retired[n++] = retired[i];
     } else {

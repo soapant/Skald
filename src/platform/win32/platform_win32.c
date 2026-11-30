@@ -699,7 +699,7 @@ bool Platform_FocusWindow(const char *title) {
     return false;
   }
 
-  HWND hPopup = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+  HWND hPopup = WH_TO_HWND(ctx_popup_window());
   if (hPopup && IsWindow(hPopup)) {
     win32_set_prev_fg(hwnd);
     log_info("Platform_FocusWindow deferred via g_prev_fg hwnd=%p title='%s'",
@@ -750,7 +750,7 @@ bool Platform_CloseActiveWindow(void) {
   cls[0] = '\0';
   GetClassNameA(hwnd, cls, sizeof(cls));
   if (strcmp(cls, SKALD_CLASS) == 0) {
-    SkaldContext_Get()->window.selection_complete = true;
+    ctx_set_selection_complete(true);
     return true;
   }
   PostMessageA(hwnd, WM_CLOSE, 0, 0);
@@ -1722,7 +1722,7 @@ void Platform_CondBroadcast(PlatformCond *cond) {
 }
 
 void Platform_InvalidatePrompt(void) {
-  HWND hwnd = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+  HWND hwnd = WH_TO_HWND(ctx_popup_window());
   if (hwnd)
     InvalidateRect(hwnd, NULL, FALSE);
 }

@@ -8,6 +8,7 @@
 
 static int skald_test_passes = 0;
 static int skald_test_fails = 0;
+static int skald_test_skips = 0;
 static const char *skald_test_current = "";
 static jmp_buf skald_test_jmp;
 static void (*skald_test_teardown)(void);
@@ -36,6 +37,13 @@ static void (*skald_test_global_teardown)(void);
   } while (0)
 
 #define SKALD_TEST_ABORT() longjmp(skald_test_jmp, 1)
+
+#define TEST_SKIP(reason)                                                      \
+  do {                                                                         \
+    skald_test_skips++;                                                        \
+    printf("  SKIP %s [%s] %s\n", __FILE__, skald_test_current, (reason));     \
+    SKALD_TEST_ABORT();                                                        \
+  } while (0)
 
 #define ASSERT_TRUE(cond)                                                      \
   do {                                                                         \
@@ -81,8 +89,8 @@ static void (*skald_test_global_teardown)(void);
 
 #define TEST_SUMMARY()                                                         \
   ((skald_test_global_teardown ? (skald_test_global_teardown(), 0) : 0),       \
-   printf("%s: %d passed, %d failed\n", __FILE__, skald_test_passes,           \
-          skald_test_fails),                                                   \
+   printf("%s: %d passed, %d failed, %d skipped\n", __FILE__,                 \
+          skald_test_passes, skald_test_fails, skald_test_skips),              \
    skald_test_fails)
 
 #endif

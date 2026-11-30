@@ -34,7 +34,7 @@ TEST(post_before_start_fails_and_sync_is_noop) {
 
 TEST(post_and_sync_delivers_callback) {
   if (!render_thread_ensure_started(60))
-    return;
+    TEST_SKIP("render thread could not start");
   atomic_store_explicit(&g_post_calls, 0, memory_order_relaxed);
   ASSERT_TRUE(render_thread_post(count_post, NULL));
   render_thread_sync();
@@ -43,7 +43,7 @@ TEST(post_and_sync_delivers_callback) {
 
 TEST(sync_from_render_thread_does_not_deadlock) {
   if (!render_thread_is_running())
-    return;
+    TEST_SKIP("render thread not running");
   atomic_bool done;
   atomic_store_explicit(&done, false, memory_order_relaxed);
   ASSERT_TRUE(render_thread_post(sync_from_thread, &done));
@@ -53,7 +53,7 @@ TEST(sync_from_render_thread_does_not_deadlock) {
 
 TEST(frame_callback_add_remove) {
   if (!render_thread_is_running())
-    return;
+    TEST_SKIP("render thread not running");
   while (render_thread_remove_frame_callback(count_frame, &g_frame_marker)) {
   }
   ASSERT_TRUE(render_thread_add_frame_callback(count_frame, &g_frame_marker));
@@ -65,7 +65,7 @@ TEST(frame_callback_add_remove) {
 
 TEST(stop_flushes_pending_and_post_then_fails) {
   if (!render_thread_is_running())
-    return;
+    TEST_SKIP("render thread not running");
   atomic_store_explicit(&g_post_calls, 0, memory_order_relaxed);
   ASSERT_TRUE(render_thread_post(count_post, NULL));
   render_thread_stop();

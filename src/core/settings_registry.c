@@ -1154,6 +1154,7 @@ void settings_registry_purge_owner(const char *path_a, const char *path_b) {
   OWNER_PURGE_PTRS(settings_entries, SettingsEntry, path_a, path_b, 0,
                    settings_destroy_cb);
   arrfree(s_focus_ctx);
+  s_focus_ctx = NULL;
 }
 
 static int s_dispatch_index = -1;

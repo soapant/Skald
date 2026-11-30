@@ -1257,13 +1257,9 @@ static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
   box.filled = true;
   box.color = cc_glyph_color(ch);
   box.radius = 5;
-  box.border = false;
+  box.border = true;
   ski_rect_draw(&box);
-  int font = size - 7;
-  if (font < 10)
-    font = size;
-  sk_text_draw(.text = glyph, .x = x + 5, .y = y - 3, .font_size = 15,
-               .color = SK_WHITE, .align = "LEFT", .pad = 0);
+  sk_text_draw(.text = glyph, .x = x + 6, .y = y - 2, .font_size = 14);
 }
 
 static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,

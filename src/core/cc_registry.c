@@ -104,6 +104,7 @@ bool cc_add_from_spec(const CcEntrySpec *spec, void *caller) {
     arrput(cc_entries, (CcEntry){0});
   }
   CcEntry *e = &cc_entries[slot];
+  cc_dep_unmark(e->tag.owner);
   owner_tag_clear(&e->tag);
   memset(e, 0, sizeof(*e));
   e->pub.on_enter = spec->on_enter;

@@ -74,6 +74,7 @@ static char *trim(char *s) {
 typedef struct {
   char name[NAME_SZ];
   char type[256];
+  char ret[NAME_SZ];
   const char *kind;
   bool found;
 } RetEntry;
@@ -130,26 +131,29 @@ static void collect_rets(char lines[][LINE_SZ], int line_count) {
     name[n] = '\0';
     if (name[0] != 's' || name[1] != 'k')
       continue;
+    char ret_text[NAME_SZ] = {0};
+    size_t rn = (size_t)(start - p);
+    if (rn >= sizeof(ret_text))
+      rn = sizeof(ret_text) - 1;
+    memcpy(ret_text, p, rn);
+    clean(ret_text);
+
     snprintf(rets[ret_count].name, NAME_SZ, "%s", name);
+    snprintf(rets[ret_count].ret, NAME_SZ, "%s", ret_text);
     size_t tn2 = (size_t)(open - p);
     if (tn2 >= sizeof(rets[ret_count].type))
       tn2 = sizeof(rets[ret_count].type) - 1;
     memcpy(rets[ret_count].type, p, tn2);
     rets[ret_count].type[tn2] = '\0';
     clean(rets[ret_count].type);
-    rets[ret_count].kind = ret_kind(p);
+    rets[ret_count].kind = ret_kind(ret_text);
     rets[ret_count].found = true;
     ret_count++;
 
     if (func_count < 4096) {
       FuncDesc *fd = &funcs[func_count++];
       snprintf(fd->name, NAME_SZ, "%s", name);
-      size_t rn = (size_t)(start - p);
-      if (rn >= NAME_SZ)
-        rn = NAME_SZ - 1;
-      memcpy(fd->ret, p, rn);
-      fd->ret[rn] = '\0';
-      clean(fd->ret);
+      snprintf(fd->ret, NAME_SZ, "%s", ret_text);
       int depth = 0;
       char *close_paren = NULL;
       for (char *q = open; *q; q++) {
@@ -289,16 +293,24 @@ static void parse_aliases(const char *path) {
         char *first = work + 8;
         while (*first == ' ')
           first++;
-        char *end = first;
-        while (*end && !isspace((unsigned char)*end))
-          end++;
+        size_t fn = (size_t)(start - first);
+        while (fn && isspace((unsigned char)first[fn - 1]))
+          fn--;
         char from[NAME_SZ] = {0};
-        n = (size_t)(end - first);
+        n = fn;
         if (n > 0 && n < NAME_SZ) {
           memcpy(from, first, n);
           from[n] = '\0';
-          if (strcmp(from, "struct") != 0 && strcmp(from, "enum") != 0 &&
-              strcmp(from, "union") != 0 && from[0] && to[0] &&
+          char head[NAME_SZ] = {0};
+          size_t hn = 0;
+          while (hn < sizeof(head) - 1 && from[hn] &&
+                 !isspace((unsigned char)from[hn])) {
+            head[hn] = from[hn];
+            hn++;
+          }
+          head[hn] = '\0';
+          if (strcmp(head, "struct") != 0 && strcmp(head, "enum") != 0 &&
+              strcmp(head, "union") != 0 && from[0] && to[0] &&
               strcmp(from, to) != 0) {
             snprintf(aliases[alias_count].from, NAME_SZ, "%s", to);
             snprintf(aliases[alias_count].to, NAME_SZ, "%s", from);
@@ -1792,7 +1804,7 @@ static int gen_struct_header(void) {
   for (int h = 0; h < header_count; h++)
     parse_aliases(header_paths[h]);
   for (int i = 0; i < ret_count; i++)
-    rets[i].kind = ret_kind(rets[i].type);
+    rets[i].kind = ret_kind(rets[i].ret);
 
   for (int h = 0; h < header_count; h++) {
     char *buf = read_all(header_paths[h]);
@@ -2358,8 +2370,20 @@ int main(int argc, char **argv) {
       fprintf(out, "M.%s = function(...) return native.%s(...) end\n", lname,
               fname);
     } else {
-      fprintf(out, "function M.%s(...) return native.%s(\"%s\", ...) end\n",
-              lname, ret_kind(p), fname);
+      const FuncDesc *fd = func_for(fname);
+      const char *k = fd ? ret_kind(fd->ret) : "v";
+      if (strcmp(k, "v") != 0 && strcmp(k, "b") != 0 && strcmp(k, "i") != 0 &&
+          strcmp(k, "s") != 0 && strcmp(k, "f") != 0 && strcmp(k, "p") != 0)
+        k = "v";
+      if (fd && is_struct_type(fd->ret) && strcmp(k, "p") != 0) {
+        fprintf(out,
+                "function M.%s(...) error(\"skapi: %s has unsupported struct "
+                "return type %s\") end\n",
+                lname, fname, fd->ret);
+      } else {
+        fprintf(out, "function M.%s(...) return native.%s(\"%s\", ...) end\n",
+                lname, k, fname);
+      }
     }
   }
 

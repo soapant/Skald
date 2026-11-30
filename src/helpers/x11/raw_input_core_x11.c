@@ -939,11 +939,10 @@ bool x11_handle_global_key(int key_code, int value) {
   int modifiers = remap_current_mods();
   bool processed = hotkey_process(pressed_vk, modifiers);
   if (pressed_vk && processed) {
-    pending_hotkey_vk = pressed_vk;
-    pending_hotkey_mod = modifiers;
     struct timeval tv;
     gettimeofday(&tv, NULL);
-    pending_hotkey_timeMs = tv.tv_sec * 1000 + tv.tv_usec / 1000;
+    hotkey_pending_set(pressed_vk, modifiers,
+                       tv.tv_sec * 1000 + tv.tv_usec / 1000);
     return true;
   }
   return false;
