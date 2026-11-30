@@ -64,5 +64,6 @@ long long ctx_last_popup_pop_ms(void);
 void ctx_set_last_popup_pop_ms(long long ms);
 
 void window_set_current_feature(const char *name);
+const char *ctx_current_feature(void);
 
 #endif

@@ -40,6 +40,13 @@ static void *ctx_mutex;
       Platform_MutexUnlock(ctx_mutex);                                         \
   } while (0)
 
+const char *ctx_current_feature(void) {
+  CTX_LOCK();
+  const char *name = ctx.window.current_feature;
+  CTX_UNLOCK();
+  return name;
+}
+
 WindowHandle ctx_popup_window(void) {
   CTX_LOCK();
   WindowHandle handle = ctx.window.hPopupWnd;
@@ -127,12 +134,17 @@ void ctx_set_last_popup_pop_ms(long long ms) {
 
 void window_set_current_feature(const char *name) {
   if (!name) {
+    CTX_LOCK();
+    char *old_last = ctx.window.last_feature_opened;
+    char *old_current = ctx.window.current_feature_owned ? ctx.window.current_feature : NULL;
     if (ctx.window.current_feature_owned && ctx.window.current_feature) {
-      free(ctx.window.last_feature_opened);
       ctx.window.last_feature_opened = ctx.window.current_feature;
     }
     ctx.window.current_feature = NULL;
     ctx.window.current_feature_owned = false;
+    CTX_UNLOCK();
+    if (old_current)
+      free(old_last);
     return;
   }
 
@@ -147,10 +159,14 @@ void window_set_current_feature(const char *name) {
   }
   memcpy(current_copy, name, n + 1);
   memcpy(last_copy, name, n + 1);
-  if (ctx.window.current_feature_owned)
-    free(ctx.window.current_feature);
-  free(ctx.window.last_feature_opened);
+  CTX_LOCK();
+  char *old_current =
+      ctx.window.current_feature_owned ? ctx.window.current_feature : NULL;
+  char *old_last = ctx.window.last_feature_opened;
   ctx.window.current_feature = current_copy;
   ctx.window.current_feature_owned = true;
   ctx.window.last_feature_opened = last_copy;
+  CTX_UNLOCK();
+  free(old_current);
+  free(old_last);
 }

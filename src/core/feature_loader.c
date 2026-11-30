@@ -81,8 +81,6 @@ static bool fl_copy(char *dst, size_t dst_size, const char *src) {
   return safe_copy(dst, dst_size, src);
 }
 
-#define MAX_PINS 16
-
 typedef struct {
   char *name;
   char *path;
@@ -119,9 +117,9 @@ typedef struct {
   LibHandle handle;
   char *uniq;
   OwnerTag tag;
-  Popup *pins[MAX_PINS];
+  Popup **pins;
   int npins;
-  bool pins_truncated;
+  int pins_cap;
 } RetiredLib;
 
 static RetiredLib *retired = NULL;
@@ -156,21 +154,23 @@ static bool retire_old_lib(LibHandle handle, const char *uniq,
   r.uniq = (uniq && uniq[0]) ? owner_strdup(uniq) : NULL;
   owner_tag_set_owned(&r.tag, (owner && owner[0]) ? owner_strdup(owner) : NULL,
                       widget_current_generation());
-  r.npins = 0;
-  if (wm) {
-    int n = wm->popup_count;
-    if (n > MAX_PINS) {
-      n = MAX_PINS;
-      r.pins_truncated = true;
-      log_warn("retire: %d popups exceed pin capacity %d for %s",
-               wm->popup_count, MAX_PINS, owner ? owner : "?");
+  if (wm && wm->popup_count > 0) {
+    r.pins = (Popup **)calloc((size_t)wm->popup_count, sizeof(Popup *));
+    if (!r.pins) {
+      log_error("retire: cannot track popup pins for %s, leaving lib loaded",
+                owner ? owner : "?");
+      owner_strfree(&r.uniq);
+      owner_tag_clear(&r.tag);
+      return false;
     }
-    for (int i = 0; i < n; i++)
+    r.pins_cap = wm->popup_count;
+    for (int i = 0; i < wm->popup_count; i++)
       r.pins[r.npins++] = wm->popups[i];
   }
   if (!ensure_retired_capacity(retired_count + 1)) {
     log_error("retire: cannot track lib %s, leaving it loaded",
               owner ? owner : "?");
+    free(r.pins);
     owner_strfree(&r.uniq);
     owner_tag_clear(&r.tag);
     return false;
@@ -301,6 +301,10 @@ static void sweep_retired_libs(void) {
       log_info("deferring unload of retired lib %s", owner ? owner : "");
       purge_defer(owner, NULL, retired[i].tag.gen);
       defer_unload(retired[i].handle, retired[i].uniq, owner);
+      free(retired[i].pins);
+      retired[i].pins = NULL;
+      retired[i].npins = 0;
+      retired[i].pins_cap = 0;
       owner_strfree(&retired[i].uniq);
       owner_tag_clear(&retired[i].tag);
     }
@@ -538,7 +542,10 @@ static bool load_single(const char *dir, const char *filename) {
       return true;
 
   atomic_store_explicit(&feature_load_in_progress, true, memory_order_release);
+  const char *prev_owner = owner_current();
+  owner_current_set(full);
   LibHandle h = Platform_LoadLibrary(full);
+  owner_current_set(prev_owner);
   atomic_store_explicit(&feature_load_in_progress, false, memory_order_release);
   if (!h) {
     log_error("dlopen %s failed: %s", full, Platform_GetLoadError());
@@ -1065,6 +1072,7 @@ static void feature_loader_unload_all_locked(bool include_retired) {
     for (int i = 0; i < retired_count; i++) {
       purge_defer(retired[i].tag.owner, NULL, retired[i].tag.gen);
       defer_unload(retired[i].handle, retired[i].uniq, retired[i].tag.owner);
+      free(retired[i].pins);
       owner_strfree(&retired[i].uniq);
       owner_tag_clear(&retired[i].tag);
     }
@@ -1214,7 +1222,10 @@ static bool feature_reload_prepare(const char *src, const char *base,
     return false;
   }
   atomic_store_explicit(&feature_load_in_progress, true, memory_order_release);
+  const char *prev_owner = owner_current();
+  owner_current_set(uniquepath);
   LibHandle h = Platform_LoadLibrary(uniquepath);
+  owner_current_set(prev_owner);
   atomic_store_explicit(&feature_load_in_progress, false, memory_order_release);
   if (!h) {
     log_error("reload %s failed: %s%s", name, Platform_GetLoadError(), context);
@@ -1222,7 +1233,8 @@ static bool feature_reload_prepare(const char *src, const char *base,
     free(uniquepath);
     return false;
   }
-  if (!feature_init_of(h)) {
+  FeatureInitFn init = feature_init_of(h);
+  if (!init) {
     log_error("reload %s: no init symbol%s", name, context);
     purge_failed_library(h, uniquepath);
     Platform_UnloadLibrary(h);

@@ -23,7 +23,11 @@ void owner_tag_set_for_func(OwnerTag *tag, void *fn, unsigned gen) {
   if (!tag)
     return;
   owner_strfree(&tag->owner);
-  tag->owner = owner_resolve_for_func_alloc(fn);
+  OwnerToken token = owner_token_current();
+  if (owner_token_valid(token))
+    tag->owner = owner_strdup(token.path);
+  else
+    tag->owner = owner_resolve_for_func_alloc(fn);
   tag->gen = gen;
 }
 

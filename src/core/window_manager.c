@@ -392,22 +392,39 @@ void event_bus_trigger(Event event) {
     if (event_registry[event][i].cb)
       count++;
   void (**snapshot)(void) = NULL;
+  char **owners = NULL;
   if (count) {
     snapshot = malloc(count * sizeof(*snapshot));
-    if (!snapshot) {
+    owners = calloc(count, sizeof(*owners));
+    if (!snapshot || !owners) {
       log_error("event_bus_trigger: out of memory");
+      free(snapshot);
+      free(owners);
       event_bus_unlock();
       return;
     }
     size_t n = 0;
-    for (size_t i = 0; i < arrlenu(event_registry[event]); ++i)
-      if (event_registry[event][i].cb)
-        snapshot[n++] = event_registry[event][i].cb;
+    for (size_t i = 0; i < arrlenu(event_registry[event]); ++i) {
+      if (!event_registry[event][i].cb)
+        continue;
+      snapshot[n] = event_registry[event][i].cb;
+      owners[n] = event_registry[event][i].tag.owner
+                      ? owner_strdup(event_registry[event][i].tag.owner)
+                      : NULL;
+      n++;
+    }
   }
   event_bus_unlock();
+  const char *prev_owner = owner_current();
   for (size_t i = 0; i < count; ++i) {
-    if (snapshot[i])
-      snapshot[i]();
+    if (!snapshot[i])
+      continue;
+    owner_current_set(owners[i]);
+    snapshot[i]();
   }
+  owner_current_set(prev_owner);
+  for (size_t i = 0; i < count; ++i)
+    owner_strfree(&owners[i]);
+  free(owners);
   free(snapshot);
 }

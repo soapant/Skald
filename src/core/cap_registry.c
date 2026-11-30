@@ -50,13 +50,19 @@ unsigned cap_generation(void) {
 }
 
 void cap_register_abi(const char *key, unsigned abi, void *fn) {
+  cap_register_abi_owner(key, abi, fn, owner_token_current());
+}
+
+void cap_register_abi_owner(const char *key, unsigned abi, void *fn,
+                            OwnerToken owner_token) {
   if (!key || !key[0] || !fn)
     return;
   unsigned gen = atomic_load_explicit(&cap_gen, memory_order_acquire);
   if (!cap_lock())
     return;
 
-  char *owner = owner_resolve_for_func_alloc(fn);
+  char *owner = owner_token_valid(owner_token) ? owner_strdup(owner_token.path)
+                                                : owner_resolve_for_func_alloc(fn);
 
   for (size_t i = 0; i < cap_count; i++) {
     if (!caps[i].key || strcmp(caps[i].key, key) != 0)
@@ -85,7 +91,7 @@ void cap_register_abi(const char *key, unsigned abi, void *fn) {
   Cap *c = arraddnptr(caps, 1);
   memset(c, 0, sizeof(*c));
   c->key = owner_strdup(key);
-  owner_tag_set_for_func(&c->tag, fn, gen);
+  owner_tag_set(&c->tag, owner, gen);
   c->abi = abi;
   c->fn = fn;
   atomic_fetch_add_explicit(&cap_gen, 1, memory_order_acq_rel);
@@ -123,11 +129,23 @@ void cap_bind_declare(const char *key, void *consumer_fn) {
 }
 
 void cap_bind_declare_abi(const char *key, unsigned abi, void *consumer_fn) {
-  if (!key || !key[0] || !consumer_fn) {
+  OwnerToken token = owner_token_current();
+  if (owner_token_valid(token)) {
+    cap_bind_declare_abi_owner(key, abi, token);
     return;
   }
-
   char *consumer = owner_resolve_for_func_alloc(consumer_fn);
+  if (consumer && consumer[0])
+    cap_bind_declare_abi_owner(key, abi, owner_token_make(consumer));
+  owner_strfree(&consumer);
+}
+
+void cap_bind_declare_abi_owner(const char *key, unsigned abi,
+                                OwnerToken owner_token) {
+  if (!key || !key[0] || !owner_token_valid(owner_token))
+    return;
+
+  char *consumer = owner_strdup(owner_token.path);
   if (!consumer || !consumer[0]) {
     owner_strfree(&consumer);
     return;

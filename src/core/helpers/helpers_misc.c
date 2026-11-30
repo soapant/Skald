@@ -26,19 +26,22 @@
 #include "deps/log.h"
 #include "core/owner_purge.h"
 
-static atomic_flag lazy_mutex_flag = ATOMIC_FLAG_INIT;
-
 void *lazy_mutex_get(void **slot) {
   if (!slot)
     return NULL;
-  while (atomic_flag_test_and_set_explicit(&lazy_mutex_flag,
-                                           memory_order_acquire)) {
+  void *mutex = __atomic_load_n(slot, __ATOMIC_ACQUIRE);
+  if (mutex)
+    return mutex;
+  void *created = Platform_MutexCreate();
+  if (!created)
+    return NULL;
+  void *expected = NULL;
+  if (__atomic_compare_exchange_n(slot, &expected, created, false,
+                                  __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    return created;
   }
-  if (!*slot)
-    *slot = Platform_MutexCreate();
-  void *mutex = *slot;
-  atomic_flag_clear_explicit(&lazy_mutex_flag, memory_order_release);
-  return mutex;
+  Platform_MutexDestroy(created);
+  return expected;
 }
 
 unsigned long rgb_to_hex(unsigned long win_color) {
@@ -224,12 +227,38 @@ bool key_is_super_pressed(void) {
 
 static KeyInterceptorFn key_interceptor = NULL;
 static char *key_interceptor_owner = NULL;
+static __thread const char *owner_current_tls = NULL;
+
+const char *owner_current(void) {
+  if (owner_current_tls && owner_current_tls[0])
+    return owner_current_tls;
+  return slua_current_owner();
+}
+
+void owner_current_set(const char *owner) { owner_current_tls = owner; }
+
+void owner_current_clear(void) { owner_current_tls = NULL; }
+
+OwnerToken owner_token_current(void) { return owner_token_make(owner_current()); }
+
+OwnerToken owner_token_make(const char *path) {
+  OwnerToken token = {0};
+  token.path = (path && path[0]) ? path : NULL;
+  return token;
+}
+
+bool owner_token_valid(OwnerToken token) { return token.path && token.path[0]; }
 
 void key_register_interceptor(KeyInterceptorFn fn) {
   key_interceptor = fn;
   owner_strfree(&key_interceptor_owner);
-  if (fn)
-    key_interceptor_owner = owner_resolve_for_func_alloc((void *)fn);
+  if (fn) {
+    OwnerToken token = owner_token_current();
+    if (owner_token_valid(token))
+      key_interceptor_owner = owner_strdup(token.path);
+    if (!key_interceptor_owner)
+      key_interceptor_owner = owner_resolve_for_func_alloc((void *)fn);
+  }
 }
 
 OWNER_PURGE_REGISTER2(key_purge_interceptor_owner)
@@ -311,12 +340,12 @@ bool owner_module_matches(const char *owner, const char *a, const char *b) {
 }
 
 char *owner_resolve_for_func_alloc(void *fn) {
-  const char *lua_owner = slua_current_owner();
-  if (lua_owner && lua_owner[0]) {
-    size_t n = strlen(lua_owner) + 1;
+  const char *cur = owner_current();
+  if (cur && cur[0]) {
+    size_t n = strlen(cur) + 1;
     char *copy = malloc(n);
     if (copy)
-      memcpy(copy, lua_owner, n);
+      memcpy(copy, cur, n);
     return copy;
   }
   if (!fn)
@@ -328,6 +357,12 @@ void owner_resolve_for_func(void *fn, char *out, size_t n) {
   if (!out || n == 0)
     return;
   out[0] = '\0';
+  const char *cur = owner_current();
+  if (cur && cur[0]) {
+    snprintf(out, n, "%s", cur);
+    out[n - 1] = '\0';
+    return;
+  }
   if (!fn)
     return;
   Platform_GetModuleOwnerPath(fn, out, n);
