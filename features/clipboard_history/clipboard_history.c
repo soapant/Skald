@@ -11,6 +11,7 @@
 #define CLIP_PREVIEW_W 600
 #define CLIP_PREVIEW_H 400
 #define CH_PREVIEW_MAX 200
+#define CH_SUB_COLOR sk_color_lerp(COLOR_BG, SK_BLACK, 0.4f)
 
 static int ch_scroll_y = 0;
 static char ch_scroll_key[512] = {0};
@@ -385,13 +386,17 @@ static bool clipboard_history_enter(PromptState *state) {
 }
 
 static void clipboard_history_render_image(PromptState *state,
-                                           const ChEntry *entry) {}
+                                           const ChEntry *entry) {
+  sk_image_draw(.x = CLIP_PREVIEW_X, .y = CLIP_PREVIEW_Y, .w = CLIP_PREVIEW_W,
+               .h = CLIP_PREVIEW_H,
+               .path=entry->data);
+}
 
 static void clipboard_history_render_text(PromptState *state,
                                           const ChEntry *entry) {
   sk_rect_draw(.x = CLIP_PREVIEW_X, .y = CLIP_PREVIEW_Y, .w = CLIP_PREVIEW_W,
                .h = CLIP_PREVIEW_H,
-               .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.4f), .radius = 4,
+               .color = CH_SUB_COLOR, .radius = 4,
                .filled = true);
 
   sk_text_draw_scrolled(.name = "ch_text", .x = CLIP_PREVIEW_X,
@@ -405,7 +410,7 @@ static void clipboard_history_render(PromptState *state) {
   sk_editbox_place(.w = CLIP_AREA_WIDTH);
   sk_rect_draw(.x = 0, .y = 50, .w = CLIP_AREA_WIDTH,
                .h = state->height,
-               .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.4f), .radius = 4,
+               .color = CH_SUB_COLOR, .radius = 4,
                .filled = true);
 
   if (!sk_listbox_begin(.lb = state->lb, .item_height = FontSize * 2,
@@ -427,11 +432,15 @@ static void clipboard_history_render(PromptState *state) {
       clipboard_history_render_image(state, selected);
     else
       clipboard_history_render_text(state, selected);
+
+    sk_text_draw(.text="Press Enter To Copy",.x=CLIP_AREA_WIDTH * 1.1,.y=state->height - 50);
   }
 
   sk_line_draw(.x1 = CLIP_AREA_WIDTH, .y1 = 0, .x2 = CLIP_AREA_WIDTH,
                .y2 = state->height, .color = COLOR_BORDER);
-  sk_line_draw(.x1 = 0, .y1 = 50, .x2 = CLIP_AREA_WIDTH, .y2 = 50,
+
+
+  sk_line_draw(.x1 = 0, .y1 = 50, .x2 = CLIP_AREA_WIDTH - 3, .y2 = 50,
                .color = COLOR_BORDER);
 
 }
