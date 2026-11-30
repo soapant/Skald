@@ -1380,6 +1380,8 @@ void sk_feature_reload(const char *name);
 
 int sk_feature_reload_all(void);
 
+int sk_feature_reload_failures(void);
+
 int sk_process_pid(void);
 
 void sk_cap_register_abi(const char *key, unsigned abi, void *fn);

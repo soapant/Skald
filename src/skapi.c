@@ -2948,7 +2948,11 @@ void sk_feature_reload(const char *name) { feature_loader_reload(name); }
 int sk_process_pid(void) { return sk_process_pid_platform(); }
 
 int sk_feature_reload_all(void) {
-  return feature_loader_build_stale_sources(true, false);
+  return feature_loader_build_stale_sources(true, true);
+}
+
+int sk_feature_reload_failures(void) {
+  return feature_loader_reload_failure_count();
 }
 
 bool sk_hotkey_down(SkKey key) {

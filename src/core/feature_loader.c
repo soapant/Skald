@@ -91,6 +91,7 @@ typedef struct {
 
 static int reload_seq = 0;
 static atomic_bool feature_load_in_progress = false;
+static int g_reload_last_failed;
 
 static LoadedFeature *features = NULL;
 static int feature_count = 0;
@@ -236,6 +237,10 @@ static void teardown_flush(void) {
 }
 
 int feature_loader_pending_unload_count(void) { return defer_unload_count; }
+
+int feature_loader_reload_failure_count(void) {
+  return g_reload_last_failed;
+}
 
 void feature_loader_drain_retired_unloads(void) {
   teardown_flush();
@@ -730,6 +735,18 @@ static FailedFeature *s_failed;
 
 static void feature_mark_failed(const char *dir, long long mtime,
                                 const char *src_path) {
+  for (size_t i = 0; i < s_failed_count; i++) {
+    if (strncmp(s_failed[i].dir, dir, sizeof(s_failed[i].dir)) == 0) {
+      s_failed[i].src_mtime = mtime;
+      s_failed[i].src_size = 0;
+      s_failed[i].src_hash = 0;
+      if (src_path) {
+        Platform_FileInfo(src_path, NULL, &s_failed[i].src_size);
+        reload_lib_content_hash(src_path, &s_failed[i].src_hash);
+      }
+      return;
+    }
+  }
   FailedFeature *f = arraddnptr(s_failed, 1);
   if (!f)
     return;
@@ -743,6 +760,15 @@ static void feature_mark_failed(const char *dir, long long mtime,
   if (src_path) {
     Platform_FileInfo(src_path, NULL, &f->src_size);
     reload_lib_content_hash(src_path, &f->src_hash);
+  }
+}
+
+static void feature_clear_failed(const char *dir) {
+  for (size_t i = 0; i < s_failed_count; i++) {
+    if (strncmp(s_failed[i].dir, dir, sizeof(s_failed[i].dir)) == 0) {
+      arrdelswap(s_failed, i);
+      return;
+    }
   }
 }
 
@@ -832,10 +858,7 @@ static void build_mutex_init(void) { lazy_mutex_get(&build_mutex); }
 
 static void note_feature_built(const char *ent_name, const char *dll,
                                long long src_mtime) {
-  for (size_t fi = 0; fi < s_failed_count; fi++) {
-    if (strncmp(s_failed[fi].dir, ent_name, sizeof(s_failed[fi].dir)) == 0)
-      s_failed[fi].src_mtime = 0;
-  }
+  feature_clear_failed(ent_name);
   struct utimbuf times;
   times.actime = (time_t)src_mtime;
   times.modtime = (time_t)src_mtime;
@@ -857,6 +880,7 @@ static int finish_hot_build(const char *ent_name, const char *src,
                             const char *dll, const char *out,
                             long long src_mtime, bool ok) {
   bool persisted = false;
+  int failed_before = g_reload_last_failed;
   if (ok)
     ok = feature_loader_reload_from(ent_name, out);
   if (ok)
@@ -864,6 +888,8 @@ static int finish_hot_build(const char *ent_name, const char *src,
   remove(out);
   if (!ok) {
     feature_mark_failed(ent_name, src_mtime, src);
+    if (g_reload_last_failed == failed_before)
+      g_reload_last_failed++;
     return 0;
   }
   if (persisted)
@@ -945,6 +971,8 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
     return 0;
   if (!FeaturePath || !FeaturePath[0])
     return 0;
+  if (hot_reload)
+    g_reload_last_failed = 0;
   if (!hot_reload) {
     Platform_MkdirIfNotExists("build");
     Platform_MkdirIfNotExists("build/features");
@@ -1005,16 +1033,18 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
         break;
       }
     }
-    if (known_bad)
+    if (known_bad && !hot_reload)
       continue;
+    if (known_bad && hot_reload)
+      feature_clear_failed(ent_name);
     if (hot_reload && synchronous) {
       char out_path[1024];
       snprintf(out_path, sizeof(out_path), "%.1000s.tmp.%u", dll,
                atomic_fetch_add_explicit(&build_seq, 1, memory_order_relaxed) +
                    1);
       bool ok = reload_lib_compile(src, out_path, "feature build");
-      finish_hot_build(ent_name, src, dll, out_path, src_mtime, ok);
-      done++;
+      if (finish_hot_build(ent_name, src, dll, out_path, src_mtime, ok))
+        done++;
       continue;
     }
     if (hot_reload) {
@@ -1031,6 +1061,7 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
         log_warn("feature build queue full, skipping hot reload for %s",
                  ent_name);
         feature_mark_failed(ent_name, src_mtime, src);
+        g_reload_last_failed++;
         continue;
       }
       atomic_store_explicit(&reload_session_active, true, memory_order_release);
@@ -1255,6 +1286,7 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
   if (atomic_load_explicit(&feature_load_in_progress, memory_order_acquire)) {
     log_warn("reload of '%s' ignored while a feature library is initializing",
              name);
+    g_reload_last_failed++;
     return false;
   }
   LOCK();
@@ -1263,7 +1295,10 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
     if (features[i].name && strcmp(features[i].name, name) == 0) {
       if (features[i].lua) {
         UNLOCK();
-        return slua_reload(name);
+        bool ok = slua_reload(name);
+        if (!ok)
+          g_reload_last_failed++;
+        return ok;
       }
       char *path_copy = owner_strdup(features[i].path);
       const char *base = path_copy ? path_copy : "";
@@ -1274,6 +1309,7 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
       if (!feature_reload_prepare(src, base, name, " (keeping old)",
                                   &uniquepath, &h)) {
         owner_strfree(&path_copy);
+        g_reload_last_failed++;
         UNLOCK();
         return false;
       }
@@ -1288,6 +1324,7 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
         free(uniquepath);
         owner_strfree(&retire_owner);
         owner_strfree(&path_copy);
+        g_reload_last_failed++;
         UNLOCK();
         teardown_flush();
         return false;
@@ -1315,12 +1352,14 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
   if (src_path && src_path[0]) {
     if (!ensure_feature_capacity(feature_count + 1)) {
       log_error("reload %s: feature table full, new feature not loaded", name);
+      g_reload_last_failed++;
       UNLOCK();
       return false;
     }
     manifest_write_baseline(name);
     char new_src[512];
     if (!fl_copy(new_src, sizeof(new_src), src_path)) {
+      g_reload_last_failed++;
       UNLOCK();
       return false;
     }
@@ -1329,6 +1368,7 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
     if (!feature_reload_prepare(src_path, new_src, name,
                                 " (new feature, not loaded)", &uniquepath,
                                 &h)) {
+      g_reload_last_failed++;
       UNLOCK();
       return false;
     }
@@ -1364,6 +1404,8 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
     return false;
   }
   bool ok = load_single("build/features", file);
+  if (!ok)
+    g_reload_last_failed++;
   UNLOCK();
   log_info("feature_loader_reload completed");
   return ok;

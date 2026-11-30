@@ -1606,9 +1606,22 @@ static void cc_on_close(void) {
 
 static void cc_reload(void) {
   int features = sk_feature_reload_all();
+  int failed = sk_feature_reload_failures();
   int config = sk_config_reload();
-  char msg[128];
-  if (features > 0 && config)
+  char msg[160];
+  if (failed > 0 && features > 0 && config)
+    snprintf(msg, sizeof(msg), "Reloaded %d Feature%s, %d Failed, And Config",
+             features, features == 1 ? "" : "s", failed);
+  else if (failed > 0 && features > 0)
+    snprintf(msg, sizeof(msg), "Reloaded %d Feature%s, %d Failed", features,
+             features == 1 ? "" : "s", failed);
+  else if (failed > 0 && config)
+    snprintf(msg, sizeof(msg), "Reload Failed For %d Feature%s, Config Reloaded",
+             failed, failed == 1 ? "" : "s");
+  else if (failed > 0)
+    snprintf(msg, sizeof(msg), "Reload Failed For %d Feature%s", failed,
+             failed == 1 ? "" : "s");
+  else if (features > 0 && config)
     snprintf(msg, sizeof(msg), "Reloaded %d Feature%s And Config", features,
              features == 1 ? "" : "s");
   else if (features > 0)
