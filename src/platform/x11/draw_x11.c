@@ -667,6 +667,31 @@ bool Platform_DrawRectRaw(DrawRectRawSpec spec) {
     return true;
   }
 
+  if (!want_round && t * 2 <= w && t * 2 <= h) {
+    XftColor col;
+    x11_xft_color_cached(&(X11XftColorCached){.dpy = g_draw_dpy,
+                                              .vis = g_draw_vis,
+                                              .cmap = g_draw_cmap,
+                                              .hex = color,
+                                              .alpha = target_alpha,
+                                              .out = &col});
+    const DrawCanvas *ds = draw_state_get();
+    bool clipped = ds->clip_y1 > ds->clip_y0;
+    if (clipped) {
+      int clip_h = ds->clip_y1 - ds->clip_y0;
+      XRectangle clip = {0, (short)ds->clip_y0, 65535,
+                         (unsigned short)(clip_h > 65535 ? 65535 : clip_h)};
+      XftDrawSetClipRectangles(g_draw_xd, 0, 0, &clip, 1);
+    }
+    XftDrawRect(g_draw_xd, &col, x - t, y - t, w + 2 * t, t);
+    XftDrawRect(g_draw_xd, &col, x - t, y + h, w + 2 * t, t);
+    XftDrawRect(g_draw_xd, &col, x - t, y, t, h);
+    XftDrawRect(g_draw_xd, &col, x + w, y, t, h);
+    if (clipped)
+      XftDrawSetClip(g_draw_xd, None);
+    return true;
+  }
+
   {
     float r2 = (float)r;
     float alpha = (float)target_alpha / 65535.0f;
