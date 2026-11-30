@@ -2713,22 +2713,40 @@ SkWidget *sk_widget_create(const SkWidgetSpec *spec) {
     return NULL;
   SkWidgetSpec copy = *spec;
   if (copy.monitor_name && copy.monitor_name[0]) {
-    int n = sk_monitor_count();
-    int found = -1;
-    for (int i = 0; i < n; i++) {
-      SkMonitorInfo info;
-      if (!sk_monitor_at(i, &info))
-        continue;
-      if (strcmp(info.name, copy.monitor_name) == 0) {
-        found = i;
-        break;
+    if (strcmp(copy.monitor_name, "auto") == 0) {
+      int mx = 0, my = 0, mw = 0, mh = 0;
+      Platform_GetMonitorGeometry(&mx, &my, &mw, &mh);
+      int n = sk_monitor_count();
+      int found = -1;
+      for (int i = 0; i < n; i++) {
+        SkMonitorInfo info;
+        if (!sk_monitor_at(i, &info))
+          continue;
+        if (mx == info.x && my == info.y && mw == info.w && mh == info.h) {
+          found = i;
+          break;
+        }
       }
+      if (found >= 0)
+        copy.monitor = found;
+    } else {
+      int n = sk_monitor_count();
+      int found = -1;
+      for (int i = 0; i < n; i++) {
+        SkMonitorInfo info;
+        if (!sk_monitor_at(i, &info))
+          continue;
+        if (strcmp(info.name, copy.monitor_name) == 0) {
+          found = i;
+          break;
+        }
+      }
+      if (found >= 0)
+        copy.monitor = found;
+      else
+        log_warn("sk_widget: monitor '%s' not found, using primary",
+                 copy.monitor_name);
     }
-    if (found >= 0)
-      copy.monitor = found;
-    else
-      log_warn("sk_widget: monitor '%s' not found, using primary",
-               copy.monitor_name);
   }
   return widget_create(&copy, __builtin_return_address(0));
 }
