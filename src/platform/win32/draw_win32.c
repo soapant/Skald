@@ -409,6 +409,73 @@ static bool draw_rect_raw_body(DrawRectRawSpec spec) {
   return true;
 }
 
+bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
+  if (!g_draw_hdc)
+    return false;
+
+  const DrawCanvas *ds = draw_state_get();
+  int saved_clip = 0;
+  if (ds->clip_y1 > ds->clip_y0) {
+    saved_clip = SaveDC(g_draw_hdc);
+    if (saved_clip)
+      IntersectClipRect(g_draw_hdc, 0, ds->clip_y0, 65535, ds->clip_y1);
+  }
+
+  POINT pts[3] = {{spec.x1, spec.y1}, {spec.x2, spec.y2}, {spec.x3, spec.y3}};
+  for (int i = 0; i < 3; i++) {
+    pts[i].x += ds->off_x;
+    pts[i].y += ds->off_y;
+  }
+  int min_x = pts[0].x, max_x = pts[0].x;
+  int min_y = pts[0].y, max_y = pts[0].y;
+  for (int i = 1; i < 3; i++) {
+    if (pts[i].x < min_x) min_x = pts[i].x;
+    if (pts[i].x > max_x) max_x = pts[i].x;
+    if (pts[i].y < min_y) min_y = pts[i].y;
+    if (pts[i].y > max_y) max_y = pts[i].y;
+  }
+  int t = draw_thickness_px(spec.thickness);
+  if (t <= 0)
+    t = 1;
+  if (spec.filled)
+    draw_measure_track(min_x, min_y, max_x - min_x, max_y - min_y);
+  else
+    draw_measure_track(min_x - t, min_y - t, max_x - min_x + 2 * t,
+                       max_y - min_y + 2 * t);
+
+  int saved = 0;
+  if (spec.angle != 0.0f) {
+    float cx = (float)(spec.x1 + spec.x2 + spec.x3) / 3.0f + (float)ds->off_x;
+    float cy = (float)(spec.y1 + spec.y2 + spec.y3) / 3.0f + (float)ds->off_y;
+    saved = win32_rotate_begin(g_draw_hdc, spec.angle, cx, cy);
+  }
+
+  COLORREF col = win32_resolve_color(spec.color, spec.opaque);
+  if (spec.filled) {
+    HBRUSH brush = CreateSolidBrush(col);
+    HGDIOBJ old_br = SelectObject(g_draw_hdc, brush);
+    HGDIOBJ old_pen = SelectObject(g_draw_hdc, GetStockObject(NULL_PEN));
+    Polygon(g_draw_hdc, pts, 3);
+    SelectObject(g_draw_hdc, old_pen);
+    SelectObject(g_draw_hdc, old_br);
+    DeleteObject(brush);
+  } else {
+    HPEN pen = CreatePen(PS_SOLID, t, col);
+    HGDIOBJ old_pen = SelectObject(g_draw_hdc, pen);
+    HGDIOBJ old_br = SelectObject(g_draw_hdc, GetStockObject(NULL_BRUSH));
+    Polygon(g_draw_hdc, pts, 3);
+    SelectObject(g_draw_hdc, old_br);
+    SelectObject(g_draw_hdc, old_pen);
+    DeleteObject(pen);
+  }
+
+  if (saved)
+    win32_rotate_end(g_draw_hdc, saved);
+  if (saved_clip)
+    RestoreDC(g_draw_hdc, saved_clip);
+  return true;
+}
+
 int Platform_GetTextLineHeight(int font_size) {
   if (font_size <= 0)
     font_size = FontSize;

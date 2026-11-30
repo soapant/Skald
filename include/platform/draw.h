@@ -63,6 +63,15 @@ typedef struct {
 } DrawRectRawSpec;
 
 typedef struct {
+  int x1, y1, x2, y2, x3, y3;
+  unsigned long color;
+  bool opaque;
+  float thickness;
+  bool filled;
+  float angle;
+} DrawTriangleRawSpec;
+
+typedef struct {
   int x1, y1, x2, y2;
   unsigned long color;
   float thickness;
@@ -113,6 +122,7 @@ typedef struct {
 } MeasureTextWidth;
 
 bool Platform_DrawRectRaw(DrawRectRawSpec spec);
+bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec);
 bool Platform_DrawLineRaw(DrawLineRaw spec);
 bool Platform_DrawCircleRaw(DrawCircleRaw spec);
 bool Platform_DrawTextRaw(DrawTextRaw spec);

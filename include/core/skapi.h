@@ -36,6 +36,7 @@ typedef WidgetState SkWidgetState;
 typedef WidgetRenderFn SkWidgetRenderFn;
 typedef ConfigHotkeyRegister SkConfigHotkeyRegister;
 typedef DrawRect SkRect;
+typedef DrawTriangle SkTriangle;
 typedef Line SkLine;
 typedef Circle SkCircle;
 typedef Pos SkPos;
@@ -447,6 +448,8 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SK_DRAW_ALPHA_TRANSPARENT 128
 #define sk_rect_draw(...)                                                      \
   ski_rect_draw(&(DrawRect){.border = EnableBorders, __VA_ARGS__})
+#define sk_triangle_draw(...)                                                  \
+  ski_triangle_draw(&(DrawTriangle){.border = EnableBorders, __VA_ARGS__})
 #define sk_line_draw(...) ski_line_draw(&(Line){__VA_ARGS__})
 #define sk_circle_draw(...) ski_circle_draw(&(Circle){__VA_ARGS__})
 #define sk_scroll_area_begin(...)                                              \
@@ -1001,6 +1004,8 @@ void sk_widget_hide(SkWidget *widget);
 void sk_widget_destroy(SkWidget *widget);
 
 bool ski_rect_draw(const SkRect *spec);
+
+bool ski_triangle_draw(const SkTriangle *spec);
 
 bool ski_line_draw(const SkLine *spec);
 

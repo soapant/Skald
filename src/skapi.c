@@ -1833,6 +1833,28 @@ bool ski_rect_draw(const DrawRect *spec) {
   return ok;
 }
 
+bool ski_triangle_draw(const DrawTriangle *spec) {
+  if (!spec)
+    return false;
+  if (search_index_current())
+    return true;
+  bool transparent = spec->transparent;
+  bool ok = Platform_DrawTriangleRaw((DrawTriangleRawSpec){
+      .x1 = spec->x1, .y1 = spec->y1, .x2 = spec->x2, .y2 = spec->y2,
+      .x3 = spec->x3, .y3 = spec->y3, .color = draw_color(spec->color),
+      .opaque = !transparent, .thickness = spec->thickness,
+      .filled = spec->filled, .angle = spec->angle});
+  if (!spec->border)
+    return ok;
+  Platform_DrawTriangleRaw((DrawTriangleRawSpec){
+      .x1 = spec->x1, .y1 = spec->y1, .x2 = spec->x2, .y2 = spec->y2,
+      .x3 = spec->x3, .y3 = spec->y3, .color = rgb_to_hex(COLOR_BORDER),
+      .opaque = !transparent,
+      .thickness = spec->thickness > 0.0f ? spec->thickness : 1.0f,
+      .filled = false, .angle = spec->angle});
+  return ok;
+}
+
 int sk_random_between(int min, int max) {
   if (max < min) {
     int t = min;

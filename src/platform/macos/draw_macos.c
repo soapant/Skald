@@ -49,6 +49,11 @@ bool Platform_DrawRectRaw(DrawRectRawSpec spec) {
   return true;
 }
 
+bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
+  (void)spec;
+  return true;
+}
+
 bool Platform_DrawLineRaw(DrawLineRaw spec) {
   (void)spec;
   return true;

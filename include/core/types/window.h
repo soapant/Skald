@@ -96,6 +96,16 @@ typedef struct {
 } DrawRect;
 
 typedef struct {
+  int x1, y1, x2, y2, x3, y3;
+  unsigned long color;
+  float thickness;
+  bool transparent;
+  bool filled;
+  float angle;
+  bool border;
+} DrawTriangle;
+
+typedef struct {
   int x1, y1, x2, y2;
   unsigned long color;
   float thickness;

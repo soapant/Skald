@@ -681,6 +681,122 @@ bool Platform_DrawRectRaw(DrawRectRawSpec spec) {
   }
 }
 
+bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
+  if (!x11_raw_can_draw())
+    return false;
+
+  const DrawCanvas *ds = draw_state_get();
+  float src[3][2] = {{spec.x1 + ds->off_x, spec.y1 + ds->off_y},
+                     {spec.x2 + ds->off_x, spec.y2 + ds->off_y},
+                     {spec.x3 + ds->off_x, spec.y3 + ds->off_y}};
+  float cx = (src[0][0] + src[1][0] + src[2][0]) / 3.0f;
+  float cy = (src[0][1] + src[1][1] + src[2][1]) / 3.0f;
+  float rad = spec.angle * (float)(M_PI / 180.0);
+  float ca = cosf(rad), sa = sinf(rad);
+  float pts[3][2];
+  for (int i = 0; i < 3; i++) {
+    float dx = src[i][0] - cx, dy = src[i][1] - cy;
+    pts[i][0] = cx + ca * dx - sa * dy;
+    pts[i][1] = cy + sa * dx + ca * dy;
+  }
+
+  int t = draw_thickness_px(spec.thickness);
+  if (t <= 0)
+    t = 1;
+  int pad = t / 2 + 2;
+  int min_x = (int)floorf(pts[0][0]), max_x = (int)ceilf(pts[0][0]);
+  int min_y = (int)floorf(pts[0][1]), max_y = (int)ceilf(pts[0][1]);
+  for (int i = 1; i < 3; i++) {
+    int ix = (int)floorf(pts[i][0]), ax = (int)ceilf(pts[i][0]);
+    int iy = (int)floorf(pts[i][1]), ay = (int)ceilf(pts[i][1]);
+    if (ix < min_x) min_x = ix;
+    if (ax > max_x) max_x = ax;
+    if (iy < min_y) min_y = iy;
+    if (ay > max_y) max_y = ay;
+  }
+  int bx = min_x - pad, by = min_y - pad;
+  int w = max_x - min_x + 2 * pad + 1;
+  int h = max_y - min_y + 2 * pad + 1;
+  if (w <= 0 || h <= 0 || w > 8192 || h > 8192)
+    return false;
+
+  unsigned char *buf = calloc((size_t)w * (size_t)h * 4, 1);
+  if (!buf)
+    return false;
+  float lx[3], ly[3];
+  for (int i = 0; i < 3; i++) {
+    lx[i] = pts[i][0] - (float)bx + 0.5f;
+    ly[i] = pts[i][1] - (float)by + 0.5f;
+  }
+  float area = (lx[1] - lx[0]) * (ly[2] - ly[0]) -
+               (ly[1] - ly[0]) * (lx[2] - lx[0]);
+  if (fabsf(area) < 1e-6f) {
+    free(buf);
+    return false;
+  }
+  float sign = area > 0.0f ? 1.0f : -1.0f;
+  float cr = (float)((spec.color >> 16) & 0xFF);
+  float cg = (float)((spec.color >> 8) & 0xFF);
+  float cb = (float)(spec.color & 0xFF);
+  float alpha_base = spec.opaque ? 1.0f
+                                 : (float)opacity_alpha16() / 65535.0f;
+
+  for (int py = 0; py < h; py++) {
+    for (int px = 0; px < w; px++) {
+      float qx = (float)px, qy = (float)py;
+      float cov;
+      if (spec.filled) {
+        cov = 1.0f;
+        for (int e = 0; e < 3; e++) {
+          int n = (e + 1) % 3;
+          float ex = lx[n] - lx[e], ey = ly[n] - ly[e];
+          float len = sqrtf(ex * ex + ey * ey);
+          if (len < 1e-6f)
+            continue;
+          float d = ((qy - ly[e]) * ex - (qx - lx[e]) * ey) / len * sign;
+          if (d < cov)
+            cov = d;
+        }
+        cov += 0.5f;
+      } else {
+        cov = 1.0f;
+        for (int e = 0; e < 3 && cov > 0.0f; e++) {
+          int n = (e + 1) % 3;
+          float ax = lx[e], ay = ly[e];
+          float ex = lx[n] - ax, ey = ly[n] - ay;
+          float denom = ex * ex + ey * ey;
+          float u = 0.0f;
+          if (denom > 1e-6f) {
+            u = ((qx - ax) * ex + (qy - ay) * ey) / denom;
+            if (u < 0.0f) u = 0.0f;
+            if (u > 1.0f) u = 1.0f;
+          }
+          float dx = qx - (ax + u * ex), dy = qy - (ay + u * ey);
+          float d = sqrtf(dx * dx + dy * dy);
+          float edge_cov = (float)t * 0.5f - d + 0.5f;
+          if (edge_cov < cov)
+            cov = edge_cov;
+        }
+      }
+      if (cov <= 0.0f)
+        continue;
+      if (cov > 1.0f)
+        cov = 1.0f;
+      float a8 = alpha_base * cov;
+      unsigned char A = (unsigned char)(a8 * 255.0f + 0.5f);
+      if (A == 0)
+        continue;
+      size_t o = ((size_t)py * (size_t)w + (size_t)px) * 4;
+      buf[o + 0] = (unsigned char)(cb * a8 + 0.5f);
+      buf[o + 1] = (unsigned char)(cg * a8 + 0.5f);
+      buf[o + 2] = (unsigned char)(cr * a8 + 0.5f);
+      buf[o + 3] = A;
+    }
+  }
+  draw_measure_track(bx, by, w, h);
+  return blit_argb_buf(buf, w, h, bx, by, true, true);
+}
+
 static unsigned char *line_argb_buffer(const int x1, const int y1, const int x2,
                                        const int y2, const int w, const int h,
                                        const unsigned long color,
