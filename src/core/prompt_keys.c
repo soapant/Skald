@@ -426,7 +426,11 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
     log_info("keys: tab shift=%d boxes=%d active=%d", shift ? 1 : 0,
              state->editbox_count, state->active_editbox);
     editbox_registry_cycle(state, shift ? -1 : 1);
-    log_info("keys: tab done active=%d", state->active_editbox);
+    // Hardcoded to the main prompt editbox until prompt-state lookup is exposed
+    if (state->lb->selected_index != -1 && strcmp(focus_name(),"editbox:__prompt__") == 0) {
+      snprintf(state->eb->filter,sizeof(state->eb->filter),"%s",state->lb->selected_text);
+      state->eb->cursor = strlen(state->lb->selected_text);
+    }
     prompt_refresh(state);
     handled = true;
     goto done;
