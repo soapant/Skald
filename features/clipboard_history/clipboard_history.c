@@ -393,6 +393,7 @@ static void clipboard_history_render_text(PromptState *state,
                .h = CLIP_PREVIEW_H,
                .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.4f), .radius = 4,
                .filled = true);
+
   sk_text_draw_scrolled(.name = "ch_text", .x = CLIP_PREVIEW_X,
                         .y = CLIP_PREVIEW_Y, .w = CLIP_PREVIEW_W,
                         .h = CLIP_PREVIEW_H, .off_y = &ch_scroll_y,
@@ -402,12 +403,17 @@ static void clipboard_history_render_text(PromptState *state,
 
 static void clipboard_history_render(PromptState *state) {
   sk_editbox_place(.w = CLIP_AREA_WIDTH);
+  sk_rect_draw(.x = 0, .y = 50, .w = CLIP_AREA_WIDTH,
+               .h = state->height,
+               .color = sk_color_lerp(COLOR_BG, SK_BLACK, 0.4f), .radius = 4,
+               .filled = true);
+
   if (!sk_listbox_begin(.lb = state->lb, .item_height = FontSize * 2,
                         .w = CLIP_AREA_WIDTH, .h = state->height))
     return;
   SkListItemCtx ctx;
   while (sk_listbox_next(&ctx))
-    sk_text_draw(.text = ctx.text, .x = ctx.x + 4, .y = ctx.y);
+    sk_text_draw(.text = ctx.text, .x = ctx.x + 4, .y = ctx.y + 8,.font_size=15);
   sk_listbox_end();
 
   const char *key = state->lb->selected_text ? state->lb->selected_text : "";
@@ -427,6 +433,7 @@ static void clipboard_history_render(PromptState *state) {
                .y2 = state->height, .color = COLOR_BORDER);
   sk_line_draw(.x1 = 0, .y1 = 50, .x2 = CLIP_AREA_WIDTH, .y2 = 50,
                .color = COLOR_BORDER);
+
 }
 
 static void trigger_clipboard_history(void) {

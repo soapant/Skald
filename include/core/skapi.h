@@ -434,7 +434,8 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_vslider_place(...)                                                  \
   ski_slider_place(&(SkSlider){                                                \
       .border = true, __VA_ARGS__, .orientation = SLIDER_VERTICAL})
-#define sk_text_draw(...) ski_text_draw(&(SkTextSpec){__VA_ARGS__})
+#define sk_text_draw(...)                                                  \
+  ski_text_draw(&(SkTextSpec){.color = COLOR_AUTO, __VA_ARGS__})
 #define sk_text_draw_centered(...)                                             \
   ski_text_draw_centered(&(SkTextCenteredSpec){__VA_ARGS__})
 #define sk_image_draw(...) ski_image_draw(&(SkImageSpec){__VA_ARGS__})
@@ -444,14 +445,16 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_listbox_place(...) ski_listbox_place(&(SkList){__VA_ARGS__})
 #define sk_listbox_begin(...) ski_listbox_begin(&(SkList){__VA_ARGS__})
 #define sk_widget(...) sk_widget_create(&(SkWidgetSpec){__VA_ARGS__})
-#define SK_DRAW_ALPHA_OPAQUE 255
-#define SK_DRAW_ALPHA_TRANSPARENT 128
 #define sk_rect_draw(...)                                                      \
-  ski_rect_draw(&(DrawRect){.border = EnableBorders, __VA_ARGS__})
+  ski_rect_draw(&(DrawRect){.color = COLOR_AUTO, .border = EnableBorders,  \
+                            __VA_ARGS__})
 #define sk_triangle_draw(...)                                                  \
-  ski_triangle_draw(&(DrawTriangle){.border = EnableBorders, __VA_ARGS__})
-#define sk_line_draw(...) ski_line_draw(&(Line){__VA_ARGS__})
-#define sk_circle_draw(...) ski_circle_draw(&(Circle){__VA_ARGS__})
+  ski_triangle_draw(&(SkTriangle){.color = COLOR_AUTO,                   \
+                                    .border = EnableBorders, __VA_ARGS__})
+#define sk_line_draw(...)                                                  \
+  ski_line_draw(&(SkLine){.color = COLOR_AUTO, __VA_ARGS__})
+#define sk_circle_draw(...)                                                \
+  ski_circle_draw(&(SkCircle){.color = COLOR_AUTO, __VA_ARGS__})
 #define sk_scroll_area_begin(...)                                              \
   ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
 #define sk_text_draw_scrolled(...)                                             \

@@ -1405,7 +1405,7 @@ bool ski_text_draw(const SkTextSpec *spec) {
     return false;
   if (capture_text(real_text))
     return true;
-  ColorRef col = spec->color ? spec->color : COLOR_TEXT;
+  ColorRef col = spec->color == COLOR_AUTO ? COLOR_TEXT : spec->color;
   int draw_x = spec->x - (spec->no_hscroll ? 0 : listbox_get_row_h_scroll());
   int draw_y = spec->y;
   if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
@@ -1444,7 +1444,7 @@ bool ski_text_draw_segments(const SkTextSegmentsSpec *spec) {
     if (!seg->text || !seg->text[0])
       continue;
     unsigned long color = seg->color;
-    if (color == 0 || color == COLOR_AUTO)
+    if (color == COLOR_AUTO)
       color = spec->color;
     if (!ski_text_draw(&(SkTextSpec){.text = seg->text,
                                      .x = cx,
@@ -1644,7 +1644,7 @@ bool ski_text_draw_centered(const SkTextCenteredSpec *spec) {
     return false;
   if (capture_text(real_text))
     return true;
-  ColorRef col = spec->color ? spec->color : COLOR_TEXT;
+  ColorRef col = spec->color == COLOR_AUTO ? COLOR_TEXT : spec->color;
   Platform_DrawTextCentered((DrawTextCentered){.x = spec->x,
                                                .y = spec->y,
                                                .w = spec->w,

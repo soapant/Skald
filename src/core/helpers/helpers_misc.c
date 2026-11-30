@@ -716,7 +716,7 @@ PromptState *current_prompt_state(void) {
 }
 
 unsigned long draw_color(unsigned long color) {
-  return rgb_to_hex((color == 0 || color == COLOR_AUTO) ? COLOR_BG : color);
+  return rgb_to_hex(color == COLOR_AUTO ? COLOR_BG : color);
 }
 
 bool resolve_caller_path_silent(void *caller_ret, const char *name, char *full,

@@ -775,6 +775,10 @@ static void lua_expr(char *out, size_t cap, const char *expr) {
     snprintf(out, cap, "native.global_b(\"%s\")", v);
     return;
   }
+  if (strcmp(v, "COLOR_AUTO") == 0) {
+    snprintf(out, cap, "4294967295");
+    return;
+  }
   for (int i = 0; i < enum_count; i++) {
     if (strcmp(v, enum_consts[i].name) == 0) {
       snprintf(out, cap, "%lld", enum_consts[i].value);
