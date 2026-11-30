@@ -657,7 +657,6 @@ void x11_draw_wrapped_text(X11DrawWrappedText *argspec) {
   int line_height = xf->ascent + xf->descent;
   int space_width = xft_width(argspec->dpy, xf, " ", 1);
   int y = argspec->start_y + xf->ascent;
-  int text_len = strlen(argspec->text);
   int max_width = 0;
   int alignment = 0;
 

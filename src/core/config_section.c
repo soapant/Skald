@@ -489,7 +489,7 @@ void config_unlock(void) {
     Platform_MutexUnlock(config_mutex);
 }
 
-const char *config_setting_lookup_locked(const char *key) {
+static const char *config_setting_lookup_locked(const char *key) {
   for (size_t i = 0; i < config_setting_entry_count; i++)
     if (strcmp(config_setting_entries[i].key, key) == 0)
       return config_setting_entries[i].value;
@@ -806,15 +806,21 @@ static void alias_entries_set(const char *target, const char *alias) {
 }
 
 static bool config_parse_path(void) {
-  char dir[512];
+  char dir[1024];
   if (!data_dir(dir, sizeof(dir)))
     return false;
   Platform_MkdirIfNotExists(dir);
-  char core_dir[512];
-  snprintf(core_dir, sizeof(core_dir), "%s%ccore", dir, CONFIG_PATH_SEP);
-  Platform_MkdirIfNotExists(core_dir);
-  snprintf(config_path, sizeof(config_path), "%s%ccore%cskald.toml", dir,
-           CONFIG_PATH_SEP, CONFIG_PATH_SEP);
+  size_t n = strlen(dir);
+  if (n + 17 > sizeof(config_path))
+    return false;
+  memcpy(config_path, dir, n);
+  config_path[n] = CONFIG_PATH_SEP;
+  memcpy(config_path + n + 1, "core", 4);
+  config_path[n + 5] = '\0';
+  Platform_MkdirIfNotExists(config_path);
+  config_path[n + 5] = CONFIG_PATH_SEP;
+  memcpy(config_path + n + 6, "skald.toml", 10);
+  config_path[n + 16] = '\0';
   return true;
 }
 

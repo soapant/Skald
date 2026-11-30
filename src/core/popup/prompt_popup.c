@@ -86,15 +86,15 @@ static void prompt_popup_on_show(Popup *self) {
   data->state->render_data = data->spec.render_data;
   data->state->eb->filter[0] = '\0';
   {
-    SkaldContext *ctx = SkaldContext_Get();
-    const char *pending = ctx ? ctx->window.initial_text_pending : NULL;
+    SkaldContext *pctx = SkaldContext_Get();
+    const char *pending = pctx ? pctx->window.initial_text_pending : NULL;
     if (pending && pending[0]) {
       safe_copy(data->state->eb->filter, sizeof(data->state->eb->filter),
                 pending);
       data->state->eb->cursor = (int)strlen(data->state->eb->filter);
     }
-    if (ctx)
-      ctx->window.initial_text_pending = NULL;
+    if (pctx)
+      pctx->window.initial_text_pending = NULL;
   }
   if (data->spec.items || data->spec.refresh || data->spec.render) {
     data->state->lb = calloc(1, sizeof(ListBox));

@@ -15,12 +15,12 @@
 
 bool is_popup_active(WindowHandle hPopupWnd) {
   (void)hPopupWnd;
-  return WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd) != NULL &&
-         IsWindow(WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd));
+  return WH_TO_HWND(ctx_popup_window()) != NULL &&
+         IsWindow(WH_TO_HWND(ctx_popup_window()));
 }
 
 void UI_RequestPopupRepaint(void) {
-  HWND hPopup = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+  HWND hPopup = WH_TO_HWND(ctx_popup_window());
   if (!hPopup || !IsWindow(hPopup)) {
     return;
   }
@@ -30,7 +30,7 @@ void UI_RequestPopupRepaint(void) {
 void UI_FlushPopupRepaint(void) {}
 
 void UI_LegacySyncRepaint(void) {
-  HWND hPopup = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+  HWND hPopup = WH_TO_HWND(ctx_popup_window());
   if (hPopup && IsWindow(hPopup)) {
     RedrawWindow(hPopup, NULL, NULL,
                  RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
@@ -106,11 +106,11 @@ void UI_SetText(const char *text) {
   }
   safe_copy(t.text, t.capacity, text);
   UI_SetCursorPosition((int)strlen(t.text));
-  if (SkaldContext_Get()->window.prompt_callbacks->render == NULL) {
+  if (ctx_prompt_callbacks()->render == NULL) {
     UI_RequestPopupRepaint();
     return;
   }
-  HWND popup = WH_TO_HWND(SkaldContext_Get()->window.hPopupWnd);
+  HWND popup = WH_TO_HWND(ctx_popup_window());
   if (popup && IsWindow(popup))
     UI_RequestPopupRepaint();
 }
@@ -238,9 +238,8 @@ ListBox *UI_GetPopupListBox(void) {
 
 void UI_SyncEditCursor(int pos) {
   UI_SetCursorPosition(pos);
-  SkaldContext *c = SkaldContext_Get();
-  if (c && c->window.prompt_callbacks->render != NULL) {
-    HWND hPopup = WH_TO_HWND(c->window.hPopupWnd);
+  if (ctx_prompt_callbacks()->render != NULL) {
+    HWND hPopup = WH_TO_HWND(ctx_popup_window());
     if (hPopup && IsWindow(hPopup))
       UI_RequestPopupRepaint();
   }
