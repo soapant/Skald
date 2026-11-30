@@ -939,6 +939,7 @@ bool x11_handle_global_key(int key_code, int value) {
   int modifiers = remap_current_mods();
   bool processed = hotkey_process(pressed_vk, modifiers);
   if (pressed_vk && processed) {
+    input_state_update(pressed_vk, true, modifiers, 0);
     struct timeval tv;
     gettimeofday(&tv, NULL);
     hotkey_pending_set(pressed_vk, modifiers,
