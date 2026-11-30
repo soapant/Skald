@@ -108,5 +108,6 @@ void event_bus_register(Event event, void (*cb)(void));
 void event_bus_unregister(Event event, void (*cb)(void));
 void event_bus_purge_owner(const char *path_a, const char *path_b);
 void event_bus_trigger(Event event);
+void event_bus_trigger_async(Event event);
 
 #endif

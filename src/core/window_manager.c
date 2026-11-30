@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
@@ -24,6 +25,7 @@
 #include "core/feature_loader.h"
 #include "core/widget_registry.h"
 #include "core/owner_purge.h"
+#include "core/thread_registry.h"
 
 static WindowManager *window_manager = NULL;
 
@@ -152,7 +154,7 @@ void WindowManager_PopPopup(WindowManager *wm) {
     popup->vtable->destroy(popup);
   }
   if (popup->type == POPUP_PROMPT)
-    event_bus_trigger(EVENT_PROMPT_CLOSE);
+    event_bus_trigger_async(EVENT_PROMPT_CLOSE);
   if (wm->popup_count == 0) {
     Platform_OnPopEmpty();
   }
@@ -276,6 +278,7 @@ struct EventSlot {
 };
 static struct EventSlot *event_registry[2];
 static void *event_mutex;
+static void *event_async_mutex;
 
 static bool event_bus_lock(void) {
   if (!lazy_mutex_get(&event_mutex)) {
@@ -357,6 +360,26 @@ void event_bus_purge_owner(const char *path_a, const char *path_b) {
     OWNER_PURGE_STRUCT(event_registry[e], struct EventSlot, path_a, path_b, 0,
                        event_slot_destroy);
   event_bus_unlock();
+}
+
+static void *event_async_thread(void *arg) {
+  Event event = (Event)(int)(intptr_t)arg;
+  void *mutex = lazy_mutex_get(&event_async_mutex);
+  if (mutex)
+    Platform_MutexLock(mutex);
+  event_bus_trigger(event);
+  if (mutex)
+    Platform_MutexUnlock(mutex);
+  return NULL;
+}
+
+void event_bus_trigger_async(Event event) {
+  if (event < 0 || event >= 2)
+    return;
+  void *thread = thread_create_ex(event_async_thread, (void *)(intptr_t)event,
+                                  (void *)(uintptr_t)event_bus_trigger_async);
+  if (!thread)
+    event_bus_trigger(event);
 }
 
 void event_bus_trigger(Event event) {

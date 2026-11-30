@@ -450,7 +450,7 @@ Popup *prompt_popup_create(WindowManager *wm, const PromptSpec *spec) {
   if (popup) {
     prompt_popup_render_now(popup);
     Platform_PromptFlushDisplay(wm);
-    event_bus_trigger(EVENT_PROMPT_OPEN);
+    event_bus_trigger_async(EVENT_PROMPT_OPEN);
   }
   return popup;
 }
