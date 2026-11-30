@@ -680,6 +680,8 @@ bool config_setting_remove(const char *key) {
   bool found = false;
   for (size_t i = 0; i < config_setting_entry_count; i++) {
     if (strcmp(config_setting_entries[i].key, key) == 0) {
+      free(config_setting_entries[i].key);
+      free(config_setting_entries[i].value);
       arrdel(config_setting_entries, (int)i);
       found = true;
       break;
@@ -1315,7 +1317,13 @@ bool config_feature_shortcut_set(const char *name, const char *target) {
 bool feature_shortcut_run(const char *name) {
   bool should_close = false;
   log_info("feature_shortcut: dispatch start '%s'", name ? name : "(null)");
+  config_lock();
   int index = feature_shortcut_index_of(name);
+  char target_copy[CONFIG_FEATURE_SHORTCUT_TARGET_MAX] = {0};
+  if (index >= 0)
+    snprintf(target_copy, sizeof(target_copy), "%s",
+             feature_shortcut_entries[index].target);
+  config_unlock();
   if (index < 0) {
     log_error("feature_shortcut: unknown name '%s'", name ? name : "(null)");
     goto done;
@@ -1323,13 +1331,12 @@ bool feature_shortcut_run(const char *name) {
   char feature[128];
   char filter[CONFIG_FEATURE_SHORTCUT_TARGET_MAX];
   if (!feature_shortcut_parse(&(FeatureShortcutParse){
-          .target = feature_shortcut_entries[index].target,
+          .target = target_copy,
           .feature = feature,
           .feature_cap = sizeof(feature),
           .filter = filter,
           .filter_cap = sizeof(filter)})) {
-    log_error("feature_shortcut: bad target '%s'",
-              feature_shortcut_entries[index].target);
+    log_error("feature_shortcut: bad target '%s'", target_copy);
     goto done;
   }
   log_info("feature_shortcut: parsed feature='%s' filter='%s'", feature,

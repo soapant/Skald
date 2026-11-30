@@ -623,7 +623,7 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
   long long last_tick = 0;
   int last_mx = 0, last_my = 0;
   int last_btn = -1;
-  while (wm->running) {
+  while (WindowManager_IsRunning(wm)) {
     bool _still_open = false;
     for (int _i = 0; _i < wm->popup_count; _i++) {
       if (wm->popups[_i] == popup) {

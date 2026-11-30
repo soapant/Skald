@@ -1,6 +1,8 @@
 #ifndef WINDOW_MANAGER_H
 #define WINDOW_MANAGER_H
 
+#include <stdatomic.h>
+
 #include "core/types.h"
 #include "core/context.h"
 
@@ -36,7 +38,7 @@ struct WindowManager {
   Popup **popups;
   int popup_count;
   int popup_capacity;
-  bool running;
+  atomic_bool running;
   SkaldContext *ctx;
 
 #if defined(__linux__)
@@ -50,6 +52,8 @@ WindowManager *WindowManager_Create(void);
 void WindowManager_Destroy(WindowManager *wm);
 int WindowManager_Run(WindowManager *wm);
 WindowManager *WindowManager_Get(void);
+bool WindowManager_IsRunning(const WindowManager *wm);
+void WindowManager_SetRunning(WindowManager *wm, bool running);
 Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup);
 void WindowManager_PopPopup(WindowManager *wm);
 void WindowManager_DrainSelectionComplete(WindowManager *wm);

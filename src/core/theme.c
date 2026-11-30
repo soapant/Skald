@@ -6,6 +6,8 @@
 #include <stdatomic.h>
 
 #include "deps/log.h"
+#include "platform/platform.h"
+#include "helpers/helpers_misc.h"
 #include "config.h"
 #include "config_values.h"
 #include "core/types/color.h"
@@ -36,7 +38,18 @@ typedef struct {
 } PinnedColor;
 
 static PinnedColor *theme_pinned;
-#define theme_pinned_count arrlenu(theme_pinned)
+static void *pinned_mutex;
+
+static void pinned_lock(void) {
+  void *mutex = lazy_mutex_get(&pinned_mutex);
+  if (mutex)
+    Platform_MutexLock(mutex);
+}
+
+static void pinned_unlock(void) {
+  if (pinned_mutex)
+    Platform_MutexUnlock(pinned_mutex);
+}
 
 static bool slot_offset(const char *name, size_t *off) {
   for (size_t i = 0; i < THEME_SLOT_COUNT; i++) {
@@ -59,29 +72,34 @@ static bool matches_any_theme(size_t off, ColorRef value) {
   return false;
 }
 
-static void pin_add(const char *name, ColorRef value) {
-  for (size_t i = 0; i < theme_pinned_count; i++) {
-    if (strcmp(theme_pinned[i].name, name) == 0)
+static void pin_add(PinnedColor **arr, const char *name, ColorRef value) {
+  for (size_t i = 0; i < arrlenu(*arr); i++) {
+    if (strcmp((*arr)[i].name, name) == 0)
       return;
   }
-  PinnedColor *p = arraddnptr(theme_pinned, 1);
+  PinnedColor *p = arraddnptr(*arr, 1);
   snprintf(p->name, sizeof(p->name), "%s", name);
   p->value = value;
 }
 
 static bool pin_lookup(const char *name, ColorRef *out) {
-  for (size_t i = 0; i < theme_pinned_count; i++) {
+  pinned_lock();
+  size_t n = arrlenu(theme_pinned);
+  bool found = false;
+  for (size_t i = 0; i < n; i++) {
     if (strcmp(theme_pinned[i].name, name) == 0) {
       if (out)
         *out = theme_pinned[i].value;
-      return true;
+      found = true;
+      break;
     }
   }
-  return false;
+  pinned_unlock();
+  return found;
 }
 
 static bool theme_pin_visit(const ConfigTomlEntry *e, void *user) {
-  (void)user;
+  PinnedColor **arr = (PinnedColor **)user;
   if (strcmp(e->section, "color") != 0)
     return true;
   bool known = false;
@@ -105,19 +123,32 @@ static bool theme_pin_visit(const ConfigTomlEntry *e, void *user) {
       snprintf(name, sizeof(name), CONFIG_COLOR_PREFIX "%.*s", key_cap, e->key);
   if (written < 0)
     return true;
-  pin_add(name, v);
+  pin_add(arr, name, v);
   return true;
 }
 
 bool theme_pin_scan_file(const char *path) {
-  arrsetlen(theme_pinned, 0);
-  if (!path || !path[0])
-    return false;
-  ConfigTomlStatus st = config_toml_parse(path, theme_pin_visit, NULL);
-  return st == CONFIG_TOML_OK;
+  PinnedColor *scanned = NULL;
+  bool ok = false;
+  if (path && path[0]) {
+    ConfigTomlStatus st = config_toml_parse(path, theme_pin_visit, &scanned);
+    ok = st == CONFIG_TOML_OK;
+  }
+  pinned_lock();
+  arrfree(theme_pinned);
+  theme_pinned = ok ? scanned : NULL;
+  pinned_unlock();
+  if (!ok)
+    arrfree(scanned);
+  return ok;
 }
 
-void theme_reset_pinned(void) { arrsetlen(theme_pinned, 0); }
+void theme_reset_pinned(void) {
+  pinned_lock();
+  arrfree(theme_pinned);
+  theme_pinned = NULL;
+  pinned_unlock();
+}
 
 bool theme_color_pinned(const char *name) {
   if (!name || !name[0])

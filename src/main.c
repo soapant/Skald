@@ -50,8 +50,7 @@ int main(void) {
     log_warn("failed to save config on shutdown");
   config_unload();
   Platform_ShutdownUI();
-  Platform_CleanupDisplaySafe();
-
   Platform_CleanupPlatformResources();
+  Platform_CleanupDisplaySafe();
   return 0;
 }

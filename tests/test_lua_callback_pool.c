@@ -61,9 +61,43 @@ TEST(callback_pool_allocates_distinct_slots) {
 }
 
 TEST(callback_struct_name_mapping) {
-  ASSERT_EQ_STR(slua_cb_struct_name(1), "PromptState");
-  ASSERT_EQ_STR(slua_cb_struct_name(2), "PromptState");
+  ASSERT_TRUE(slua_cb_struct_name(1) == NULL);
+  ASSERT_TRUE(slua_cb_struct_name(2) == NULL);
   ASSERT_TRUE(slua_cb_struct_name(0) == NULL);
+}
+
+static char *read_text(const char *path) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return NULL;
+  if (fseek(f, 0, SEEK_END) != 0) {
+    fclose(f);
+    return NULL;
+  }
+  long n = ftell(f);
+  if (n < 0) {
+    fclose(f);
+    return NULL;
+  }
+  fseek(f, 0, SEEK_SET);
+  char *buf = (char *)malloc((size_t)n + 1);
+  if (!buf) {
+    fclose(f);
+    return NULL;
+  }
+  size_t got = fread(buf, 1, (size_t)n, f);
+  fclose(f);
+  buf[got] = '\0';
+  return buf;
+}
+
+TEST(callback_struct_targets_are_per_callback) {
+  char *hdr = read_text("include/core/skapi_lua_generated.h");
+  ASSERT_TRUE(hdr);
+  ASSERT_TRUE(strstr(hdr, "offsetof(WidgetSpec, render), 0, 1, \"WidgetState\""));
+  ASSERT_TRUE(strstr(hdr, "offsetof(PromptCallbacks, render), 0, 1, "
+                          "\"PromptState\""));
+  free(hdr);
 }
 
 TEST(lua_owner_tls_roundtrip) {
@@ -79,6 +113,7 @@ int main(void) {
   RUN(callback_pool_caches_same_function_and_kind);
   RUN(callback_pool_allocates_distinct_slots);
   RUN(callback_struct_name_mapping);
+  RUN(callback_struct_targets_are_per_callback);
   RUN(lua_owner_tls_roundtrip);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

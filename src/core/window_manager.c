@@ -69,6 +69,29 @@ void WindowManager_Destroy(WindowManager *wm) {
 
 WindowManager *WindowManager_Get(void) { return window_manager; }
 
+bool WindowManager_IsRunning(const WindowManager *wm) {
+  return wm && atomic_load_explicit(&wm->running, memory_order_relaxed);
+}
+
+void WindowManager_SetRunning(WindowManager *wm, bool running) {
+  if (wm)
+    atomic_store_explicit(&wm->running, running, memory_order_relaxed);
+}
+
+static void *popup_mutex = NULL;
+
+static void *popup_lock(void) {
+  void *mutex = lazy_mutex_get(&popup_mutex);
+  if (mutex)
+    Platform_MutexLock(mutex);
+  return mutex;
+}
+
+static void popup_unlock(void *mutex) {
+  if (mutex)
+    Platform_MutexUnlock(mutex);
+}
+
 static bool popup_push_in_progress = false;
 
 Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup) {
@@ -79,19 +102,23 @@ Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup) {
   if (!wm || !popup)
     return NULL;
   input_state_inhibit_mods();
+  void *lock = popup_lock();
   log_info("PushPopup wm=%p popup=%p count_before=%d", (void *)wm,
            (void *)popup, wm->popup_count);
   if (wm->popup_count >= wm->popup_capacity) {
     int new_cap = wm->popup_capacity * 2;
     Popup **new_popups = realloc(wm->popups, new_cap * sizeof(Popup *));
-    if (!new_popups)
+    if (!new_popups) {
+      popup_unlock(lock);
       return NULL;
+    }
     wm->popups = new_popups;
     wm->popup_capacity = new_cap;
   }
   popup->manager = wm;
   popup->visible = true;
   wm->popups[wm->popup_count++] = popup;
+  popup_unlock(lock);
   popup_push_in_progress = true;
   if (popup->vtable && popup->vtable->on_show) {
     popup->vtable->on_show(popup);
@@ -102,9 +129,13 @@ Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup) {
 }
 
 void WindowManager_PopPopup(WindowManager *wm) {
-  if (!wm || wm->popup_count == 0)
+  void *lock = popup_lock();
+  if (!wm || wm->popup_count == 0) {
+    popup_unlock(lock);
     return;
+  }
   Popup *popup = wm->popups[--wm->popup_count];
+  popup_unlock(lock);
   SkaldContext *ctx = SkaldContext_Get();
   if (ctx)
     ctx->window.last_popup_pop_ms = Platform_GetWallClockMs();
@@ -132,9 +163,12 @@ void WindowManager_PopPopup(WindowManager *wm) {
 }
 
 Popup *WindowManager_GetTopPopup(const WindowManager *wm) {
-  if (!wm || wm->popup_count == 0)
+  if (!wm)
     return NULL;
-  return wm->popups[wm->popup_count - 1];
+  void *lock = popup_lock();
+  Popup *top = wm->popup_count > 0 ? wm->popups[wm->popup_count - 1] : NULL;
+  popup_unlock(lock);
+  return top;
 }
 
 bool WindowManager_IsFeatureWindowOpen(const WindowManager *wm,

@@ -405,36 +405,44 @@ int hotkey_count(void) {
   return n;
 }
 
-const HotkeyBinding *hotkey_get(int index) {
-  HOTKEYS_LOCK();
-  const HotkeyBinding *b =
-      (index >= 0 && index < arrlen(hotkeys)) ? &hotkeys[index] : NULL;
-  HOTKEYS_UNLOCK();
-  return b;
+static HotkeyBinding *hotkey_copy_at(int index) {
+  if (index < 0 || index >= arrlen(hotkeys))
+    return NULL;
+  HotkeyBinding *copy = (HotkeyBinding *)malloc(sizeof(*copy));
+  if (copy)
+    *copy = hotkeys[index];
+  return copy;
 }
 
-const HotkeyBinding *hotkey_find_by_ud(const void *ud) {
+HotkeyBinding *hotkey_get(int index) {
+  HOTKEYS_LOCK();
+  HotkeyBinding *copy = hotkey_copy_at(index);
+  HOTKEYS_UNLOCK();
+  return copy;
+}
+
+HotkeyBinding *hotkey_find_by_ud(const void *ud) {
   if (!ud)
     return NULL;
   HOTKEYS_LOCK();
-  const HotkeyBinding *found = NULL;
+  HotkeyBinding *found = NULL;
   for (int i = 0; i < arrlen(hotkeys); i++)
     if (hotkeys[i].user_ud == ud) {
-      found = &hotkeys[i];
+      found = hotkey_copy_at(i);
       break;
     }
   HOTKEYS_UNLOCK();
   return found;
 }
 
-const HotkeyBinding *hotkey_find_by_callback(void (*cb)(void)) {
+HotkeyBinding *hotkey_find_by_callback(void (*cb)(void)) {
   if (!cb)
     return NULL;
   HOTKEYS_LOCK();
-  const HotkeyBinding *found = NULL;
+  HotkeyBinding *found = NULL;
   for (int i = 0; i < arrlen(hotkeys); i++)
     if (hotkeys[i].hotkey_callback == cb) {
-      found = &hotkeys[i];
+      found = hotkey_copy_at(i);
       break;
     }
   HOTKEYS_UNLOCK();
@@ -657,6 +665,7 @@ bool hotkey_process(int vk, int modifiers) {
 
 bool hotkey_execute(int vk, int modifiers) {
   int eff_modifiers = hotkey_strip_self_mod(vk, modifiers);
+  HOTKEYS_LOCK();
   for (int i = 0; i < arrlen(hotkeys); i++) {
     HotkeyBinding *b = &hotkeys[i];
     if (b->vk != vk)
@@ -665,7 +674,9 @@ bool hotkey_execute(int vk, int modifiers) {
       continue;
     hotkey_enqueue(b->hotkey_callback, b->hotkey_callback_ud, b->user_ud,
                    b->tag.owner);
+    HOTKEYS_UNLOCK();
     return true;
   }
+  HOTKEYS_UNLOCK();
   return false;
 }

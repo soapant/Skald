@@ -505,16 +505,19 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SKALD_FEATURE_SHUTDOWN                                                 \
   SKALD_FEATURE_EXPORT void skald_feature_shutdown(void)
 #define sk_cap_register(key, fn) ski_cap_register((key), (void *)(fn))
-#define sk_cap_bind(var, key, type)                                            \
+#define SK_CAP_ABI_V1 1u
+#define sk_cap_bind_abi(var, key, type, abi)                                   \
   static type var##_fn;                                                        \
   static unsigned var##_gen;                                                   \
   type var = NULL;                                                             \
   if (var##_gen != sk_cap_generation()) {                                      \
-    sk_cap_bind_declare(key, (void *)&var##_fn);                               \
-    var##_fn = (type)sk_cap_resolve(key);                                      \
+    sk_cap_bind_declare_abi((key), (abi), (void *)&var##_fn);                  \
+    var##_fn = (type)sk_cap_resolve_abi((key), (abi));                         \
     var##_gen = sk_cap_generation();                                           \
   }                                                                            \
   var = var##_fn
+#define sk_cap_bind(var, key, type)                                            \
+  sk_cap_bind_abi(var, key, type, SK_CAP_ABI_V1)
 #define SK_WHITE RGB(255, 255, 255)
 #define SK_BLACK RGB(0, 0, 0)
 #define SK_RED RGB(255, 0, 0)
@@ -1071,6 +1074,8 @@ SkThread sk_thread_create(SkThreadFunc fn, void *arg);
 
 void sk_thread_join(SkThread thread);
 
+bool sk_thread_stop_requested(void);
+
 SkMutex sk_mutex_create(void);
 
 void sk_mutex_destroy(SkMutex mutex);
@@ -1380,6 +1385,8 @@ void *sk_cap_resolve(const char *key);
 unsigned sk_cap_generation(void);
 
 void sk_cap_bind_declare(const char *key, void *consumer);
+
+void sk_cap_bind_declare_abi(const char *key, unsigned abi, void *consumer);
 
 SkMetrics *sk_metrics(void);
 

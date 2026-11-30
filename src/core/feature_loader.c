@@ -39,6 +39,18 @@
 
 static void (**deferred_inits)(void);
 #define deferred_count arrlenu(deferred_inits)
+static void *deferred_mutex;
+
+static void deferred_lock(void) {
+  void *mutex = lazy_mutex_get(&deferred_mutex);
+  if (mutex)
+    Platform_MutexLock(mutex);
+}
+
+static void deferred_unlock(void) {
+  if (deferred_mutex)
+    Platform_MutexUnlock(deferred_mutex);
+}
 
 typedef void (*FeatureInitFn)(void);
 
@@ -48,12 +60,16 @@ static FeatureInitFn feature_init_of(LibHandle h);
 void deferred_init_register(void (*cb)(void)) {
   if (!cb)
     return;
+  deferred_lock();
   arrput(deferred_inits, cb);
+  deferred_unlock();
 }
 
 void deferred_init_run_all(void) {
+  deferred_lock();
   void (**cbs)(void) = deferred_inits;
   deferred_inits = NULL;
+  deferred_unlock();
   for (size_t i = 0; i < arrlenu(cbs); i++) {
     if (cbs[i])
       cbs[i]();
@@ -169,17 +185,70 @@ static DeferredUnload *defer_unloads;
 static void feature_mutex_init(void);
 static void *feature_mutex;
 
+typedef struct {
+  char *a;
+  char *b;
+  unsigned gen;
+} PendingPurge;
+
+static PendingPurge *pending_purges;
+static LibHandle *pending_shutdowns;
+
+static void call_feature_shutdown(LibHandle handle);
+
+static void shutdown_defer(LibHandle handle) {
+  if (handle)
+    arrput(pending_shutdowns, handle);
+}
+
+static void purge_defer(const char *a, const char *b, unsigned gen) {
+  if (!a && !b)
+    return;
+  PendingPurge *p = arraddnptr(pending_purges, 1);
+  p->a = (a && a[0]) ? owner_strdup(a) : NULL;
+  p->b = (b && b[0]) ? owner_strdup(b) : NULL;
+  p->gen = gen;
+}
+
+static void teardown_flush(void) {
+  feature_mutex_init();
+  Platform_MutexLock(feature_mutex);
+  LibHandle *shutdowns = pending_shutdowns;
+  PendingPurge *list = pending_purges;
+  pending_shutdowns = NULL;
+  pending_purges = NULL;
+  Platform_MutexUnlock(feature_mutex);
+  for (size_t i = 0; i < arrlenu(shutdowns); i++)
+    call_feature_shutdown(shutdowns[i]);
+  arrfree(shutdowns);
+  for (size_t i = 0; i < arrlenu(list); i++) {
+    purge_owner_set(list[i].a, list[i].b, list[i].gen);
+    owner_strfree(&list[i].a);
+    owner_strfree(&list[i].b);
+  }
+  arrfree(list);
+}
+
 int feature_loader_pending_unload_count(void) { return defer_unload_count; }
 
 void feature_loader_drain_retired_unloads(void) {
+  teardown_flush();
   if (defer_unload_count == 0)
     return;
   render_thread_sync();
   feature_mutex_init();
   Platform_MutexLock(feature_mutex);
-  for (size_t i = 0; i < defer_unload_count; i++) {
+  size_t count = defer_unload_count;
+  DeferredUnload *keep = NULL;
+  for (size_t i = 0; i < count; i++) {
+    const char *owner = defer_unloads[i].owner;
+    if (owner && owner[0] &&
+        (widget_owner_active(owner) || thread_registry_owner_active(owner))) {
+      arrput(keep, defer_unloads[i]);
+      continue;
+    }
     log_info("draining deferred unload of retired lib %s",
-             defer_unloads[i].owner ? defer_unloads[i].owner : "");
+             owner ? owner : "");
     Platform_UnloadLibrary(defer_unloads[i].handle);
     if (defer_unloads[i].uniq)
       file_remove_path(defer_unloads[i].uniq);
@@ -187,6 +256,7 @@ void feature_loader_drain_retired_unloads(void) {
     owner_strfree(&defer_unloads[i].owner);
   }
   arrfree(defer_unloads);
+  defer_unloads = keep;
   Platform_MutexUnlock(feature_mutex);
 }
 
@@ -223,12 +293,9 @@ static void sweep_retired_libs(void) {
     if (alive) {
       retired[n++] = retired[i];
     } else {
-      char *owner_copy = owner_strdup(owner);
-      purge_owner_set(owner_copy, NULL, retired[i].tag.gen);
-      log_info("deferring unload of retired lib %s",
-               owner_copy ? owner_copy : "");
+      log_info("deferring unload of retired lib %s", owner ? owner : "");
+      purge_defer(owner, NULL, retired[i].tag.gen);
       defer_unload(retired[i].handle, retired[i].uniq, owner);
-      owner_strfree(&owner_copy);
       owner_strfree(&retired[i].uniq);
       owner_tag_clear(&retired[i].tag);
     }
@@ -737,8 +804,8 @@ static FeatureBuildJob *build_queue;
 static FeatureBuildDone *build_done;
 #define build_done_count arrlenu(build_done)
 static int builds_in_flight;
-static bool reload_session_active;
-static unsigned build_seq = 0;
+static atomic_bool reload_session_active = false;
+static atomic_uint build_seq = 0;
 static void *build_worker;
 static bool build_worker_failed;
 
@@ -849,7 +916,7 @@ void feature_loader_service_builds(void) {
                      done[i].job.out, done[i].job.src_mtime, done[i].ok);
   }
   arrfree(done);
-  if (!reload_session_active)
+  if (!atomic_load_explicit(&reload_session_active, memory_order_acquire))
     return;
   B_LOCK();
   bool still =
@@ -857,7 +924,7 @@ void feature_loader_service_builds(void) {
   B_UNLOCK();
   if (still)
     return;
-  reload_session_active = false;
+  atomic_store_explicit(&reload_session_active, false, memory_order_release);
 }
 
 int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
@@ -930,7 +997,9 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
       continue;
     if (hot_reload && synchronous) {
       char out_path[1024];
-      snprintf(out_path, sizeof(out_path), "%.1000s.tmp.%u", dll, ++build_seq);
+      snprintf(out_path, sizeof(out_path), "%.1000s.tmp.%u", dll,
+               atomic_fetch_add_explicit(&build_seq, 1, memory_order_relaxed) +
+                   1);
       bool ok = reload_lib_compile(src, out_path, "feature build");
       finish_hot_build(ent_name, src, dll, out_path, src_mtime, ok);
       done++;
@@ -942,7 +1011,9 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
       snprintf(job.ent_name, sizeof(job.ent_name), "%s", ent_name);
       snprintf(job.src, sizeof(job.src), "%s", src);
       snprintf(job.dll, sizeof(job.dll), "%s", dll);
-      snprintf(job.out, sizeof(job.out), "%.1000s.tmp.%u", dll, ++build_seq);
+      snprintf(job.out, sizeof(job.out), "%.1000s.tmp.%u", dll,
+               atomic_fetch_add_explicit(&build_seq, 1, memory_order_relaxed) +
+                   1);
       job.src_mtime = src_mtime;
       if (!feature_build_enqueue(&job)) {
         log_warn("feature build queue full, skipping hot reload for %s",
@@ -950,7 +1021,7 @@ int feature_loader_build_stale_sources(bool hot_reload, bool synchronous) {
         feature_mark_failed(ent_name, src_mtime, src);
         continue;
       }
-      reload_session_active = true;
+      atomic_store_explicit(&reload_session_active, true, memory_order_release);
       done++;
       continue;
     }
@@ -973,13 +1044,45 @@ static int feature_build_stale_sources(void) {
   return feature_loader_build_stale_sources(false, false);
 }
 
+static void feature_loader_unload_all_locked(bool include_retired) {
+  for (int i = 0; i < feature_count; i++) {
+    if (features[i].handle) {
+      purge_defer(NULL, features[i].path, widget_bump_generation());
+      if (!features[i].lua)
+        defer_unload(features[i].handle, features[i].uniq, features[i].path);
+      features[i].handle = 0;
+    }
+    owner_strfree(&features[i].name);
+    owner_strfree(&features[i].path);
+    owner_strfree(&features[i].uniq);
+  }
+  if (include_retired) {
+    for (int i = 0; i < retired_count; i++) {
+      purge_defer(retired[i].tag.owner, NULL, retired[i].tag.gen);
+      defer_unload(retired[i].handle, retired[i].uniq, retired[i].tag.owner);
+      owner_strfree(&retired[i].uniq);
+      owner_tag_clear(&retired[i].tag);
+    }
+    free(retired);
+    retired = NULL;
+    retired_count = 0;
+    retired_cap = 0;
+  }
+  feature_count = 0;
+  free(features);
+  features = NULL;
+  feature_cap = 0;
+}
+
 bool feature_loader_init(void) {
   LOCK();
-  if (feature_count > 0)
-    log_warn("feature_loader_init called with %d feature(s) already loaded",
+  if (feature_count > 0) {
+    log_warn("feature_loader_init called with %d feature(s) still loaded",
              feature_count);
-  feature_count = 0;
+    feature_loader_unload_all_locked(false);
+  }
   UNLOCK();
+  feature_loader_drain_retired_unloads();
   {
     int removed = reload_lib_sweep_stale_hot_libs("build/features",
                                                   Platform_LibExtension());
@@ -1083,72 +1186,11 @@ static void purge_failed_library(LibHandle h, const char *path) {
     owner = owner_strdup(path);
   }
   if (owner && owner[0])
-    purge_owner_set(owner, path, widget_current_generation());
+    purge_defer(owner, path, widget_current_generation());
   owner_strfree(&owner);
 }
 
-void feature_loader_shutdown(void) {
-  LOCK();
-  int count = feature_count;
-  LibHandle *handles = NULL;
-  if (count > 0) {
-    handles = (LibHandle *)calloc((size_t)count, sizeof(*handles));
-    if (!handles)
-      log_error("feature_loader_shutdown: cannot snapshot feature handles");
-  }
-  for (int i = 0; i < count && handles; i++)
-    handles[i] = features[i].handle;
-  UNLOCK();
-
-  if (handles) {
-    for (int i = 0; i < count; i++) {
-      if (features[i].lua)
-        slua_shutdown(features[i].name);
-      else if (handles[i])
-        call_feature_shutdown(handles[i]);
-    }
-    free(handles);
-  }
-
-  LOCK();
-  for (int i = 0; i < feature_count; i++) {
-    if (features[i].handle) {
-      char *path_copy = owner_strdup(features[i].path);
-      purge_owner_set(NULL, path_copy, widget_bump_generation());
-      owner_strfree(&path_copy);
-      if (!features[i].lua)
-        Platform_UnloadLibrary(features[i].handle);
-      if (features[i].uniq)
-        file_remove_path(features[i].uniq);
-      features[i].handle = 0;
-    }
-    owner_strfree(&features[i].name);
-    owner_strfree(&features[i].path);
-    owner_strfree(&features[i].uniq);
-  }
-  for (int i = 0; i < retired_count; i++) {
-    char *owner_copy = owner_strdup(retired[i].tag.owner);
-    purge_owner_set(owner_copy, NULL, retired[i].tag.gen);
-    owner_strfree(&owner_copy);
-    Platform_UnloadLibrary(retired[i].handle);
-    if (retired[i].uniq)
-      file_remove_path(retired[i].uniq);
-    owner_strfree(&retired[i].uniq);
-    owner_tag_clear(&retired[i].tag);
-  }
-  free(retired);
-  retired = NULL;
-  retired_count = 0;
-  retired_cap = 0;
-  feature_count = 0;
-  free(features);
-  features = NULL;
-  feature_cap = 0;
-  UNLOCK();
-
-  feature_loader_drain_retired_unloads();
-  log_info("feature_loader_shutdown completed");
-}
+void feature_loader_shutdown(void) { thread_registry_stop_all(); }
 
 static FeatureInitFn feature_init_of(LibHandle h) {
   FeatureInitFn init =
@@ -1225,29 +1267,27 @@ bool feature_loader_reload_from(const char *name, const char *src_path) {
       if (!retire_old_lib(old, features[i].uniq, retire_owner)) {
         log_error("reload %s: cannot retire old lib, keeping it", name);
         purge_failed_library(h, uniquepath);
-        Platform_UnloadLibrary(h);
-        file_remove_path(uniquepath);
+        defer_unload(h, uniquepath, uniquepath);
         free(uniquepath);
         owner_strfree(&retire_owner);
         owner_strfree(&path_copy);
         UNLOCK();
+        teardown_flush();
         return false;
       }
-      void (*shut)(void) =
-          (void (*)(void))Platform_GetSymbol(old, "skald_feature_shutdown");
-      if (shut)
-        shut();
+      shutdown_defer(old);
       widget_bump_generation();
       log_info("feature_reload: %s (constructor ran at dlopen)", name);
       features[i].handle = h;
       owner_strfree(&features[i].uniq);
       features[i].uniq = owner_strdup(uniquepath);
       free(uniquepath);
-      purge_owner_set(retire_owner, path_copy, retire_gen);
+      purge_defer(retire_owner, path_copy, retire_gen);
       owner_strfree(&retire_owner);
       owner_strfree(&path_copy);
       sweep_retired_libs();
       UNLOCK();
+      teardown_flush();
       deferred_init_run_all();
       LOCK();
       log_info("reloaded %s", name);
@@ -1335,7 +1375,7 @@ void feature_loader_reload_all(void) {
         features[kept++] = features[i];
         continue;
       }
-      call_feature_shutdown(features[i].handle);
+      shutdown_defer(features[i].handle);
       owner_strfree(&loaded);
       features[i].handle = 0;
     }
@@ -1346,11 +1386,13 @@ void feature_loader_reload_all(void) {
   feature_count = kept;
   sweep_retired_libs();
   UNLOCK();
+  teardown_flush();
   widget_bump_generation();
   feature_loader_init();
   LOCK();
   sweep_retired_libs();
   UNLOCK();
+  teardown_flush();
 
   log_info("feature_loader_reload_all completed");
 }
@@ -1361,6 +1403,7 @@ void feature_loader_sweep_retired(void) {
     return;
   sweep_retired_libs();
   Platform_MutexUnlock(feature_mutex);
+  teardown_flush();
 }
 
 bool feature_loader_try_lock(void) {

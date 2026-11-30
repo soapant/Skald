@@ -232,6 +232,10 @@ void sk_cap_bind_declare(const char *key, void *consumer) {
   cap_bind_declare(key, consumer);
 }
 
+void sk_cap_bind_declare_abi(const char *key, unsigned abi, void *consumer) {
+  cap_bind_declare_abi(key, abi, consumer);
+}
+
 SkStringList sk_file_read_lines(const char *filepath) {
   return load_file_list_from(__builtin_return_address(0), filepath);
 }
@@ -637,17 +641,26 @@ void sk_hotkey_capture_end(void) { hotkey_capture_end(); }
 int sk_hotkey_count(void) { return hotkey_count(); }
 
 char *sk_hotkey_string_at(int index) {
-  return hotkey_binding_format(hotkey_get(index));
+  HotkeyBinding *b = hotkey_get(index);
+  char *result = hotkey_binding_format(b);
+  free(b);
+  return result;
 }
 
 char *sk_hotkey_for_ud(void *ud) {
-  return hotkey_binding_format(hotkey_find_by_ud(ud));
+  HotkeyBinding *b = hotkey_find_by_ud(ud);
+  char *result = hotkey_binding_format(b);
+  free(b);
+  return result;
 }
 
 void sk_deferred_init(void (*cb)(void)) { deferred_init_register(cb); }
 
 char *sk_hotkey_for_callback(void (*cb)(void)) {
-  return hotkey_binding_format(hotkey_find_by_callback((void (*)(void))cb));
+  HotkeyBinding *b = hotkey_find_by_callback((void (*)(void))cb);
+  char *result = hotkey_binding_format(b);
+  free(b);
+  return result;
 }
 
 bool sk_hotkey_taken(const char *hotkey) {
@@ -2339,6 +2352,8 @@ SkThread sk_thread_create(SkThreadFunc fn, void *arg) {
   return thread_create_ex(fn, arg, NULL);
 }
 
+bool sk_thread_stop_requested(void) { return thread_stop_requested(); }
+
 void sk_thread_join(SkThread thread) {
   if (!thread) {
     return;
@@ -2911,7 +2926,7 @@ void sk_feature_reload(const char *name) { feature_loader_reload(name); }
 int sk_process_pid(void) { return sk_process_pid_platform(); }
 
 int sk_feature_reload_all(void) {
-  return feature_loader_build_stale_sources(true, true);
+  return feature_loader_build_stale_sources(true, false);
 }
 
 bool sk_hotkey_down(SkKey key) {

@@ -112,6 +112,7 @@ static void append_cross_sysroot_include(Nob_Cmd *cmd) {
 }
 
 static bool sanitize = false;
+static bool tsan = false;
 static const char *sanitize_cc = NULL;
 static const char *sanitize_bin = NULL;
 
@@ -183,9 +184,13 @@ static void append_cc(Nob_Cmd *cmd) {
 }
 
 static void append_san_flags(Nob_Cmd *cmd) {
-  if (sanitize)
-    nob_cmd_append(cmd, "-fsanitize=address,undefined",
-                   "-fno-omit-frame-pointer");
+  if (!sanitize)
+    return;
+  nob_cmd_append(cmd, "-fno-omit-frame-pointer");
+  if (tsan)
+    nob_cmd_append(cmd, "-fsanitize=thread");
+  else
+    nob_cmd_append(cmd, "-fsanitize=address,undefined");
 }
 
 static bool target_win32 = false;
@@ -1010,9 +1015,10 @@ static bool run_tests(void) {
   if (sanitize)
     setenv("LSAN_OPTIONS", "suppressions=tests/lsan.supp", 0);
 #endif
-  const char *test_build_folder = sanitize       ? "build/san_tests"
-                                  : target_win32 ? "build/win_tests"
-                                                 : "build/tests";
+  const char *test_build_folder = tsan            ? "build/tsan_tests"
+                                  : sanitize      ? "build/san_tests"
+                                  : target_win32  ? "build/win_tests"
+                                                  : "build/tests";
   if (!nob_mkdir_if_not_exists(test_build_folder))
     return false;
   if (test_sources.count == 0) {
@@ -2115,7 +2121,7 @@ int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
       printf("Usage: %s [-a|--all] [-w|--win32] [-r|--run] [-R|--release] "
-             "[-t|--test] [-A|--asan] [-c|--check] [-W|--werror] "
+             "[-t|--test] [-A|--asan] [-T|--tsan] [-c|--check] [-W|--werror] "
              "[-D|--dynamic] [--wayland]\n",
              argv[0]);
       printf("  -a, --all      Run nob, nob -t, nob -w and nob -c\n");
@@ -2137,6 +2143,7 @@ int main(int argc, char **argv) {
       printf("  -t, --test     Run test suite\n");
       printf(
           "  -A, --asan     Build with clang -fsanitize=address,undefined\n");
+      printf("  -T, --tsan     Build with clang -fsanitize=thread\n");
       printf(
           "  -c, --check    Check for skapi includes outside features/tests,\n"
           "                 feature includes from source headers (only "
@@ -2165,6 +2172,10 @@ int main(int argc, char **argv) {
       werror = true;
     if (strcmp(argv[i], "-A") == 0 || strcmp(argv[i], "--asan") == 0)
       sanitize = true;
+    if (strcmp(argv[i], "-T") == 0 || strcmp(argv[i], "--tsan") == 0) {
+      sanitize = true;
+      tsan = true;
+    }
     if (strcmp(argv[i], "-c") == 0 || strcmp(argv[i], "--check") == 0)
       do_check = 1;
     if (strcmp(argv[i], "--wayland") == 0)
@@ -2221,19 +2232,25 @@ int main(int argc, char **argv) {
     }
     if (!nob_copy_directory_recursively("resources", "release/resources"))
       return 1;
+    if (!nob_mkdir_if_not_exists("release/sdk/core"))
+      return 1;
+    if (!nob_copy_file("src/skapi.lua", "release/sdk/core/skapi.lua")) {
+      nob_log(NOB_ERROR, "release: failed to stage sdk/core/skapi.lua");
+      return 1;
+    }
     if (!emit_release_config("release/config/config.toml")) {
       nob_log(NOB_ERROR,
               "release: failed to generate release/config/config.toml");
       return 1;
     }
     nob_log(NOB_INFO,
-            "release/: config, features, resources staged (control_center, "
-            "settings etc)");
+            "release/: config, features, resources and sdk/core/skapi.lua "
+            "staged (control_center, settings etc)");
   }
 
   if (sanitize) {
     pick_sanitize_cc();
-    obj_dir = BUILD_FOLDER "/san_obj";
+    obj_dir = tsan ? BUILD_FOLDER "/tsan_obj" : BUILD_FOLDER "/san_obj";
   }
 
   if (target_win32) {

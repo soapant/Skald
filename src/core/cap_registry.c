@@ -119,6 +119,10 @@ void *cap_resolve_abi(const char *key, unsigned abi) {
 }
 
 void cap_bind_declare(const char *key, void *consumer_fn) {
+  cap_bind_declare_abi(key, CAP_ABI_V1, consumer_fn);
+}
+
+void cap_bind_declare_abi(const char *key, unsigned abi, void *consumer_fn) {
   if (!key || !key[0] || !consumer_fn) {
     return;
   }
@@ -136,7 +140,7 @@ void cap_bind_declare(const char *key, void *consumer_fn) {
   for (size_t i = 0; i < cap_count; i++) {
     if (!caps[i].key || strcmp(caps[i].key, key) != 0)
       continue;
-    if (caps[i].abi != CAP_ABI_V1) {
+    if (caps[i].abi != abi) {
       cap_unlock();
       owner_strfree(&consumer);
       return;

@@ -1,6 +1,7 @@
 #include "core/thread_registry.h"
 
 #include <stdint.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,6 +14,7 @@
 
 typedef struct {
   void *ctx;
+  atomic_bool *stop;
   OwnerTag tag;
 } ThreadEntry;
 
@@ -42,6 +44,11 @@ static void thread_reg_unlock(void) {
 }
 
 bool thread_registry_add(void *ctx, const char *owner_path) {
+  return thread_registry_add_ex(ctx, owner_path, NULL);
+}
+
+bool thread_registry_add_ex(void *ctx, const char *owner_path,
+                            atomic_bool *stop) {
   if (!ctx)
     return false;
   if (!thread_reg_lock())
@@ -59,6 +66,7 @@ bool thread_registry_add(void *ctx, const char *owner_path) {
   }
   memset(&threads[thread_count], 0, sizeof(threads[thread_count]));
   threads[thread_count].ctx = ctx;
+  threads[thread_count].stop = stop;
   owner_tag_set(&threads[thread_count].tag, owner_path, 0);
   thread_count++;
   thread_reg_unlock();
@@ -104,14 +112,24 @@ bool thread_registry_owner_active(const char *owner_path) {
 typedef struct {
   ThreadFn fn;
   void *arg;
+  atomic_bool stop;
   OwnerTag tag;
 } ThreadCtx;
+
+static __thread ThreadCtx *thread_current;
+
+bool thread_stop_requested(void) {
+  return thread_current &&
+         atomic_load_explicit(&thread_current->stop, memory_order_acquire);
+}
 
 static void *thread_trampoline(void *p) {
   ThreadCtx *ctx = (ThreadCtx *)p;
   ThreadFn fn = ctx->fn;
   void *arg = ctx->arg;
+  thread_current = ctx;
   void *ret = fn ? fn(arg) : NULL;
+  thread_current = NULL;
   thread_registry_finish(ctx);
   owner_tag_clear(&ctx->tag);
   free(ctx);
@@ -126,10 +144,12 @@ void *thread_create_ex(ThreadFn fn, void *arg, void *owner_src) {
     return NULL;
   ctx->fn = fn;
   ctx->arg = arg;
+  atomic_init(&ctx->stop, false);
   memset(&ctx->tag, 0, sizeof(ctx->tag));
   owner_tag_set_for_func(&ctx->tag,
                          owner_src ? owner_src : (void *)(uintptr_t)fn, 0);
-  if (!thread_registry_add(ctx, ctx->tag.owner ? ctx->tag.owner : "")) {
+  if (!thread_registry_add_ex(ctx, ctx->tag.owner ? ctx->tag.owner : "",
+                              &ctx->stop)) {
     owner_tag_clear(&ctx->tag);
     free(ctx);
     return NULL;
@@ -292,4 +312,47 @@ void run_every_purge_owner(const char *path_a, const char *path_b) {
     free(e->args);
     free(e);
   }
+}
+
+void thread_registry_stop_all(void) {
+  if (thread_reg_lock()) {
+    for (int i = 0; i < thread_count; i++) {
+      if (threads[i].stop)
+        atomic_store_explicit(threads[i].stop, true, memory_order_release);
+    }
+    thread_reg_unlock();
+  }
+  if (run_every_lock()) {
+    RunEveryEntry *mine = run_every_head;
+    run_every_head = NULL;
+    run_every_unlock();
+    while (mine) {
+      RunEveryEntry *e = mine;
+      mine = e->next;
+      __atomic_store_n(&e->args->stop, 1, __ATOMIC_RELEASE);
+      Platform_MutexLock(e->args->mutex);
+      Platform_CondSignal(e->args->cond);
+      Platform_MutexUnlock(e->args->mutex);
+      if (e->thread)
+        Platform_ThreadJoin(e->thread);
+      owner_tag_clear(&e->tag);
+      Platform_CondDestroy(e->args->cond);
+      Platform_MutexDestroy(e->args->mutex);
+      free(e->args);
+      free(e);
+    }
+  }
+}
+
+OWNER_PURGE_REGISTER2(thread_registry_purge_owner)
+
+void thread_registry_purge_owner(const char *path_a, const char *path_b) {
+  if (!thread_reg_lock())
+    return;
+  for (int i = 0; i < thread_count; i++) {
+    if (threads[i].stop &&
+        owner_tag_matches(&threads[i].tag, path_a, path_b))
+      atomic_store_explicit(threads[i].stop, true, memory_order_release);
+  }
+  thread_reg_unlock();
 }

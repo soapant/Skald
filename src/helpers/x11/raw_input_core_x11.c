@@ -325,36 +325,9 @@ static void x11_force_cleanup(void);
 static void x11_install_cleanup_handlers(void);
 void x11_mouse_grab_end(void);
 static volatile sig_atomic_t x11_cleanup_done = 0;
-static volatile sig_atomic_t x11_shutdown_requested = 0;
-static int x11_signal_pipe[2] = {-1, -1};
+void x11_mark_cleanup_done(void) { x11_cleanup_done = 1; }
 
-int x11_signal_wake_fd(void) { return x11_signal_pipe[0]; }
 
-bool x11_signal_shutdown_requested(void) { return x11_shutdown_requested != 0; }
-
-static void x11_signal_handler(int sig) {
-  if (sig == SIGTERM || sig == SIGINT || sig == SIGHUP || sig == SIGQUIT) {
-    x11_shutdown_requested = 1;
-    int wfd = x11_signal_pipe[1];
-    if (wfd >= 0) {
-      const unsigned char byte = 1;
-      ssize_t ignored = write(wfd, &byte, 1);
-      (void)ignored;
-    }
-    return;
-  }
-  struct sigaction sa;
-  memset(&sa, 0, sizeof(sa));
-  sa.sa_handler = SIG_DFL;
-  sigemptyset(&sa.sa_mask);
-  sigaction(sig, &sa, NULL);
-  sigset_t unblock;
-  sigemptyset(&unblock);
-  sigaddset(&unblock, sig);
-  sigprocmask(SIG_UNBLOCK, &unblock, NULL);
-  raise(sig);
-  _exit(128 + sig);
-}
 
 static void x11_force_cleanup(void) {
 
@@ -404,23 +377,6 @@ static void x11_install_cleanup_handlers(void) {
   }
   installed = true;
   atexit(x11_atexit_handler);
-  if (pipe2(x11_signal_pipe, O_CLOEXEC | O_NONBLOCK) != 0) {
-    x11_signal_pipe[0] = -1;
-    x11_signal_pipe[1] = -1;
-  }
-  struct sigaction sa;
-  memset(&sa, 0, sizeof(sa));
-  sa.sa_handler = x11_signal_handler;
-  sigemptyset(&sa.sa_mask);
-  sigaction(SIGTERM, &sa, NULL);
-  sigaction(SIGINT, &sa, NULL);
-  sigaction(SIGHUP, &sa, NULL);
-  sigaction(SIGQUIT, &sa, NULL);
-  sigaction(SIGSEGV, &sa, NULL);
-  sigaction(SIGABRT, &sa, NULL);
-  sigaction(SIGBUS, &sa, NULL);
-  sigaction(SIGFPE, &sa, NULL);
-  sigaction(SIGILL, &sa, NULL);
 }
 
 int x11_init_uinput(void) {

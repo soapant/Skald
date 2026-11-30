@@ -83,13 +83,17 @@ TEST(purge_owner_removes_binding_and_pending) {
   hotkey_register_internal(b);
   int found = -1;
   for (int i = 0; i < hotkey_count(); i++) {
-    const HotkeyBinding *x = hotkey_get(i);
+    HotkeyBinding *x = hotkey_get(i);
     if (x && x->vk == TEST_VK_D)
       found = i;
+    free(x);
   }
   ASSERT_TRUE(found >= 0);
   ASSERT_TRUE(hotkey_process(TEST_VK_D, 0));
-  hotkey_purge_owner(hotkey_get(found)->tag.owner, NULL);
+  HotkeyBinding *found_binding = hotkey_get(found);
+  ASSERT_TRUE(found_binding);
+  hotkey_purge_owner(found_binding->tag.owner, NULL);
+  free(found_binding);
   ASSERT_FALSE(hotkey_is_taken(TEST_VK_D, 0));
   reset_counters();
   hotkey_drain_pending();
@@ -176,6 +180,31 @@ TEST(sk_execute_hotkey_dispatches_callback) {
   ASSERT_TRUE(hotkey_unregister_internal(0xF7, HOTKEY_MOD_ALT));
 }
 
+TEST(query_accessors_return_independent_copies) {
+  reset_counters();
+  int marker = 0x99;
+  HotkeyBinding b = make_binding(0xF8, 0, ud_cb, &marker, NULL);
+  hotkey_register_internal(b);
+
+  HotkeyBinding *found = hotkey_find_by_ud(&marker);
+  ASSERT_TRUE(found != NULL);
+  ASSERT_EQ_INT(found->vk, 0xF8);
+  found->vk = 0xF9;
+  found->user_ud = NULL;
+  free(found);
+
+  HotkeyBinding *again = hotkey_find_by_ud(&marker);
+  ASSERT_TRUE(again != NULL);
+  ASSERT_EQ_INT(again->vk, 0xF8);
+  ASSERT_TRUE(again->user_ud == &marker);
+  free(again);
+
+  ASSERT_TRUE(hotkey_execute(0xF8, 0));
+  hotkey_drain_pending();
+  ASSERT_EQ_INT(ud_calls, 1);
+  ASSERT_TRUE(hotkey_unregister_internal(0xF8, 0));
+}
+
 int main(void) {
   RUN(register_and_drain_ud_callback);
   RUN(register_and_drain_legacy_callback);
@@ -187,5 +216,6 @@ int main(void) {
   RUN(direct_execute_dispatches_callback);
   RUN(direct_execute_ignores_os_context_filters);
   RUN(sk_execute_hotkey_dispatches_callback);
+  RUN(query_accessors_return_independent_copies);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

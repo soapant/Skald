@@ -24,6 +24,10 @@ struct PlatformWidget {
   Display *dpy;
   Window win;
   XftDraw *xd;
+  Pixmap pm;
+  int pm_w;
+  int pm_h;
+  int depth;
   Visual *vis;
   Colormap cmap;
   int last_draw_w;
@@ -101,46 +105,64 @@ static void x11_widget_frame(void *ud) {
   widget->base.dirty = false;
   widget->base.last_draw_ms = now;
 
+  if (widget->pm_w != widget->base.w || widget->pm_h != widget->base.h) {
+    if (widget->xd) {
+      XftDrawDestroy(widget->xd);
+      widget->xd = NULL;
+    }
+    if (widget->pm) {
+      XFreePixmap(dpy, widget->pm);
+      widget->pm = None;
+    }
+    widget->pm = XCreatePixmap(dpy, widget->win, widget->base.w,
+                               widget->base.h, widget->depth);
+    if (!widget->pm)
+      return;
+    widget->pm_w = widget->base.w;
+    widget->pm_h = widget->base.h;
+  }
+  if (!widget->xd) {
+    widget->xd = XftDrawCreate(dpy, widget->pm, widget->vis, widget->cmap);
+    if (!widget->xd)
+      return;
+  }
+
+  GC gc = XCreateGC(dpy, widget->pm, 0, NULL);
+  bool cleared = false;
   if (widget->base.no_bg) {
-    GC tgc = XCreateGC(dpy, widget->win, 0, NULL);
-    XSetForeground(dpy, tgc, 0);
-    XFillRectangle(dpy, widget->win, tgc, 0, 0, widget->base.w, widget->base.h);
-    XFreeGC(dpy, tgc);
+    XSetForeground(dpy, gc, 0);
   } else {
     set_draw_bg_color(widget->base.has_bg ? widget->base.bg_color : 0);
     Pixmap bg = x11_get_cached_background(dpy, widget->win, widget->base.w,
                                           widget->base.h);
     if (bg) {
-      GC gc = XCreateGC(dpy, widget->win, 0, NULL);
-      XCopyArea(dpy, bg, widget->win, gc, 0, 0, widget->base.w, widget->base.h,
+      XCopyArea(dpy, bg, widget->pm, gc, 0, 0, widget->base.w, widget->base.h,
                 0, 0);
-      XFreeGC(dpy, gc);
+      cleared = true;
     } else {
-      x11_draw_background_to_drawable(dpy, widget->win, widget->base.w,
-                                      widget->base.h);
+      XSetForeground(dpy, gc, 0);
     }
+    set_draw_bg_color(0);
   }
-  set_draw_bg_color(0);
-
-  if (!widget->xd) {
-    widget->xd = x11_create_xft_draw(dpy, widget->win);
-    if (!widget->xd) {
-      log_warn("widget: no XftDraw for window 0x%lx",
-               (unsigned long)widget->win);
-      return;
-    }
-  }
+  if (!cleared)
+    XFillRectangle(dpy, widget->pm, gc, 0, 0, widget->base.w, widget->base.h);
+  XFreeGC(dpy, gc);
 
   x11_set_draw_context(dpy, widget->xd, widget->vis, widget->cmap);
   if (widget->base.fn)
     widget->base.fn(widget->base.ud);
   Platform_FlushDraw();
+
+  GC blit = XCreateGC(dpy, widget->win, 0, NULL);
+  XCopyArea(dpy, widget->pm, widget->win, blit, 0, 0, widget->base.w,
+            widget->base.h, 0, 0);
+  XFreeGC(dpy, blit);
   x11_draw_window_border(&(X11DrawWindowBorder){.dpy = dpy,
-                                                .drw = widget->win,
-                                                .vis = NULL,
-                                                .w = widget->base.w,
-                                                .h = widget->base.h,
-                                                .no_bg = widget->base.no_bg});
+                                                 .drw = widget->win,
+                                                 .vis = NULL,
+                                                 .w = widget->base.w,
+                                                 .h = widget->base.h,
+                                                 .no_bg = widget->base.no_bg});
   XFlush(dpy);
 }
 
@@ -191,10 +213,11 @@ PlatformWidget *Platform_Widget_Create(PlatformWidgetCreate *argspec) {
                                   .d = widget->win,
                                   .vis_out = &widget->vis,
                                   .cmap_out = &widget->cmap,
-                                  .depth_out = NULL})) {
+                                  .depth_out = &widget->depth})) {
     int screen = DefaultScreen(dpy);
     widget->vis = DefaultVisual(dpy, screen);
     widget->cmap = DefaultColormap(dpy, screen);
+    widget->depth = DefaultDepth(dpy, screen);
   }
 
   if (!render_thread_add_frame_callback(x11_widget_frame, widget)) {
@@ -231,6 +254,10 @@ void Platform_Widget_Destroy(PlatformWidget *widget) {
     if (widget->xd) {
       XftDrawDestroy(widget->xd);
       widget->xd = NULL;
+    }
+    if (widget->pm) {
+      XFreePixmap(dpy, widget->pm);
+      widget->pm = None;
     }
     XDestroyWindow(dpy, widget->win);
     XFlush(dpy);

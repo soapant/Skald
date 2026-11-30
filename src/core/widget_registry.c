@@ -246,6 +246,7 @@ static void widget_render_frame(void *ud) {
   bool hovered = widget->hovered;
   unsigned long frame = widget->frame;
   int origin_x = widget->origin_x, origin_y = widget->origin_y;
+  Timer created_at = widget->created_at;
   bool auto_size = auto_w || auto_h;
   W_UNLOCK();
   if (dead || !render)
@@ -313,7 +314,7 @@ static void widget_render_frame(void *ud) {
   st.width = w;
   st.height = h;
   st.frame = frame;
-  st.elapsed = Platform_EndTimer(widget->created_at);
+  st.elapsed = Platform_EndTimer(created_at);
   st.hovered = hovered;
   st.widget = widget;
 
@@ -398,7 +399,9 @@ static void widget_destroy_and_reap(void *ud) {
 void widget_destroy(Widget *widget) {
   if (!widget)
     return;
+  W_LOCK();
   widget->dead = true;
+  W_UNLOCK();
   Platform_HoverMessageRelease(widget->name);
   hover_widget_hide(widget->name);
   render_thread_remove_frame_callback(widget_render_frame, widget);
@@ -424,6 +427,8 @@ void widget_destroy(Widget *widget) {
   Platform_Widget_FlushDestruction();
 }
 
+static Widget **sync_destroy_widgets;
+
 static void widget_purge_destroy(void *ud) {
   Widget *w = (Widget *)ud;
   if (!w)
@@ -432,10 +437,8 @@ static void widget_purge_destroy(void *ud) {
   widget_key_capture_clear(w);
   hover_widget_hide(w->name);
   render_thread_remove_frame_callback(widget_render_frame, w);
-  if (!render_thread_post(widget_destroy_and_reap, w)) {
-    log_error("widget_purge_owner: failed to enqueue destroy/reap for '%s'",
-              w->name ? w->name : "?");
-  }
+  if (!render_thread_post(widget_destroy_and_reap, w))
+    arrput(sync_destroy_widgets, w);
 }
 
 OWNER_PURGE_REGISTER3(widget_purge_owner)
@@ -456,6 +459,12 @@ void widget_purge_owner(const char *path_a, const char *path_b,
     owner_strfree(&b);
     return;
   }
+
+  Widget **sync_destroy = sync_destroy_widgets;
+  sync_destroy_widgets = NULL;
+  for (size_t i = 0; i < arrlenu(sync_destroy); i++)
+    widget_destroy_and_reap(sync_destroy[i]);
+  arrfree(sync_destroy);
 
   render_thread_sync();
 
@@ -493,35 +502,47 @@ static void widget_capture_click(void) {}
 
 static void widget_attach_window(void *ud) {
   Widget *widget = (Widget *)ud;
-  if (!widget || widget->dead)
+  if (!widget)
     return;
-  bool created = false;
-  if (!widget_is_valid(widget->win)) {
-    set_draw_bg_color(widget->has_bg ? widget->bg_color : 0);
-    void (*click_cb)(void) = widget->on_click;
-    if (!click_cb && widget->capture_keys)
-      click_cb = widget_capture_click;
-    widget->win =
-        Platform_Widget_Create(&(PlatformWidgetCreate){.x = widget->x,
-                                                       .y = widget->y,
-                                                       .w = widget->w,
-                                                       .h = widget->h,
-                                                       .fps = widget->fps,
-                                                       .no_bg = widget->no_bg,
-                                                       .on_click = click_cb,
-                                                       .name = widget->name});
-    set_draw_bg_color(0);
-    created = (widget->win != NULL);
-  } else {
-    Platform_Widget_Move(widget->win, widget->x, widget->y);
+  W_LOCK();
+  if (widget->dead) {
+    W_UNLOCK();
+    return;
   }
-  if (widget->win) {
-    Platform_Widget_SetBgColor(widget->win,
-                               widget->has_bg ? widget->bg_color : 0);
-    Platform_Widget_SetNoBg(widget->win, widget->no_bg);
-    widget_set_fps(widget->win, widget->fps);
+  PlatformWidget *win = widget->win;
+  bool has_bg = widget->has_bg;
+  ColorRef bg_color = widget->bg_color;
+  void (*click_cb)(void) = widget->on_click;
+  bool capture_keys = widget->capture_keys;
+  int x = widget->x, y = widget->y, w = widget->w, h = widget->h;
+  int fps = widget->fps;
+  bool no_bg = widget->no_bg;
+  char name[WIDGET_NAME_MAX];
+  snprintf(name, sizeof(name), "%s", widget->name);
+  W_UNLOCK();
+
+  if (!click_cb && capture_keys)
+    click_cb = widget_capture_click;
+  bool created = false;
+  if (!widget_is_valid(win)) {
+    set_draw_bg_color(has_bg ? bg_color : 0);
+    win = Platform_Widget_Create(&(PlatformWidgetCreate){
+        .x = x, .y = y, .w = w, .h = h, .fps = fps, .no_bg = no_bg,
+        .on_click = click_cb, .name = name});
+    set_draw_bg_color(0);
+    created = (win != NULL);
+    W_LOCK();
+    widget->win = win;
+    W_UNLOCK();
+  } else {
+    Platform_Widget_Move(win, x, y);
+  }
+  if (win) {
+    Platform_Widget_SetBgColor(win, has_bg ? bg_color : 0);
+    Platform_Widget_SetNoBg(win, no_bg);
+    widget_set_fps(win, fps);
     if (created)
-      widget_set_frame_callback(widget->win, widget_render_frame, widget);
+      widget_set_frame_callback(win, widget_render_frame, widget);
   }
 }
 
@@ -675,11 +696,14 @@ Widget *widget_create(const WidgetSpec *spec, void *owner_fn) {
       y = my + (mh - widget->h) / 2;
     }
     widget_apply_geometry(widget, x, y);
-    widget_set_frame_callback(widget->win, widget_render_frame, widget);
   } else {
     widget_relayout();
-    widget_set_frame_callback(widget->win, widget_render_frame, widget);
   }
+  PlatformWidget *win = NULL;
+  W_LOCK();
+  win = widget->win;
+  W_UNLOCK();
+  widget_set_frame_callback(win, widget_render_frame, widget);
   return widget;
 }
 

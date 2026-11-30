@@ -20,17 +20,17 @@ long pending_hotkey_timeMs = 0;
 int WindowManager_Run(WindowManager *wm) {
   if (!wm)
     return -1;
-  wm->running = true;
+  WindowManager_SetRunning(wm, true);
 
   MSG msg;
-  while (wm->running) {
+  while (WindowManager_IsRunning(wm)) {
     feature_loader_service_builds();
     feature_loader_drain_retired_unloads();
     bool got = false;
     while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
       got = true;
       if (msg.message == WM_QUIT) {
-        wm->running = false;
+        WindowManager_SetRunning(wm, false);
         break;
       }
       TranslateMessage(&msg);
@@ -76,6 +76,6 @@ void WindowManager_ProcessEvents(WindowManager *wm) {
 
 void WindowManager_Quit(WindowManager *wm) {
   if (wm)
-    wm->running = false;
+    WindowManager_SetRunning(wm, false);
   PostQuitMessage(0);
 }

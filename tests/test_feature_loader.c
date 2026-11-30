@@ -154,6 +154,30 @@ TEST(baseline_manifest_preserves_declarations) {
   FeaturePath = orig_feature_path;
 }
 
+TEST(repeated_reload_keeps_capabilities_and_drains) {
+  const char *orig_feature_path = FeaturePath;
+  FeaturePath = MANIFEST_DIR;
+  Platform_MkdirIfNotExists(MANIFEST_DIR);
+  Platform_MkdirIfNotExists(FIXTURE_DIR);
+  remove_hot_artifacts();
+
+  ASSERT_TRUE(feature_loader_load_all_from_dir(FIXTURE_DIR));
+  const char *ext = Platform_LibExtension();
+  char fixture[512];
+  snprintf(fixture, sizeof(fixture), "%s/%s%s", FIXTURE_DIR, FIXTURE_NAME, ext);
+
+  for (int i = 0; i < 12; i++) {
+    ASSERT_TRUE(feature_loader_reload_from(FIXTURE_NAME, fixture));
+    ASSERT_TRUE(cap_resolve_abi("test.reload_probe.cap", CAP_ABI_V1) != NULL);
+  }
+  feature_loader_drain_retired_unloads();
+  ASSERT_EQ_INT(feature_loader_pending_unload_count(), 0);
+  ASSERT_TRUE(cap_resolve_abi("test.reload_probe.cap", CAP_ABI_V1) != NULL);
+
+  FeaturePath = orig_feature_path;
+  feature_loader_drain_retired_unloads();
+}
+
 static const char *s_orig_feature_path;
 
 static void feature_loader_cleanup(void) {
@@ -168,5 +192,6 @@ int main(void) {
   RUN(load_reload_unload);
   RUN(reload_defers_unload_until_drain);
   RUN(baseline_manifest_preserves_declarations);
+  RUN(repeated_reload_keeps_capabilities_and_drains);
   return TEST_SUMMARY();
 }

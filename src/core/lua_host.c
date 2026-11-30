@@ -174,6 +174,7 @@ enum { CB_V, CB_P1, CB_BP1, CB_B };
 static int cb_refs[CB_TOTAL];
 static LuaFeature *cb_owners[CB_TOTAL];
 static bool cb_in_use[CB_TOTAL];
+static const char *cb_struct_names[CB_TOTAL];
 
 static void cb_invoke(int slot, int nargs, bool want_bool, bool *out_bool,
                       void *arg, int kind) {
@@ -187,8 +188,10 @@ static void cb_invoke(int slot, int nargs, bool want_bool, bool *out_bool,
   slua_owner_set(f->owner);
   lua_rawgeti(f->L, LUA_REGISTRYINDEX, cb_refs[slot]);
   if (nargs == 1) {
-    const char *sname = arg ? slua_cb_struct_name(kind) : NULL;
-    if (sname)
+    const char *sname = cb_struct_names[slot];
+    if (!sname)
+      sname = slua_cb_struct_name(kind);
+    if (arg && sname)
       slua_push_struct(f->L, sname, arg);
     else
       lua_pushlightuserdata(f->L, arg);
@@ -278,6 +281,7 @@ typedef struct {
   int slot;
   int kind;
   LuaFeature *f;
+  const char *sname;
 } CbCacheEntry;
 
 static CbCacheEntry cb_cache[CB_TOTAL];
@@ -316,18 +320,24 @@ static void *cb_fn_for(int slot, int kind) {
   return cb_b_table[slot - CB_V_COUNT - CB_P1_COUNT - CB_BP1_COUNT];
 }
 
-static void *make_callback(lua_State *L, int idx, int kind, LuaFeature *f) {
+static void *make_callback(lua_State *L, int idx, int kind, LuaFeature *f,
+                           const char *sname, int *out_slot) {
   static bool cb_init = false;
   if (!cb_init) {
     for (int i = 0; i < CB_TOTAL; i++)
       cb_refs[i] = LUA_NOREF;
     cb_init = true;
   }
+  if (out_slot)
+    *out_slot = -1;
   const void *key = lua_topointer(L, idx);
   for (int i = 0; i < cb_cache_count; i++) {
     if (cb_cache[i].L == L && cb_cache[i].fn == key && cb_cache[i].f == f &&
-        cb_cache[i].kind == kind)
+        cb_cache[i].kind == kind && cb_cache[i].sname == sname) {
+      if (out_slot)
+        *out_slot = cb_cache[i].slot;
       return cb_fn_for(cb_cache[i].slot, kind);
+    }
   }
 
   int base = 0, count = 0;
@@ -354,6 +364,8 @@ static void *make_callback(lua_State *L, int idx, int kind, LuaFeature *f) {
     log_error("lua callback slots exhausted (kind=%d)", kind);
     return cb_none_for(kind);
   }
+  if (out_slot)
+    *out_slot = slot;
   lua_pushvalue(L, idx);
   int ref = luaL_ref(L, LUA_REGISTRYINDEX);
   cb_refs[slot] = ref;
@@ -366,6 +378,7 @@ static void *make_callback(lua_State *L, int idx, int kind, LuaFeature *f) {
     e->slot = slot;
     e->kind = kind;
     e->f = f;
+    e->sname = sname;
   }
   return cb_fn_for(slot, kind);
 }
@@ -566,7 +579,8 @@ static void fill_struct_depth(lua_State *L, const char *sname, int idx,
       *(void **)dst = lua_raw_ptr(L, -1);
       break;
     case LSF_CB:
-      *(void **)dst = make_callback(L, -1, fd->cb_kind, f);
+      *(void **)dst =
+          slua_callback_typed(L, -1, fd->cb_kind, fd->target ? fd->target : NULL);
       break;
     default:
       break;
@@ -581,10 +595,10 @@ static void fill_struct(lua_State *L, const char *sname, int idx, void *base,
 }
 
 static uintptr_t arg_value(lua_State *L, int idx) {
+  if (lua_type(L, idx) == LUA_TNUMBER)
+    return (uintptr_t)lua_tointeger(L, idx);
   if (lua_isstring(L, idx))
     return (uintptr_t)lua_tostring(L, idx);
-  if (lua_isnumber(L, idx))
-    return (uintptr_t)lua_tointeger(L, idx);
   if (lua_isboolean(L, idx))
     return (uintptr_t)(lua_toboolean(L, idx) != 0);
   if (lua_isuserdata(L, idx))
@@ -811,8 +825,8 @@ static void copy_lua_value(lua_State *from, int idx, lua_State *to, int depth) {
       lua_pushnil(to);
       break;
     }
-    int table_idx = lua_gettop(to);
     lua_newtable(to);
+    int table_idx = lua_gettop(to);
     lua_pushnil(from);
     while (lua_next(from, idx)) {
       copy_lua_value(from, -2, to, depth + 1);
@@ -832,7 +846,7 @@ static int l_cap_register(lua_State *L) {
   luaL_checktype(L, 2, LUA_TFUNCTION);
   unsigned abi = (unsigned)luaL_optinteger(L, 3, CAP_ABI_V1);
   LuaFeature *f = lua_feature(L);
-  void *cb = make_callback(L, 2, CB_V, f);
+  void *cb = make_callback(L, 2, CB_V, f, NULL, NULL);
   lua_pushvalue(L, 2);
   int ref = luaL_ref(L, LUA_REGISTRYINDEX);
   track_ref(f, ref);
@@ -1156,8 +1170,17 @@ char **slua_string_array(void *L, int idx) {
   return arr;
 }
 
+void *slua_callback_typed(void *L, int idx, int kind, const char *sname) {
+  int slot = -1;
+  void *fn = make_callback((lua_State *)L, idx, kind,
+                           lua_feature((lua_State *)L), sname, &slot);
+  if (slot >= 0 && slot < CB_TOTAL)
+    cb_struct_names[slot] = sname;
+  return fn;
+}
+
 void *slua_callback(void *L, int idx, int kind) {
-  return make_callback((lua_State *)L, idx, kind, lua_feature((lua_State *)L));
+  return slua_callback_typed(L, idx, kind, NULL);
 }
 
 void slua_fill_struct(void *L, const char *name, int idx, void *base) {
@@ -1296,6 +1319,7 @@ static void feature_shutdown(LuaFeature *f) {
       cb_refs[i] = LUA_NOREF;
       cb_owners[i] = NULL;
       cb_in_use[i] = false;
+      cb_struct_names[i] = NULL;
     }
   }
   for (int i = 0; i < cb_cache_count;) {
@@ -1394,7 +1418,8 @@ static bool feature_start(LuaFeature *f, const char *name, const char *path) {
   lua_getfield(f->L, -1, "path");
   const char *old = lua_tostring(f->L, -1);
   char newpath[1024];
-  snprintf(newpath, sizeof(newpath), "src/?.lua;./src/?.lua;%s",
+  snprintf(newpath, sizeof(newpath),
+           "src/?.lua;./src/?.lua;sdk/core/?.lua;./sdk/core/?.lua;%s",
            old ? old : "");
   lua_pop(f->L, 1);
   lua_pushstring(f->L, newpath);

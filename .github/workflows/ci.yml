@@ -52,6 +52,7 @@ jobs:
           test -f release/features/settings/manifest.toml
           test -f release/features/clipboard_history/manifest.toml
           test -f release/resources/Skald.ico
+          test -f release/sdk/core/skapi.lua
 
       - name: Generated files are in sync
         run: |
@@ -83,6 +84,27 @@ jobs:
 
       - name: Link app and features with ASan + UBSan
         run: ./nob --asan --dynamic
+
+  linux-tsan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang pkg-config \
+            libcurl4-openssl-dev \
+            libx11-dev libxft-dev libfontconfig-dev libfreetype-dev \
+            libxext-dev libxrandr-dev libxrender-dev libxtst-dev libxi-dev \
+            libglib2.0-dev libgpg-error-dev libp11-kit-dev libmount-dev
+
+      - name: Bootstrap nob
+        run: cc -O2 nob.c -o nob
+
+      - name: Build and test with ThreadSanitizer
+        run: ./nob --tsan --test --dynamic
 
   linux-wayland:
     runs-on: ubuntu-latest

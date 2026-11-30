@@ -889,7 +889,17 @@ static void mark_wrapper(const char *name) {
 }
 
 static void gen_wrapper(FILE *out, const char *name, const char *rest,
-                        const char *params) {
+                         const char *params) {
+  if (strcmp(name, "sk_cap_bind") == 0) {
+    fprintf(out, "M.cap_bind = function(key) return native.cap_resolve(key) "
+                 "end\n");
+    return;
+  }
+  if (strcmp(name, "sk_cap_bind_abi") == 0) {
+    fprintf(out, "M.cap_bind_abi = function(key, abi) return "
+                 "native.cap_resolve_abi(key, abi) end\n");
+    return;
+  }
 
   char raw[NAME_SZ] = {0};
   snprintf(raw, sizeof(raw), "ski_%s", name + 3);
@@ -1694,6 +1704,29 @@ static const char *struct_name_for_type(const char *t) {
   return NULL;
 }
 
+static const char *callback_struct_name(const char *t) {
+  const char *sn = struct_name_for_type(t);
+  if (sn)
+    return sn;
+  if (!t || !*t)
+    return NULL;
+  static char base[NAME_SZ];
+  snprintf(base, sizeof(base), "%s", t);
+  clean(base);
+  if (strncmp(base, "const ", 6) == 0)
+    memmove(base, base + 6, strlen(base) - 5);
+  char *star = strchr(base, '*');
+  if (star)
+    *star = '\0';
+  size_t n = strlen(base);
+  while (n && base[n - 1] == ' ')
+    base[--n] = '\0';
+  if (!n || strcmp(base, "void") == 0 ||
+      is_builtin_scalar(resolve_alias_base(base)))
+    return NULL;
+  return base;
+}
+
 static void collect_rets_from_file(const char *path) {
   FILE *f = fopen(path, "r");
   if (!f)
@@ -1900,6 +1933,21 @@ static int gen_struct_header(void) {
                       cb_kind = 2;
                     else
                       cb_kind = 3;
+                    if (cb_kind == 1 || cb_kind == 2) {
+                      char first_arg[256] = {0};
+                      size_t an = 0;
+                      while (args[an] && args[an] != ',' &&
+                             an < sizeof(first_arg) - 1) {
+                        first_arg[an] = args[an];
+                        an++;
+                      }
+                      clean(first_arg);
+                      if (strchr(first_arg, '*')) {
+                        const char *sn = callback_struct_name(first_arg);
+                        if (sn)
+                          snprintf(target_name, NAME_SZ, "%s", sn);
+                      }
+                    }
                   }
                 }
               }
@@ -1931,6 +1979,13 @@ static int gen_struct_header(void) {
                             : strcmp(ck, "LCB_P1") == 0  ? 1
                             : strcmp(ck, "LCB_BP1") == 0 ? 2
                                                          : 3;
+                  if ((cb_kind == 1 || cb_kind == 2) &&
+                      cb_types[t].ptr_type[0]) {
+                    const char *sn =
+                        callback_struct_name(cb_types[t].ptr_type);
+                    if (sn)
+                      snprintf(target_name, NAME_SZ, "%s", sn);
+                  }
                 }
                 is_cb_type = true;
               }
@@ -2113,44 +2168,11 @@ static int gen_struct_header(void) {
           "      return lua_generated_structs[i];\n"
           "  return NULL;\n"
           "}\n\n");
-  char cb_struct[4][NAME_SZ] = {{0}};
-  for (int pass = 2; pass >= 0; pass--) {
-    for (int i = 0; i < cb_type_count; i++) {
-      const char *k = cb_kind_for_sig(cb_types[i].sig);
-      int ki = -1;
-      if (k && strcmp(k, "LCB_P1") == 0)
-        ki = 1;
-      else if (k && strcmp(k, "LCB_BP1") == 0)
-        ki = 2;
-      if (ki < 0 || !cb_types[i].ptr_type[0])
-        continue;
-      if (pass < 2 && cb_struct[ki][0])
-        continue;
-      const char *sn = struct_name_for_type(cb_types[i].ptr_type);
-      if (!sn)
-        continue;
-      int score = strstr(sn, "Prompt") ? 2 : (strstr(sn, "State") ? 1 : 0);
-      if (score != pass)
-        continue;
-      snprintf(cb_struct[ki], NAME_SZ, "%s", sn);
-    }
-  }
-  char cb_val[4][NAME_SZ + 4];
-  for (int i = 0; i < 4; i++) {
-    if (cb_struct[i][0])
-      snprintf(cb_val[i], sizeof(cb_val[i]), "\"%s\"", cb_struct[i]);
-    else
-      snprintf(cb_val[i], sizeof(cb_val[i]), "NULL");
-  }
   fprintf(out,
           "const char *slua_cb_struct_name(int kind) {\n"
-          "  switch (kind) {\n"
-          "  case 1: return %s;\n"
-          "  case 2: return %s;\n"
-          "  default: return NULL;\n"
-          "  }\n"
-          "}\n\n",
-          cb_val[1], cb_val[2]);
+          "  (void)kind;\n"
+          "  return NULL;\n"
+          "}\n\n");
 
   for (int i = 0; i < func_count; i++)
     if (can_thunk(&funcs[i]))
@@ -2314,12 +2336,12 @@ int main(int argc, char **argv) {
     }
     if (strcmp(fname, "sk_cap_resolve_abi") == 0) {
       fprintf(out, "M.cap_resolve_abi = function(key, abi) return "
-                   "native.cap_resolve(key, abi) end\n");
+                   "native.cap_resolve_abi(key, abi) end\n");
       continue;
     }
     if (strcmp(fname, "sk_cap_register_abi") == 0) {
       fprintf(out, "M.cap_register_abi = function(key, abi, fn) "
-                   "native.cap_register(key, fn, abi) end\n");
+                   "native.cap_register_abi(key, abi, fn) end\n");
       continue;
     }
     if (strcmp(fname, "sk_cap_bind_declare") == 0) {
