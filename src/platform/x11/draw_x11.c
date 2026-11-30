@@ -500,6 +500,64 @@ static unsigned char *make_rect_border_argb(int rect_w, int rect_h,
   return buf;
 }
 
+static unsigned char *make_rect_border_corner_argb(int corner, int rect_w,
+                                                   int rect_h, float radius,
+                                                   float thickness,
+                                                   unsigned long color,
+                                                   float alpha, int *out_w,
+                                                   int *out_h) {
+  int pad = (int)thickness / 2 + 2;
+  int full_w = rect_w + 2 * pad;
+  int full_h = rect_h + 2 * pad;
+  int cw = pad + (int)ceilf(radius) + 1;
+  int ch = pad + (int)ceilf(radius) + 1;
+  if (cw > full_w)
+    cw = full_w;
+  if (ch > full_h)
+    ch = full_h;
+  int ox = (corner & 1) ? (full_w - cw) : 0;
+  int oy = (corner & 2) ? (full_h - ch) : 0;
+  unsigned char *buf = calloc((size_t)cw * (size_t)ch * 4, 1);
+  if (!buf)
+    return NULL;
+  float cr = (float)((color >> 16) & 0xFF);
+  float cg = (float)((color >> 8) & 0xFF);
+  float cb = (float)(color & 0xFF);
+  float rx = (float)rect_w * 0.5f - radius;
+  float ry = (float)rect_h * 0.5f - radius;
+  for (int py = 0; py < ch; py++) {
+    float pyc = (float)(py + oy) + 0.5f - (float)full_h * 0.5f;
+    for (int px = 0; px < cw; px++) {
+      float pxc = (float)(px + ox) + 0.5f - (float)full_w * 0.5f;
+      float ax = fabsf(pxc) - rx;
+      float ay = fabsf(pyc) - ry;
+      float qx = fmaxf(ax, 0.0f), qy = fmaxf(ay, 0.0f);
+      float sd = sqrtf(qx * qx + qy * qy) + fminf(fmaxf(ax, ay), 0.0f) - radius;
+      if (sd > 0.0f)
+        continue;
+      float cov = thickness + sd;
+      if (cov <= 0.0f)
+        continue;
+      if (cov > 1.0f)
+        cov = 1.0f;
+      float a8 = alpha * cov;
+      unsigned char A = (unsigned char)(a8 * 255.0f + 0.5f);
+      if (A == 0)
+        continue;
+      size_t o = ((size_t)py * (size_t)cw + (size_t)px) * 4;
+      buf[o + 0] = (unsigned char)(cb * a8 + 0.5f);
+      buf[o + 1] = (unsigned char)(cg * a8 + 0.5f);
+      buf[o + 2] = (unsigned char)(cr * a8 + 0.5f);
+      buf[o + 3] = A;
+    }
+  }
+  if (out_w)
+    *out_w = cw;
+  if (out_h)
+    *out_h = ch;
+  return buf;
+}
+
 #define RECT_BORDER_CACHE_CAP 128
 
 typedef struct {
@@ -689,6 +747,69 @@ bool Platform_DrawRectRaw(DrawRectRawSpec spec) {
     XftDrawRect(g_draw_xd, &col, x + w, y, t, h);
     if (clipped)
       XftDrawSetClip(g_draw_xd, None);
+    return true;
+  }
+
+  if (want_round && r > 0) {
+    XftColor col;
+    x11_xft_color_cached(&(X11XftColorCached){.dpy = g_draw_dpy,
+                                              .vis = g_draw_vis,
+                                              .cmap = g_draw_cmap,
+                                              .hex = color,
+                                              .alpha = target_alpha,
+                                              .out = &col});
+    const DrawCanvas *ds = draw_state_get();
+    bool clipped = ds->clip_y1 > ds->clip_y0;
+    if (clipped) {
+      int clip_h = ds->clip_y1 - ds->clip_y0;
+      XRectangle clip = {0, (short)ds->clip_y0, 65535,
+                         (unsigned short)(clip_h > 65535 ? 65535 : clip_h)};
+      XftDrawSetClipRectangles(g_draw_xd, 0, 0, &clip, 1);
+    }
+    int top_h = r;
+    int bottom_y = y + h - r;
+    int bottom_h = y + h + t - bottom_y;
+    if (top_h > h)
+      top_h = h;
+    if (bottom_y < y)
+      bottom_y = y;
+    if (bottom_h > y + h + t - bottom_y)
+      bottom_h = y + h + t - bottom_y;
+    int mid_y = y + top_h;
+    int mid_h = bottom_y - mid_y;
+    XftDrawRect(g_draw_xd, &col, x, y - t, w, t);
+    XftDrawRect(g_draw_xd, &col, x, y + h, w, t);
+    if (mid_h > 0) {
+      XftDrawRect(g_draw_xd, &col, x - t, mid_y, t, mid_h);
+      XftDrawRect(g_draw_xd, &col, x + w, mid_y, t, mid_h);
+    }
+    if (clipped)
+      XftDrawSetClip(g_draw_xd, None);
+
+    float alpha = (float)target_alpha / 65535.0f;
+    int pad = t / 2 + 2;
+    int full_w = w + 2 * pad;
+    int full_h = h + 2 * pad;
+    int cw = pad + r + 1;
+    int ch = pad + r + 1;
+    if (cw > full_w)
+      cw = full_w;
+    if (ch > full_h)
+      ch = full_h;
+    int bx = x - (full_w - w) / 2;
+    int by = y - (full_h - h) / 2;
+    for (int corner = 0; corner < 4; corner++) {
+      int ow = 0, oh = 0;
+      unsigned char *buf =
+          make_rect_border_corner_argb(corner, w, h, (float)r, (float)t, color,
+                                       alpha, &ow, &oh);
+      if (!buf)
+        return false;
+      int ox = (corner & 1) ? (full_w - cw) : 0;
+      int oy = (corner & 2) ? (full_h - ch) : 0;
+      if (!blit_argb_buf(buf, ow, oh, bx + ox, by + oy, true, true))
+        return false;
+    }
     return true;
   }
 
