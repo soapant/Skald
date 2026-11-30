@@ -736,15 +736,18 @@ static const char *sdk_files[] = {
     "platform/draw.h",
     "platform/platform.h",
     "platform/widget.h",
+    "deps/sqlite3.h",
+    "deps/sqlite3ext.h",
 };
 
 static bool emit_sdk(const char *dst_sdk) {
-  char dirs[5][512];
+  char dirs[6][512];
   snprintf(dirs[0], sizeof(dirs[0]), "%s", dst_sdk);
   snprintf(dirs[1], sizeof(dirs[1]), "%s/core", dst_sdk);
   snprintf(dirs[2], sizeof(dirs[2]), "%s/core/types", dst_sdk);
   snprintf(dirs[3], sizeof(dirs[3]), "%s/helpers", dst_sdk);
   snprintf(dirs[4], sizeof(dirs[4]), "%s/platform", dst_sdk);
+  snprintf(dirs[5], sizeof(dirs[5]), "%s/deps", dst_sdk);
   for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); ++i) {
     if (!nob_mkdir_if_not_exists(dirs[i]))
       return false;

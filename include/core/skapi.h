@@ -20,6 +20,7 @@
 #include "config.h"
 #include "core/cc_registry.h"
 #include "core/search_index.h"
+#include "deps/sqlite3.h"
 
 typedef StringList SkStringList;
 typedef HotkeyKey SkKey;
@@ -1417,5 +1418,64 @@ bool ski_prompt_resize(const SkRect *rect);
 bool ski_prompt_resize_animated(const SkRect *rect, int duration_ms);
 
 SkRect sk_prompt_bounds(void);
+
+const char *sk_sqlite3_libversion(void);
+int sk_sqlite3_libversion_number(void);
+const char *sk_sqlite3_sourceid(void);
+
+int sk_sqlite3_open(const char *filename, sqlite3 **ppDb);
+int sk_sqlite3_open_v2(const char *filename, sqlite3 **ppDb, int flags,
+                       const char *zVfs);
+int sk_sqlite3_close(sqlite3 *db);
+int sk_sqlite3_close_v2(sqlite3 *db);
+
+int sk_sqlite3_exec(sqlite3 *db, const char *sql,
+                    int (*callback)(void *, int, char **, char **), void *arg,
+                    char **errmsg);
+
+int sk_sqlite3_prepare(sqlite3 *db, const char *zSql, int nByte,
+                       sqlite3_stmt **ppStmt, const char **pzTail);
+int sk_sqlite3_prepare_v2(sqlite3 *db, const char *zSql, int nByte,
+                          sqlite3_stmt **ppStmt, const char **pzTail);
+
+
+int sk_sqlite3_step(sqlite3_stmt *pStmt);
+int sk_sqlite3_finalize(sqlite3_stmt *pStmt);
+int sk_sqlite3_reset(sqlite3_stmt *pStmt);
+int sk_sqlite3_clear_bindings(sqlite3_stmt *pStmt);
+
+int sk_sqlite3_bind_parameter_count(sqlite3_stmt *pStmt);
+int sk_sqlite3_bind_parameter_index(sqlite3_stmt *pStmt, const char *zName);
+int sk_sqlite3_bind_int(sqlite3_stmt *pStmt, int i, int iValue);
+int sk_sqlite3_bind_int64(sqlite3_stmt *pStmt, int i, sqlite3_int64 iValue);
+int sk_sqlite3_bind_double(sqlite3_stmt *pStmt, int i, double rValue);
+int sk_sqlite3_bind_text(sqlite3_stmt *pStmt, int i, const char *zData, int nData,
+                         void (*xDel)(void *));
+int sk_sqlite3_bind_blob(sqlite3_stmt *pStmt, int i, const void *zData, int nData,
+                         void (*xDel)(void *));
+int sk_sqlite3_bind_null(sqlite3_stmt *pStmt, int i);
+int sk_sqlite3_bind_zeroblob(sqlite3_stmt *pStmt, int i, int n);
+
+int sk_sqlite3_column_count(sqlite3_stmt *pStmt);
+const char *sk_sqlite3_column_name(sqlite3_stmt *pStmt, int N);
+const char *sk_sqlite3_column_decltype(sqlite3_stmt *pStmt, int N);
+int sk_sqlite3_column_type(sqlite3_stmt *pStmt, int iCol);
+int sk_sqlite3_column_int(sqlite3_stmt *pStmt, int iCol);
+sqlite3_int64 sk_sqlite3_column_int64(sqlite3_stmt *pStmt, int iCol);
+double sk_sqlite3_column_double(sqlite3_stmt *pStmt, int iCol);
+const unsigned char *sk_sqlite3_column_text(sqlite3_stmt *pStmt, int iCol);
+const void *sk_sqlite3_column_blob(sqlite3_stmt *pStmt, int iCol);
+int sk_sqlite3_column_bytes(sqlite3_stmt *pStmt, int iCol);
+
+const char *sk_sqlite3_errmsg(sqlite3 *db);
+int sk_sqlite3_errcode(sqlite3 *db);
+int sk_sqlite3_extended_errcode(sqlite3 *db);
+
+sqlite3_int64 sk_sqlite3_last_insert_rowid(sqlite3 *db);
+int sk_sqlite3_changes(sqlite3 *db);
+int sk_sqlite3_total_changes(sqlite3 *db);
+
+void *sk_sqlite3_malloc(int n);
+void sk_sqlite3_free(void *p);
 
 #endif

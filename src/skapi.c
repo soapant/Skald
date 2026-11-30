@@ -23,6 +23,7 @@
 #include "core/types/prompt.h"
 #include "core/widget_registry.h"
 #include "deps/log.h"
+#include "deps/sqlite3.h"
 #include "config.h"
 #include "core/config_toml.h"
 #include "platform/platform.h"
@@ -3240,3 +3241,115 @@ bool sk_config_quicklink_set(const char *name, const char *target) {
 bool sk_config_feature_shortcut_set(const char *name, const char *target) {
   return config_feature_shortcut_set(name, target);
 }
+
+const char *sk_sqlite3_libversion(void) { return sqlite3_libversion(); }
+int sk_sqlite3_libversion_number(void) { return sqlite3_libversion_number(); }
+const char *sk_sqlite3_sourceid(void) { return sqlite3_sourceid(); }
+
+int sk_sqlite3_open(const char *filename, sqlite3 **ppDb) {
+  return sqlite3_open(filename, ppDb);
+}
+int sk_sqlite3_open_v2(const char *filename, sqlite3 **ppDb, int flags,
+                       const char *zVfs) {
+  return sqlite3_open_v2(filename, ppDb, flags, zVfs);
+}
+int sk_sqlite3_close(sqlite3 *db) { return sqlite3_close(db); }
+int sk_sqlite3_close_v2(sqlite3 *db) { return sqlite3_close_v2(db); }
+
+int sk_sqlite3_exec(sqlite3 *db, const char *sql,
+                    int (*callback)(void *, int, char **, char **), void *arg,
+                    char **errmsg) {
+  return sqlite3_exec(db, sql, callback, arg, errmsg);
+}
+
+int sk_sqlite3_prepare(sqlite3 *db, const char *zSql, int nByte,
+                       sqlite3_stmt **ppStmt, const char **pzTail) {
+  return sqlite3_prepare(db, zSql, nByte, ppStmt, pzTail);
+}
+int sk_sqlite3_prepare_v2(sqlite3 *db, const char *zSql, int nByte,
+                          sqlite3_stmt **ppStmt, const char **pzTail) {
+  return sqlite3_prepare_v2(db, zSql, nByte, ppStmt, pzTail);
+}
+
+int sk_sqlite3_step(sqlite3_stmt *pStmt) { return sqlite3_step(pStmt); }
+int sk_sqlite3_finalize(sqlite3_stmt *pStmt) { return sqlite3_finalize(pStmt); }
+int sk_sqlite3_reset(sqlite3_stmt *pStmt) { return sqlite3_reset(pStmt); }
+int sk_sqlite3_clear_bindings(sqlite3_stmt *pStmt) {
+  return sqlite3_clear_bindings(pStmt);
+}
+
+int sk_sqlite3_bind_parameter_count(sqlite3_stmt *pStmt) {
+  return sqlite3_bind_parameter_count(pStmt);
+}
+int sk_sqlite3_bind_parameter_index(sqlite3_stmt *pStmt, const char *zName) {
+  return sqlite3_bind_parameter_index(pStmt, zName);
+}
+int sk_sqlite3_bind_int(sqlite3_stmt *pStmt, int i, int iValue) {
+  return sqlite3_bind_int(pStmt, i, iValue);
+}
+int sk_sqlite3_bind_int64(sqlite3_stmt *pStmt, int i, sqlite3_int64 iValue) {
+  return sqlite3_bind_int64(pStmt, i, iValue);
+}
+int sk_sqlite3_bind_double(sqlite3_stmt *pStmt, int i, double rValue) {
+  return sqlite3_bind_double(pStmt, i, rValue);
+}
+int sk_sqlite3_bind_text(sqlite3_stmt *pStmt, int i, const char *zData, int nData,
+                         void (*xDel)(void *)) {
+  return sqlite3_bind_text(pStmt, i, zData, nData, xDel);
+}
+int sk_sqlite3_bind_blob(sqlite3_stmt *pStmt, int i, const void *zData, int nData,
+                         void (*xDel)(void *)) {
+  return sqlite3_bind_blob(pStmt, i, zData, nData, xDel);
+}
+int sk_sqlite3_bind_null(sqlite3_stmt *pStmt, int i) {
+  return sqlite3_bind_null(pStmt, i);
+}
+int sk_sqlite3_bind_zeroblob(sqlite3_stmt *pStmt, int i, int n) {
+  return sqlite3_bind_zeroblob(pStmt, i, n);
+}
+
+int sk_sqlite3_column_count(sqlite3_stmt *pStmt) {
+  return sqlite3_column_count(pStmt);
+}
+const char *sk_sqlite3_column_name(sqlite3_stmt *pStmt, int N) {
+  return sqlite3_column_name(pStmt, N);
+}
+const char *sk_sqlite3_column_decltype(sqlite3_stmt *pStmt, int N) {
+  return sqlite3_column_decltype(pStmt, N);
+}
+int sk_sqlite3_column_type(sqlite3_stmt *pStmt, int iCol) {
+  return sqlite3_column_type(pStmt, iCol);
+}
+int sk_sqlite3_column_int(sqlite3_stmt *pStmt, int iCol) {
+  return sqlite3_column_int(pStmt, iCol);
+}
+sqlite3_int64 sk_sqlite3_column_int64(sqlite3_stmt *pStmt, int iCol) {
+  return sqlite3_column_int64(pStmt, iCol);
+}
+double sk_sqlite3_column_double(sqlite3_stmt *pStmt, int iCol) {
+  return sqlite3_column_double(pStmt, iCol);
+}
+const unsigned char *sk_sqlite3_column_text(sqlite3_stmt *pStmt, int iCol) {
+  return sqlite3_column_text(pStmt, iCol);
+}
+const void *sk_sqlite3_column_blob(sqlite3_stmt *pStmt, int iCol) {
+  return sqlite3_column_blob(pStmt, iCol);
+}
+int sk_sqlite3_column_bytes(sqlite3_stmt *pStmt, int iCol) {
+  return sqlite3_column_bytes(pStmt, iCol);
+}
+
+const char *sk_sqlite3_errmsg(sqlite3 *db) { return sqlite3_errmsg(db); }
+int sk_sqlite3_errcode(sqlite3 *db) { return sqlite3_errcode(db); }
+int sk_sqlite3_extended_errcode(sqlite3 *db) {
+  return sqlite3_extended_errcode(db);
+}
+
+sqlite3_int64 sk_sqlite3_last_insert_rowid(sqlite3 *db) {
+  return sqlite3_last_insert_rowid(db);
+}
+int sk_sqlite3_changes(sqlite3 *db) { return sqlite3_changes(db); }
+int sk_sqlite3_total_changes(sqlite3 *db) { return sqlite3_total_changes(db); }
+
+void *sk_sqlite3_malloc(int n) { return sqlite3_malloc(n); }
+void sk_sqlite3_free(void *p) { sqlite3_free(p); }

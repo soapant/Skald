@@ -35,22 +35,7 @@ extern "C" {
 #endif
 #endif
 
-/* Example Usage:
-
-        NSVGimage* image;
-        image = nsvgParseFromFile("test.svg", "px", 96);
-        printf("size: %f x %f\n", image->width, image->height);
-
-        for (NSVGshape *shape = image->shapes; shape != NULL; shape =
-   shape->next) { for (NSVGpath *path = shape->paths; path != NULL; path =
-   path->next) { for (int i = 0; i < path->npts-1; i += 3) { float* p =
-   &path->pts[i*2]; drawCubicBez(p[0],p[1], p[2],p[3], p[4],p[5], p[6],p[7]);
-                        }
-                }
-        }
-
-        nsvgDelete(image);
-*/
+ 
 
 enum NSVGpaintType {
   NSVG_PAINT_UNDEF = -1,
@@ -324,7 +309,7 @@ int nsvg__parseXML(char *input,
   return 1;
 }
 
-/* Simple SVG parser. */
+ 
 
 #define NSVG_MAX_ATTR 128
 

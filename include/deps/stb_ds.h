@@ -409,7 +409,7 @@ CREDITS
 #define arrpush stbds_arrput
 #define arrpop stbds_arrpop
 #define arrfree stbds_arrfree
-#define arraddn stbds_arraddn // deprecated, use one of the following instead:
+#define arraddn stbds_arraddn 
 #define arraddnptr stbds_arraddnptr
 #define arraddnindex stbds_arraddnindex
 #define arrsetlen stbds_arrsetlen
@@ -480,28 +480,28 @@ CREDITS
 extern "C" {
 #endif
 
-// for security against attackers, seed the library with a random number, at
-// least time() but stronger is better
+
+
 extern void stbds_rand_seed(size_t seed);
 
-// these are the hash functions used internally if you want to test them or use
-// them for other purposes
+
+
 extern size_t stbds_hash_bytes(void *p, size_t len, size_t seed);
 extern size_t stbds_hash_string(char *str, size_t seed);
 
-// this is a simple string arena allocator, initialize with e.g.
-// 'stbds_string_arena my_arena={0}'.
+
+
 typedef struct stbds_string_arena stbds_string_arena;
 extern char *stbds_stralloc(stbds_string_arena *a, char *str);
 extern void stbds_strreset(stbds_string_arena *a);
 
-// have to #define STBDS_UNIT_TESTS to call this
+
 extern void stbds_unit_tests(void);
 
-///////////////
-//
-// Everything below here is implementation details
-//
+
+
+
+
 
 extern void *stbds_arrgrowf(void *a, size_t elemsize, size_t addlen,
                             size_t min_cap);
@@ -525,7 +525,7 @@ extern void *stbds_shmode_func(size_t elemsize, int mode);
 #if defined(__GNUC__) || defined(__clang__)
 #define STBDS_HAS_TYPEOF
 #ifdef __cplusplus
-// #define STBDS_HAS_LITERAL_ARRAY  // this is currently broken for clang
+
 #endif
 #endif
 
@@ -535,15 +535,15 @@ extern void *stbds_shmode_func(size_t elemsize, int mode);
 #endif
 #endif
 
-// this macro takes the address of the argument, but on gcc/clang can accept
-// rvalues
+
+
 #if defined(STBDS_HAS_LITERAL_ARRAY) && defined(STBDS_HAS_TYPEOF)
 #if defined(__clang__)
 #define STBDS_ADDRESSOF(typevar, value)                                        \
-  ((__typeof__(typevar)[1]){value}) // literal array decays to pointer to value
+  ((__typeof__(typevar)[1]){value}) 
 #else
 #define STBDS_ADDRESSOF(typevar, value)                                        \
-  ((typeof(typevar)[1]){value}) // literal array decays to pointer to value
+  ((typeof(typevar)[1]){value}) 
 #endif
 #else
 #define STBDS_ADDRESSOF(typevar, value) &(value)
@@ -564,12 +564,12 @@ extern void *stbds_shmode_func(size_t elemsize, int mode);
 #define stbds_arrlenu(a) ((a) ? stbds_header(a)->length : 0)
 #define stbds_arrput(a, v)                                                     \
   (stbds_arrmaybegrow(a, 1), (a)[stbds_header(a)->length++] = (v))
-#define stbds_arrpush stbds_arrput // synonym
+#define stbds_arrpush stbds_arrput 
 #define stbds_arrpop(a)                                                        \
   (stbds_header(a)->length--, (a)[stbds_header(a)->length])
 #define stbds_arraddn(a, n)                                                    \
   ((void)(stbds_arraddnindex(                                                  \
-      a, n))) // deprecated, use one of the following instead:
+      a, n))) 
 #define stbds_arraddnptr(a, n)                                                 \
   (stbds_arrmaybegrow(a, n),                                                   \
    (n) ? (stbds_header(a)->length += (n), &(a)[stbds_header(a)->length - (n)]) \
@@ -670,8 +670,8 @@ extern void *stbds_shmode_func(size_t elemsize, int mode);
                                  sizeof(s).key, STBDS_HM_STRING),              \
    (t)[stbds_temp((t) - 1)] = (s),                                             \
    (t)[stbds_temp((t) - 1)].key = stbds_temp_key(                              \
-       (t) - 1)) // above line overwrites whole structure, so must rewrite key
-                 // here if it was allocated internally
+       (t) - 1)) 
+                 
 
 #define stbds_pshput(t, p)                                                     \
   ((t) = stbds_hmput_key_wrapper((t), sizeof *(t), (void *)(p)->key,           \
@@ -736,7 +736,7 @@ struct stbds_string_arena {
   stbds_string_block *storage;
   size_t remaining;
   unsigned char block;
-  unsigned char mode; // this isn't used by the string arena itself
+  unsigned char mode; 
 };
 
 #define STBDS_HM_BINARY 0
@@ -745,8 +745,8 @@ struct stbds_string_arena {
 enum { STBDS_SH_NONE, STBDS_SH_DEFAULT, STBDS_SH_STRDUP, STBDS_SH_ARENA };
 
 #ifdef __cplusplus
-// in C we use implicit assignment from these void*-returning functions to T*.
-// in C++ these templates make the same code work
+
+
 template <class T>
 static T *stbds_arrgrowf_wrapper(T *a, size_t elemsize, size_t addlen,
                                  size_t min_cap) {
@@ -792,12 +792,12 @@ static T *stbds_shmode_func_wrapper(T *, size_t elemsize, int mode) {
 #define stbds_shmode_func_wrapper(t, e, m) stbds_shmode_func(e, m)
 #endif
 
-#endif // INCLUDE_STB_DS_H
+#endif 
 
-//////////////////////////////////////////////////////////////////////////////
-//
-//   IMPLEMENTATION
-//
+
+
+
+
 
 #ifdef STB_DS_IMPLEMENTATION
 #include <assert.h>
@@ -822,38 +822,38 @@ size_t stbds_rehash_items;
 #define STBDS_STATS(x)
 #endif
 
-//
-// stbds_arr implementation
-//
 
-// int *prev_allocs[65536];
-// int num_prev;
+
+
+
+
+
 
 void *stbds_arrgrowf(void *a, size_t elemsize, size_t addlen, size_t min_cap) {
-  stbds_array_header temp = {0}; // force debugging
+  stbds_array_header temp = {0}; 
   void *b;
   size_t min_len = stbds_arrlen(a) + addlen;
   (void)sizeof(temp);
 
-  // compute the minimum capacity needed
+  
   if (min_len > min_cap)
     min_cap = min_len;
 
   if (min_cap <= stbds_arrcap(a))
     return a;
 
-  // increase needed capacity to guarantee O(1) amortized
+  
   if (min_cap < 2 * stbds_arrcap(a))
     min_cap = 2 * stbds_arrcap(a);
   else if (min_cap < 4)
     min_cap = 4;
 
-  // if (num_prev < 65536) if (a) prev_allocs[num_prev++] = (int *) ((char *)
-  // a+1); if (num_prev == 2201)
-  //   num_prev = num_prev;
+  
+  
+  
   b = STBDS_REALLOC(NULL, (a) ? stbds_header(a) : 0,
                     elemsize * min_cap + sizeof(stbds_array_header));
-  // if (num_prev < 65536) prev_allocs[num_prev++] = (int *) (char *) b;
+  
   b = (char *)b + sizeof(stbds_array_header);
   if (a == NULL) {
     stbds_header(b)->length = 0;
@@ -868,9 +868,9 @@ void *stbds_arrgrowf(void *a, size_t elemsize, size_t addlen, size_t min_cap) {
 
 void stbds_arrfreef(void *a) { STBDS_FREE(NULL, stbds_header(a)); }
 
-//
-// stbds_hm hash table implementation
-//
+
+
+
 
 #ifdef STBDS_INTERNAL_SMALL_BUCKET
 #define STBDS_BUCKET_LENGTH 4
@@ -887,11 +887,11 @@ void stbds_arrfreef(void *a) { STBDS_FREE(NULL, stbds_header(a)); }
 typedef struct {
   size_t hash[STBDS_BUCKET_LENGTH];
   ptrdiff_t index[STBDS_BUCKET_LENGTH];
-} stbds_hash_bucket; // in 32-bit, this is one 64-byte cache line; in 64-bit,
-                     // each array is one 64-byte cache line
+} stbds_hash_bucket; 
+                     
 
 typedef struct {
-  char *temp_key; // this MUST be the first field of the hash table
+  char *temp_key; 
   size_t slot_count;
   size_t used_count;
   size_t used_count_threshold;
@@ -901,8 +901,8 @@ typedef struct {
   size_t seed;
   size_t slot_count_log2;
   stbds_string_arena string;
-  stbds_hash_bucket *storage; // not a separate allocation, just 64-byte aligned
-                              // storage after this struct
+  stbds_hash_bucket *storage; 
+                              
 } stbds_hash_index;
 
 #define STBDS_INDEX_EMPTY -1
@@ -918,8 +918,8 @@ void stbds_rand_seed(size_t seed) { stbds_hash_seed = seed; }
 
 #define stbds_load_32_or_64(var, temp, v32, v64_hi, v64_lo)                    \
   temp = v64_lo ^ v32, temp <<= 16, temp <<= 16, temp >>= 16,                  \
-  temp >>= 16,                              /* discard if 32-bit */            \
-      var = v64_hi, var <<= 16, var <<= 16, /* discard if 32-bit */            \
+  temp >>= 16,                                           \
+      var = v64_hi, var <<= 16, var <<= 16,              \
       var ^= temp ^ v32
 
 #define STBDS_SIZE_T_BITS ((sizeof(size_t)) * 8)
@@ -958,78 +958,78 @@ static stbds_hash_index *stbds_make_hash_index(size_t slot_count,
   t->tombstone_count = 0;
   t->used_count = 0;
 
-#if 0   // A1
-  t->used_count_threshold        = slot_count*12/16; // if 12/16th of table is occupied, grow
-  t->tombstone_count_threshold   = slot_count* 2/16; // if tombstones are 2/16th of table, rebuild
-  t->used_count_shrink_threshold = slot_count* 4/16; // if table is only 4/16th full, shrink
-#elif 1 // A2
-  // t->used_count_threshold        = slot_count*12/16; // if 12/16th of table
-  // is occupied, grow t->tombstone_count_threshold   = slot_count* 3/16; // if
-  // tombstones are 3/16th of table, rebuild t->used_count_shrink_threshold =
-  // slot_count* 4/16; // if table is only 4/16th full, shrink
+#if 0   
+  t->used_count_threshold        = slot_count*12/16; 
+  t->tombstone_count_threshold   = slot_count* 2/16; 
+  t->used_count_shrink_threshold = slot_count* 4/16; 
+#elif 1 
+  
+  
+  
+  
 
-  // compute without overflowing
+  
   t->used_count_threshold = slot_count - (slot_count >> 2);
   t->tombstone_count_threshold = (slot_count >> 3) + (slot_count >> 4);
   t->used_count_shrink_threshold = slot_count >> 2;
 
-#elif 0 // B1
+#elif 0 
   t->used_count_threshold =
-      slot_count * 13 / 16; // if 13/16th of table is occupied, grow
+      slot_count * 13 / 16; 
   t->tombstone_count_threshold =
-      slot_count * 2 / 16; // if tombstones are 2/16th of table, rebuild
+      slot_count * 2 / 16; 
   t->used_count_shrink_threshold =
-      slot_count * 5 / 16; // if table is only 5/16th full, shrink
-#else   // C1
+      slot_count * 5 / 16; 
+#else   
   t->used_count_threshold =
-      slot_count * 14 / 16; // if 14/16th of table is occupied, grow
+      slot_count * 14 / 16; 
   t->tombstone_count_threshold =
-      slot_count * 2 / 16; // if tombstones are 2/16th of table, rebuild
+      slot_count * 2 / 16; 
   t->used_count_shrink_threshold =
-      slot_count * 6 / 16; // if table is only 6/16th full, shrink
+      slot_count * 6 / 16; 
 #endif
-  // Following statistics were measured on a Core i7-6700 @ 4.00Ghz, compiled
-  // with clang 7.0.1 -O2 Note that the larger tables have high variance as they
-  // were run fewer times
-  //     A1            A2          B1           C1
-  //    0.10ms :     0.10ms :     0.10ms :     0.11ms :      2,000 inserts
-  //    creating 2K table 0.96ms :     0.95ms :     0.97ms :     1.04ms : 20,000
-  //    inserts creating 20K table
-  //   14.48ms :    14.46ms :    10.63ms :    11.00ms :    200,000 inserts
-  //   creating 200K table
-  //  195.74ms :   196.35ms :   203.69ms :   214.92ms :  2,000,000 inserts
-  //  creating 2M table
-  // 2193.88ms :  2209.22ms :  2285.54ms :  2437.17ms : 20,000,000 inserts
-  // creating 20M table
-  //   65.27ms :    53.77ms :    65.33ms :    65.47ms : 500,000 inserts &
-  //   deletes in 2K table 72.78ms :    62.45ms :    71.95ms :    72.85ms :
-  //   500,000 inserts & deletes in 20K table 89.47ms :    77.72ms :    96.49ms
-  //   :    96.75ms : 500,000 inserts & deletes in 200K table 97.58ms
-  //   :    98.14ms :    97.18ms :    97.53ms : 500,000 inserts & deletes in 2M
-  //   table
-  //  118.61ms :   119.62ms :   120.16ms :   118.86ms : 500,000 inserts &
-  //  deletes in 20M table 192.11ms :   194.39ms :   196.38ms :   195.73ms :
-  //  500,000 inserts & deletes in 200M table
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   if (slot_count <= STBDS_BUCKET_LENGTH)
     t->used_count_shrink_threshold = 0;
-  // to avoid infinite loop, we need to guarantee that at least one slot is
-  // empty and will terminate probes
+  
+  
   STBDS_ASSERT(t->used_count_threshold + t->tombstone_count_threshold <
                t->slot_count);
   STBDS_STATS(++stbds_hash_alloc);
   if (ot) {
     t->string = ot->string;
-    // reuse old seed so we can reuse old hashes so below "copy out old data"
-    // doesn't do any hashing
+    
+    
     t->seed = ot->seed;
   } else {
     size_t a, b, temp;
     memset(&t->string, 0, sizeof(t->string));
     t->seed = stbds_hash_seed;
-    // LCG
-    // in 32-bit, a =          2147001325   b =  715136305
-    // in 64-bit, a = 2862933555777941757   b = 3037000493
+    
+    
+    
     stbds_load_32_or_64(a, temp, 2147001325, 0x27bb2ee6, 0x87b0b0fd);
     stbds_load_32_or_64(b, temp, 715136305, 0, 0xb504f32d);
     stbds_hash_seed = stbds_hash_seed * a + b;
@@ -1046,7 +1046,7 @@ static stbds_hash_index *stbds_make_hash_index(size_t slot_count,
     }
   }
 
-  // copy out the old data, if any
+  
   if (ot) {
     size_t i, j;
     t->used_count = ot->used_count;
@@ -1082,7 +1082,7 @@ static stbds_hash_index *stbds_make_hash_index(size_t slot_count,
               }
             }
 
-            pos += step; // quadratic probing
+            pos += step; 
             step += STBDS_BUCKET_LENGTH;
             pos &= (t->slot_count - 1);
           }
@@ -1104,7 +1104,7 @@ size_t stbds_hash_string(char *str, size_t seed) {
   while (*str)
     hash = STBDS_ROTATE_LEFT(hash, 9) + (unsigned char)*str++;
 
-  // Thomas Wang 64-to-32 bit mix function, hopefully also works in 32 bits
+  
   hash ^= seed;
   hash = (~hash) + (hash << 18);
   hash ^= hash ^ STBDS_ROTATE_RIGHT(hash, 31);
@@ -1131,8 +1131,8 @@ typedef int STBDS_SIPHASH_2_4_can_only_be_used_in_64_bit_builds
 
 #ifdef _MSC_VER
 #pragma warning(push)
-#pragma warning(disable : 4127) // conditional expression is constant, for
-                                // do..while(0) and sizeof()==
+#pragma warning(disable : 4127) 
+                                
 #endif
 
 static size_t stbds_siphash_bytes(void *p, size_t len, size_t seed) {
@@ -1140,17 +1140,17 @@ static size_t stbds_siphash_bytes(void *p, size_t len, size_t seed) {
   size_t i, j;
   size_t v0, v1, v2, v3, data;
 
-  // hash that works on 32- or 64-bit registers without knowing which we have
-  // (computes different results on 32-bit and 64-bit platform)
-  // derived from siphash, but on 32-bit platforms very different as it uses 4
-  // 32-bit state not 4 64-bit
+  
+  
+  
+  
   v0 = ((((size_t)0x736f6d65 << 16) << 16) + 0x70736575) ^ seed;
   v1 = ((((size_t)0x646f7261 << 16) << 16) + 0x6e646f6d) ^ ~seed;
   v2 = ((((size_t)0x6c796765 << 16) << 16) + 0x6e657261) ^ seed;
   v3 = ((((size_t)0x74656462 << 16) << 16) + 0x79746573) ^ ~seed;
 
 #ifdef STBDS_TEST_SIPHASH_2_4
-  // hardcoded with key material in the siphash test vectors
+  
   v0 ^= 0x0706050403020100ull ^ seed;
   v1 ^= 0x0f0e0d0c0b0a0908ull ^ ~seed;
   v2 ^= 0x0706050403020100ull ^ seed;
@@ -1179,7 +1179,7 @@ static size_t stbds_siphash_bytes(void *p, size_t len, size_t seed) {
        i += sizeof(size_t), d += sizeof(size_t)) {
     data = d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24);
     data |= (size_t)(d[4] | (d[5] << 8) | (d[6] << 16) | (d[7] << 24))
-            << 16 << 16; // discarded if size_t == 4
+            << 16 << 16; 
 
     v3 ^= data;
     for (j = 0; j < STBDS_SIPHASH_C_ROUNDS; ++j)
@@ -1189,19 +1189,19 @@ static size_t stbds_siphash_bytes(void *p, size_t len, size_t seed) {
   data = len << (STBDS_SIZE_T_BITS - 8);
   switch (len - i) {
   case 7:
-    data |= ((size_t)d[6] << 24) << 24; // fall through
+    data |= ((size_t)d[6] << 24) << 24; 
   case 6:
-    data |= ((size_t)d[5] << 20) << 20; // fall through
+    data |= ((size_t)d[5] << 20) << 20; 
   case 5:
-    data |= ((size_t)d[4] << 16) << 16; // fall through
+    data |= ((size_t)d[4] << 16) << 16; 
   case 4:
-    data |= (d[3] << 24); // fall through
+    data |= (d[3] << 24); 
   case 3:
-    data |= (d[2] << 16); // fall through
+    data |= (d[2] << 16); 
   case 2:
-    data |= (d[1] << 8); // fall through
+    data |= (d[1] << 8); 
   case 1:
-    data |= d[0]; // fall through
+    data |= d[0]; 
   case 0:
     break;
   }
@@ -1216,9 +1216,9 @@ static size_t stbds_siphash_bytes(void *p, size_t len, size_t seed) {
 #ifdef STBDS_SIPHASH_2_4
   return v0 ^ v1 ^ v2 ^ v3;
 #else
-  return v1 ^ v2 ^ v3; // slightly stronger since v0^v3 in above cancels out
-                       // final round operation? I tweeted at the authors of
-                       // SipHash about this but they didn't reply
+  return v1 ^ v2 ^ v3; 
+                       
+                       
 #endif
 }
 
@@ -1231,7 +1231,7 @@ size_t stbds_hash_bytes(void *p, size_t len, size_t seed) {
   if (len == 4) {
     unsigned int hash = d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24);
 #if 0
-    // HASH32-A  Bob Jenkin's hash function w/o large constants
+    
     hash ^= seed;
     hash -= (hash<<6);
     hash ^= (hash>>17);
@@ -1242,10 +1242,10 @@ size_t stbds_hash_bytes(void *p, size_t len, size_t seed) {
     hash ^= (hash<<10);
     hash ^= (hash>>15);
 #elif 1
-    // HASH32-BB  Bob Jenkin's presumably-accidental version of Thomas Wang hash
-    // with rotates turned into shifts. Note that converting these back to
-    // rotates makes it run a lot slower, presumably due to collisions, so I'm
-    // not really sure what's going on.
+    
+    
+    
+    
     hash ^= seed;
     hash = (hash ^ 61) ^ (hash >> 16);
     hash = hash + (hash << 3);
@@ -1253,7 +1253,7 @@ size_t stbds_hash_bytes(void *p, size_t len, size_t seed) {
     hash = hash * 0x27d4eb2d;
     hash ^= seed;
     hash = hash ^ (hash >> 15);
-#else // HASH32-C   -  Murmur3
+#else 
     hash ^= seed;
     hash *= 0xcc9e2d51;
     hash = (hash << 17) | (hash >> 15);
@@ -1268,34 +1268,34 @@ size_t stbds_hash_bytes(void *p, size_t len, size_t seed) {
     hash *= 0xc2b2ae35;
     hash ^= hash >> 16;
 #endif
-    // Following statistics were measured on a Core i7-6700 @ 4.00Ghz, compiled
-    // with clang 7.0.1 -O2 Note that the larger tables have high variance as
-    // they were run fewer times
-    //  HASH32-A   //  HASH32-BB  //  HASH32-C
-    //    0.10ms   //    0.10ms   //    0.10ms :      2,000 inserts creating 2K
-    //    table 0.96ms   //    0.95ms   //    0.99ms :     20,000 inserts
-    //    creating 20K table
-    //   14.69ms   //   14.43ms   //   14.97ms :    200,000 inserts creating
-    //   200K table
-    //  199.99ms   //  195.36ms   //  202.05ms :  2,000,000 inserts creating 2M
-    //  table
-    // 2234.84ms   // 2187.74ms   // 2240.38ms : 20,000,000 inserts creating 20M
-    // table
-    //   55.68ms   //   53.72ms   //   57.31ms : 500,000 inserts & deletes in 2K
-    //   table 63.43ms   //   61.99ms   //   65.73ms : 500,000 inserts & deletes
-    //   in 20K table 80.04ms   //   77.96ms   //   81.83ms : 500,000 inserts &
-    //   deletes in 200K table
-    //  100.42ms   //   97.40ms   //  102.39ms : 500,000 inserts & deletes in 2M
-    //  table 119.71ms   //  120.59ms   //  121.63ms : 500,000 inserts & deletes
-    //  in 20M table 185.28ms   //  195.15ms   //  187.74ms : 500,000 inserts &
-    //  deletes in 200M table
-    //   15.58ms   //   14.79ms   //   15.52ms : 200,000 inserts creating 200K
-    //   table with varying key spacing
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     return (((size_t)hash << 16 << 16) | hash) ^ seed;
   } else if (len == 8 && sizeof(size_t) == 8) {
     size_t hash = d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24);
     hash |= (size_t)(d[4] | (d[5] << 8) | (d[6] << 16) | (d[7] << 24))
-            << 16 << 16; // avoid warning if size_t == 4
+            << 16 << 16; 
     hash ^= seed;
     hash = (~hash) + (hash << 21);
     hash ^= STBDS_ROTATE_RIGHT(hash, 24);
@@ -1337,7 +1337,7 @@ void stbds_hmfree_func(void *a, size_t elemsize) {
   if (stbds_hash_table(a) != NULL) {
     if (stbds_hash_table(a)->string.mode == STBDS_SH_STRDUP) {
       size_t i;
-      // skip 0th element, which is default
+      
       for (i = 1; i < stbds_header(a)->length; ++i)
         STBDS_FREE(NULL, *(char **)((char *)a + elemsize * i));
     }
@@ -1361,8 +1361,8 @@ static ptrdiff_t stbds_hm_find_slot(void *a, size_t elemsize, void *key,
   stbds_hash_bucket *bucket;
 
   if (hash < 2)
-    hash += 2; // stored hash values are forbidden from being 0, so we can
-               // detect empty slots
+    hash += 2; 
+               
 
   pos = stbds_probe_position(hash, table->slot_count, table->slot_count_log2);
 
@@ -1370,8 +1370,8 @@ static ptrdiff_t stbds_hm_find_slot(void *a, size_t elemsize, void *key,
     STBDS_STATS(++stbds_hash_probes);
     bucket = &table->storage[pos >> STBDS_BUCKET_SHIFT];
 
-    // start searching from pos to end of bucket, this should help performance
-    // on small hash tables that fit in cache
+    
+    
     for (i = pos & STBDS_BUCKET_MASK; i < STBDS_BUCKET_LENGTH; ++i) {
       if (bucket->hash[i] == hash) {
         if (stbds_is_key_equal(a, elemsize, key, keysize, keyoffset, mode,
@@ -1383,7 +1383,7 @@ static ptrdiff_t stbds_hm_find_slot(void *a, size_t elemsize, void *key,
       }
     }
 
-    // search from beginning of bucket to pos
+    
     limit = pos & STBDS_BUCKET_MASK;
     for (i = 0; i < limit; ++i) {
       if (bucket->hash[i] == hash) {
@@ -1396,29 +1396,29 @@ static ptrdiff_t stbds_hm_find_slot(void *a, size_t elemsize, void *key,
       }
     }
 
-    // quadratic probing
+    
     pos += step;
     step += STBDS_BUCKET_LENGTH;
     pos &= (table->slot_count - 1);
   }
-  /* NOTREACHED */
+   
 }
 
 void *stbds_hmget_key_ts(void *a, size_t elemsize, void *key, size_t keysize,
                          ptrdiff_t *temp, int mode) {
   size_t keyoffset = 0;
   if (a == NULL) {
-    // make it non-empty so we can return a temp
+    
     a = stbds_arrgrowf(0, elemsize, 0, 1);
     stbds_header(a)->length += 1;
     memset(a, 0, elemsize);
     *temp = STBDS_INDEX_EMPTY;
-    // adjust a to point after the default element
+    
     return STBDS_ARR_TO_HASH(a, elemsize);
   } else {
     stbds_hash_index *table;
     void *raw_a = STBDS_HASH_TO_ARR(a, elemsize);
-    // adjust a to point to the default element
+    
     table = (stbds_hash_index *)stbds_header(raw_a)->hash_table;
     if (table == 0) {
       *temp = -1;
@@ -1445,10 +1445,10 @@ void *stbds_hmget_key(void *a, size_t elemsize, void *key, size_t keysize,
 }
 
 void *stbds_hmput_default(void *a, size_t elemsize) {
-  // three cases:
-  //   a is NULL <- allocate
-  //   a has a hash table but no entries, because of shmode <- grow
-  //   a has entries <- do nothing
+  
+  
+  
+  
   if (a == NULL || stbds_header(STBDS_HASH_TO_ARR(a, elemsize))->length == 0) {
     a = stbds_arrgrowf(a ? STBDS_HASH_TO_ARR(a, elemsize) : NULL, elemsize, 0,
                        1);
@@ -1471,11 +1471,11 @@ void *stbds_hmput_key(void *a, size_t elemsize, void *key, size_t keysize,
     a = stbds_arrgrowf(0, elemsize, 0, 1);
     memset(a, 0, elemsize);
     stbds_header(a)->length += 1;
-    // adjust a to point AFTER the default element
+    
     a = STBDS_ARR_TO_HASH(a, elemsize);
   }
 
-  // adjust a to point to the default element
+  
   raw_a = a;
   a = STBDS_HASH_TO_ARR(a, elemsize);
 
@@ -1495,8 +1495,8 @@ void *stbds_hmput_key(void *a, size_t elemsize, void *key, size_t keysize,
     STBDS_STATS(++stbds_hash_grow);
   }
 
-  // we iterate hash table explicitly because we want to track if we saw a
-  // tombstone
+  
+  
   {
     size_t hash = mode >= STBDS_HM_STRING
                       ? stbds_hash_string((char *)key, table->seed)
@@ -1506,8 +1506,8 @@ void *stbds_hmput_key(void *a, size_t elemsize, void *key, size_t keysize,
     ptrdiff_t tombstone = -1;
     stbds_hash_bucket *bucket;
 
-    // stored hash values are forbidden from being 0, so we can detect empty
-    // slots to early out quickly
+    
+    
     if (hash < 2)
       hash += 2;
 
@@ -1518,7 +1518,7 @@ void *stbds_hmput_key(void *a, size_t elemsize, void *key, size_t keysize,
       STBDS_STATS(++stbds_hash_probes);
       bucket = &table->storage[pos >> STBDS_BUCKET_SHIFT];
 
-      // start searching from pos to end of bucket
+      
       for (i = pos & STBDS_BUCKET_MASK; i < STBDS_BUCKET_LENGTH; ++i) {
         if (bucket->hash[i] == hash) {
           if (stbds_is_key_equal(raw_a, elemsize, key, keysize, keyoffset, mode,
@@ -1539,7 +1539,7 @@ void *stbds_hmput_key(void *a, size_t elemsize, void *key, size_t keysize,
         }
       }
 
-      // search from beginning of bucket to pos
+      
       limit = pos & STBDS_BUCKET_MASK;
       for (i = 0; i < limit; ++i) {
         if (bucket->hash[i] == hash) {
@@ -1557,7 +1557,7 @@ void *stbds_hmput_key(void *a, size_t elemsize, void *key, size_t keysize,
         }
       }
 
-      // quadratic probing
+      
       pos += step;
       step += STBDS_BUCKET_LENGTH;
       pos &= (table->slot_count - 1);
@@ -1571,8 +1571,8 @@ void *stbds_hmput_key(void *a, size_t elemsize, void *key, size_t keysize,
 
     {
       ptrdiff_t i = (ptrdiff_t)stbds_arrlen(a);
-      // we want to do stbds_arraddn(1), but we can't use the macros since we
-      // don't have something of the right type
+      
+      
       if ((size_t)i + 1 > stbds_arrcap(a))
         *(void **)&a = stbds_arrgrowf(a, elemsize, 1, 0);
       raw_a = STBDS_ARR_TO_HASH(a, elemsize);
@@ -1638,27 +1638,27 @@ void *stbds_hmdel_key(void *a, size_t elemsize, void *key, size_t keysize,
         ptrdiff_t old_index = b->index[i];
         ptrdiff_t final_index =
             (ptrdiff_t)stbds_arrlen(raw_a) - 1 -
-            1; // minus one for the raw_a vs a, and minus one for 'last'
+            1; 
         STBDS_ASSERT(slot < (ptrdiff_t)table->slot_count);
         --table->used_count;
         ++table->tombstone_count;
         stbds_temp(raw_a) = 1;
         STBDS_ASSERT(table->used_count >= 0);
-        // STBDS_ASSERT(table->tombstone_count < table->slot_count/4);
+        
         b->hash[i] = STBDS_HASH_DELETED;
         b->index[i] = STBDS_INDEX_DELETED;
 
         if (mode == STBDS_HM_STRING && table->string.mode == STBDS_SH_STRDUP)
           STBDS_FREE(NULL, *(char **)((char *)a + elemsize * old_index));
 
-        // if indices are the same, memcpy is a no-op, but back-pointer-fixup
-        // will fail, so skip
+        
+        
         if (old_index != final_index) {
-          // swap delete
+          
           memmove((char *)a + elemsize * old_index,
                   (char *)a + elemsize * final_index, elemsize);
 
-          // now find the slot for the last element
+          
           if (mode == STBDS_HM_STRING)
             slot = stbds_hm_find_slot(
                 a, elemsize,
@@ -1692,12 +1692,12 @@ void *stbds_hmdel_key(void *a, size_t elemsize, void *key, size_t keysize,
       }
     }
   }
-  /* NOTREACHED */
+   
 }
 
 static char *stbds_strdup(char *str) {
-  // to keep replaceable allocator simple, we don't want to use strdup.
-  // rolling our own also avoids problem of strdup vs _strdup
+  
+  
   size_t len = strlen(str) + 1;
   char *p = (char *)STBDS_REALLOC(NULL, 0, len);
   memmove(p, str, len);
@@ -1715,34 +1715,34 @@ char *stbds_stralloc(stbds_string_arena *a, char *str) {
   char *p;
   size_t len = strlen(str) + 1;
   if (len > a->remaining) {
-    // compute the next blocksize
+    
     size_t blocksize = a->block;
 
-    // size is 512, 512, 1024, 1024, 2048, 2048, 4096, 4096, etc., so that
-    // there are log(SIZE) allocations to free when we destroy the table
+    
+    
     blocksize = (size_t)(STBDS_STRING_ARENA_BLOCKSIZE_MIN) << (blocksize >> 1);
 
-    // if size is under 1M, advance to next blocktype
+    
     if (blocksize < (size_t)(STBDS_STRING_ARENA_BLOCKSIZE_MAX))
       ++a->block;
 
     if (len > blocksize) {
-      // if string is larger than blocksize, then just allocate the full size.
-      // note that we still advance string_block so block size will continue
-      // increasing, so e.g. if somebody only calls this with 1000-long strings,
-      // eventually the arena will start doubling and handling those as well
+      
+      
+      
+      
       stbds_string_block *sb =
           (stbds_string_block *)STBDS_REALLOC(NULL, 0, sizeof(*sb) - 8 + len);
       memmove(sb->storage, str, len);
       if (a->storage) {
-        // insert it after the first element, so that we don't waste the space
-        // there
+        
+        
         sb->next = a->storage->next;
         a->storage->next = sb;
       } else {
         sb->next = 0;
         a->storage = sb;
-        a->remaining = 0; // this is redundant, but good for clarity
+        a->remaining = 0; 
       }
       return sb->storage;
     } else {
@@ -1774,10 +1774,10 @@ void stbds_strreset(stbds_string_arena *a) {
 
 #endif
 
-//////////////////////////////////////////////////////////////////////////////
-//
-//   UNIT TESTS
-//
+
+
+
+
 
 #ifdef STBDS_UNIT_TESTS
 #include <stdio.h>
@@ -1808,8 +1808,8 @@ char *strkey(int n) {
 
 void stbds_unit_tests(void) {
 #if defined(_MSC_VER) && _MSC_VER <= 1200 && defined(__cplusplus)
-  // VC6 C++ doesn't like the template<> trick on unnamed structures, so do
-  // nothing!
+  
+  
   STBDS_ASSERT(0);
 #else
   const int testsize = 100000;
@@ -1894,14 +1894,14 @@ void stbds_unit_tests(void) {
     else
       STBDS_ASSERT(hmget(intmap, i) == i * 3);
   for (i = 2; i < testsize; i += 4)
-    hmdel(intmap, i); // delete half the entries
+    hmdel(intmap, i); 
   for (i = 0; i < testsize; i += 1)
     if (i & 3)
       STBDS_ASSERT(hmget(intmap, i) == -2);
     else
       STBDS_ASSERT(hmget(intmap, i) == i * 3);
   for (i = 0; i < testsize; i += 1)
-    hmdel(intmap, i); // delete the rest of the entries
+    hmdel(intmap, i); 
   for (i = 0; i < testsize; i += 1)
     STBDS_ASSERT(hmget(intmap, i) == -2);
   hmfree(intmap);
@@ -1971,14 +1971,14 @@ void stbds_unit_tests(void) {
       else
         STBDS_ASSERT(shget(strmap, strkey(i)) == i * 3);
     for (i = 2; i < testsize; i += 4)
-      shdel(strmap, strkey(i)); // delete half the entries
+      shdel(strmap, strkey(i)); 
     for (i = 0; i < testsize; i += 1)
       if (i & 3)
         STBDS_ASSERT(shget(strmap, strkey(i)) == -2);
       else
         STBDS_ASSERT(shget(strmap, strkey(i)) == i * 3);
     for (i = 0; i < testsize; i += 1)
-      shdel(strmap, strkey(i)); // delete the rest of the entries
+      shdel(strmap, strkey(i)); 
     for (i = 0; i < testsize; i += 1)
       STBDS_ASSERT(shget(strmap, strkey(i)) == -2);
     shfree(strmap);
@@ -2016,7 +2016,7 @@ void stbds_unit_tests(void) {
       STBDS_ASSERT(hmget_ts(map, s, temp) == 0);
     else
       STBDS_ASSERT(hmget_ts(map, s, temp) == i * 5);
-    // STBDS_ASSERT(hmget(map, t.key) == 0);
+    
   }
 
   for (i = 0; i < testsize; i += 2) {
@@ -2032,7 +2032,7 @@ void stbds_unit_tests(void) {
       STBDS_ASSERT(hmgets(map2, s.key).d == 0);
     else
       STBDS_ASSERT(hmgets(map2, s.key).d == i * 4);
-    // STBDS_ASSERT(hmgetp(map2, t.key) == 0);
+    
   }
   hmfree(map2);
 
@@ -2047,50 +2047,10 @@ void stbds_unit_tests(void) {
       STBDS_ASSERT(hmgets(map3, s.key).d == 0);
     else
       STBDS_ASSERT(hmgets(map3, s.key).d == i * 5);
-    // STBDS_ASSERT(hmgetp(map3, t.key) == 0);
+    
   }
 #endif
 }
 #endif
 
-/*
-------------------------------------------------------------------------------
-This software is available under 2 licenses -- choose whichever you prefer.
-------------------------------------------------------------------------------
-ALTERNATIVE A - MIT License
-Copyright (c) 2019 Sean Barrett
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-------------------------------------------------------------------------------
-ALTERNATIVE B - Public Domain (www.unlicense.org)
-This is free and unencumbered software released into the public domain.
-Anyone is free to copy, modify, publish, use, compile, sell, or distribute this
-software, either in source code form or as a compiled binary, for any purpose,
-commercial or non-commercial, and by any means.
-In jurisdictions that recognize copyright laws, the author or authors of this
-software dedicate any and all copyright interest in the software to the public
-domain. We make this dedication for the benefit of the public at large and to
-the detriment of our heirs and successors. We intend this dedication to be an
-overt act of relinquishment in perpetuity of all present and future rights to
-this software under copyright law.
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
-ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-------------------------------------------------------------------------------
-*/
+ 

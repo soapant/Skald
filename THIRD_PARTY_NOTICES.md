@@ -67,14 +67,11 @@ freely, subject to the following restrictions:
    claim that you wrote the original software. If you use this software
    in a product, an acknowledgment in the product documentation would be
    appreciated but is not required.
-
 2. Altered source versions must be plainly marked as such, and must not be
    misrepresented as being the original software.
-
 3. This notice may not be removed or altered from any source distribution.
 
 ---
-
 **The SVG parser is based on Anti-Grain Geometry 2.4 SVG example**
 Copyright (C) 2002-2004 Maxim Shemanarev (McSeem) (http://www.antigrain.com)
 
@@ -140,10 +137,10 @@ SOFTWARE.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+in the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
@@ -155,3 +152,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## sqlite3.c / sqlite3.h / sqlite3ext.h
+
+**Source:** SQLite amalgamation 3.53.0 (https://www.sqlite.org/2026/sqlite-amalgamation-3530000.zip)
+
+**Copyright / License:** The author (D. Richard Hipp) disclaims copyright. The code is in the public domain and may be used for any purpose. See https://www.sqlite.org/copyright.html
+
+This software is provided "as is", without warranty of any kind.

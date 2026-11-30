@@ -35,18 +35,7 @@ extern "C" {
 
 typedef struct NSVGrasterizer NSVGrasterizer;
 
-/* Example Usage:
-
-        NSVGimage* image;
-        image = nsvgParseFromFile("test.svg", "px", 96);
-
-
-        struct NSVGrasterizer* rast = nsvgCreateRasterizer();
-
-        unsigned char* img = malloc(w*h*4);
-
-        nsvgRasterize(rast, image, 0,0,1, img, w, h, w*4);
-*/
+ 
 
 NSVGrasterizer *nsvgCreateRasterizer(void);
 
