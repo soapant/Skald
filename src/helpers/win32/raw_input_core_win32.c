@@ -9,7 +9,9 @@ static int win32_key_mods(void) {
   int mods = 0;
   if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
     mods |= HOTKEY_MOD_CTRL;
-  if (GetAsyncKeyState(VK_MENU) & 0x8000)
+  if (GetAsyncKeyState(VK_MENU) & 0x8000 ||
+      GetAsyncKeyState(VK_LMENU) & 0x8000 ||
+      GetAsyncKeyState(VK_RMENU) & 0x8000)
     mods |= HOTKEY_MOD_ALT;
   if (GetAsyncKeyState(VK_SHIFT) & 0x8000)
     mods |= HOTKEY_MOD_SHIFT;
@@ -225,6 +227,14 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
         _gev.vk = _vk;
         _gev.scancode = (int)_rk->scanCode;
         _gev.mods = win32_key_mods();
+        if (_rk->flags & LLKHF_ALTDOWN)
+          _gev.mods |= HOTKEY_MOD_ALT;
+        if (_vk == VK_MENU || _vk == VK_LMENU || _vk == VK_RMENU) {
+          if (_isDown)
+            _gev.mods |= HOTKEY_MOD_ALT;
+          else if (_isUp)
+            _gev.mods &= ~HOTKEY_MOD_ALT;
+        }
         _gev.down = _isDown;
         _gev.repeat = (_isDown && s_key_is_down[_vk & 0xFF]);
         if (_isDown)

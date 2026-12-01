@@ -424,6 +424,7 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
     InvalidateRect(hwnd, NULL, FALSE);
     return 0;
   }
+  case WM_SYSKEYDOWN:
   case WM_KEYDOWN: {
     if (widget_key_capture_active())
       return 0;
