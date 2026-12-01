@@ -49,6 +49,7 @@ typedef struct {
   int w;
   int h;
   const char *text;
+  bool selectable;
 } SkListItemCtx;
 
 typedef struct SkRunAfterPayload {

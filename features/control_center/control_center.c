@@ -16,7 +16,7 @@
 #define CC_HOTKEY_FONT_DELTA 6
 #define CC_TYPE_LABEL "Command"
 #define CC_CALC_ROW_ICON "/calculator.png"
-#define CC_TYPE_COLOR sk_color_lerp(COLOR_BG, SK_BLACK, 0.32f)
+#define CC_TYPE_COLOR sk_color_lerp(COLOR_TEXT, SK_BLACK, 0.92f)
 
 static size_t cc_copy(char *dst, size_t size, const char *src) {
   if (size == 0)
@@ -136,6 +136,16 @@ static CcEntry *cc_entry_add(const char *label, const char *type,
                              const char *payload, const char *icon) {
   if (!label || !label[0] || cc_entry_total() >= MAX_VISIBLE_ITEMS)
     return NULL;
+  for (int i = 0; i < cc_entry_total(); i++) {
+    if (sk_string_equals_ci(cc_entries[i].label, label)) {
+      CcEntry *e = &cc_entries[i];
+      cc_copy(e->label, sizeof(e->label), label);
+      if (type && type[0]) cc_copy(e->type, sizeof(e->type), type);
+      if (payload) e->payload = payload;
+      if (icon && icon[0]) cc_copy(e->icon, sizeof(e->icon), icon);
+      return e;
+    }
+  }
   CcEntry *e = cc_entry_new();
   if (!e)
     return NULL;
@@ -181,14 +191,12 @@ static void cc_build(void) {
   cc_feature_shortcuts_clear();
   cc_entries = sk_array_set_len(cc_entries, sizeof(*cc_entries), 0);
 
-  cc_fill_applications(MAX_VISIBLE_ITEMS - sk_cc_entry_count() -
-                       sk_config_quicklink_count() -
-                       sk_config_feature_shortcut_count());
   cc_fill_feature_entries();
   cc_fill_add_quicklink();
   cc_fill_add_feature_shortcut();
   cc_fill_quicklinks();
   cc_fill_feature_shortcuts();
+  cc_fill_applications(MAX_VISIBLE_ITEMS - cc_entry_total());
   cc_entry_base = cc_entry_total();
   cc_register_config_hotkeys();
 }
@@ -197,7 +205,7 @@ static const CcEntry *cc_find(const char *label) {
   if (!label || !label[0])
     return NULL;
   for (int i = 0; i < cc_entry_total(); i++)
-    if (strcmp(cc_entries[i].label, label) == 0)
+    if (sk_string_equals_ci(cc_entries[i].label, label))
       return &cc_entries[i];
   return NULL;
 }
@@ -206,14 +214,9 @@ static const CcEntry *cc_entry_for_row(const ListBox *lb, int row) {
   if (!lb || row < 0 || row >= lb->item_count)
     return NULL;
   const char *text = lb->items ? lb->items[row] : NULL;
-  if (cc_fallback_entry && text && strcmp(text, cc_fallback_entry->label) == 0)
+  if (cc_fallback_entry && text && sk_string_equals_ci(text, cc_fallback_entry->label))
     return cc_fallback_entry;
-  if (row >= lb->total_matches)
-    return NULL;
-  int raw = lb->matching_indices[row];
-  if (raw < 0 || raw >= cc_entry_total())
-    return NULL;
-  return &cc_entries[raw];
+  return cc_find(text);
 }
 
 static void (*cc_pending_action)(void);
@@ -797,6 +800,8 @@ static void cc_fill_applications(int limit) {
   }
   size_t total = cc_app_total();
   for (size_t i = 0; i < total && (int)i < limit; i++) {
+    if (cc_find(cc_apps[i].name))
+      continue;
     CcEntry *e = cc_entry_add(cc_apps[i].name, "Application", cc_apps[i].path,
                               cc_apps[i].icon);
     if (!e)
@@ -1192,30 +1197,22 @@ static bool cc_type_eq(const char *a, const char *b) {
 }
 
 static int cc_group_rank(const char *type) {
-  if (!type || !type[0])
-    return 9;
-  if (cc_type_eq(type, "Command"))
-    return 0;
+  if (cc_type_eq(type, "Application"))
+    return 3;
+  if (cc_type_eq(type, "QuickLink") || cc_type_eq(type, "Quicklink"))
+    return 2;
   if (cc_type_eq(type, "Feature"))
     return 1;
-  if (cc_type_eq(type, "Application"))
-    return 2;
-  if (cc_type_eq(type, "QuickLink") || cc_type_eq(type, "Quicklink"))
-    return 3;
-  if (cc_type_eq(type, "Shortcut"))
-    return 4;
-  return 5;
+  return 0;
 }
 
 static const char *cc_group_label(const char *type) {
   int r = cc_group_rank(type);
   switch (r) {
-  case 0: return "Commands";
+  case 3: return "Applications";
+  case 2: return "Quicklinks";
   case 1: return "Features";
-  case 2: return "Applications";
-  case 3: return "Quicklinks";
-  case 4: return "Shortcuts";
-  default: return type && type[0] ? type : "Other";
+  default: return "Commands";
   }
 }
 
@@ -1356,12 +1353,9 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   if (!ctx->selectable) {
     if (!ctx->text || !ctx->text[0])
       return;
-    int sz = FontSize - 4;
-    if (sz < 10)
-      sz = 10;
-    sk_text_draw(.x = ctx->x + CC_ITEM_TEXT_X, .y = ctx->y + ctx->h - sz - 4,
+    sk_text_draw(.x = ctx->x + CC_ITEM_TEXT_X, .y = ctx->y + ctx->h - FontSize - 16,
                  .text = ctx->text, .align = "LEFT", .pad = 0,
-                 .font_size = sz, .color = CC_TYPE_COLOR);
+                 .color = sk_color_lerp(COLOR_BG,SK_WHITE,0.4f));
     return;
   }
   const CcEntry *e = cc_entry_for_row(lb, row);
@@ -1372,6 +1366,11 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     icon = (e && e->icon[0]) ? e->icon : NULL;
     if (!icon && cc_calc_label[0] && strcmp(ctx->text, cc_calc_label) == 0)
       icon = CC_CALC_ROW_ICON;
+    if (icon && icon[0] && !sk_file_exists(icon)) {
+      bool asset = (icon[0] == '/' && strchr(icon + 1, '/') == NULL);
+      if (!asset)
+        icon = NULL;
+    }
   }
   bool glyph_icon = EnableIcons && !icon && ctx->text && ctx->text[0];
   bool has_icon = icon != NULL || glyph_icon;
@@ -1396,9 +1395,9 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     return;
   }
 
-  bool plain =
-      strcmp(e->type, "Application") == 0 || strcmp(e->type, "Feature") == 0;
-  const char *right_label = plain ? e->type : CC_TYPE_LABEL;
+  bool is_app = cc_type_eq(e->type, "Application");
+  bool is_quick = cc_type_eq(e->type, "QuickLink") || cc_type_eq(e->type, "Quicklink");
+  const char *right_label = is_app ? "Application" : (is_quick ? "Quicklink" : CC_TYPE_LABEL);
   int right_w = sk_text_width(right_label, FontSize);
 
   char hotkey[64];
@@ -1422,7 +1421,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     }
   }
 
-  if (!plain && e->type[0]) {
+  if (!is_app && !is_quick && e->type[0] && !cc_type_eq(e->type, "Command") && !cc_type_eq(e->type, "Feature")) {
     int tag_size = FontSize - CC_TYPE_SIZE_DELTA;
     if (tag_size < 8)
       tag_size = FontSize;

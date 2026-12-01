@@ -12,6 +12,7 @@ typedef struct {
   int w;
   int h;
   const char *text;
+  bool selectable;
 } ListItemCtx;
 
 bool listbox_begin_common(const List *spec);

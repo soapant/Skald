@@ -204,8 +204,14 @@ static void populate_capture_selection(ListBox *lb, char *out_text,
   if (out_text && out_size > 0) {
     out_text[0] = '\0';
     const char *cur = listbox_info_row(lb, current_sel);
-    lb->selected_text = cur;
-    if (cur) {
+    if (cur && listbox_info_row_selectable(lb, current_sel)) {
+      lb->selected_text = cur;
+      safe_copy(out_text, out_size, cur);
+    } else if (lb->selected_text && lb->selected_text[0]) {
+      /* Keep previous selectable text for restoration when selection landed on
+         a non-selectable row (e.g. header). */
+      safe_copy(out_text, out_size, lb->selected_text);
+    } else if (cur) {
       safe_copy(out_text, out_size, cur);
     }
   }
@@ -386,7 +392,8 @@ static void populate_build_cache(ListBox *lb, const char **items,
 }
 
 static void populate_update_ui(ListBox *lb, int total_matches,
-                               const char *filter) {
+                               const char *filter, int prev_sel,
+                               const char *prev_text) {
   UI_SetCount(lb, total_matches);
   bool has_filter = filter && filter[0] != '\0';
   size_t flen = filter ? strlen(filter) : 0;
@@ -402,10 +409,51 @@ static void populate_update_ui(ListBox *lb, int total_matches,
   }
   if (total_matches != 0 && has_filter && !same_filter) {
     UI_SetSelection(lb, first_sel);
-  } else if (lb->selected_index >= total_matches) {
-    UI_SetSelection(lb, last_sel);
   } else if (lb->selected_index >= 0) {
-    UI_NavigateTo(lb, lb->selected_index);
+    int sel = lb->selected_index;
+    if (sel >= total_matches)
+      sel = last_sel;
+    if (sel >= 0 && !listbox_info_row_selectable(lb, sel)) {
+      int dir = (prev_sel >= 0 && prev_sel != sel) ? ((sel > prev_sel) ? 1 : -1) : 0;
+      if (dir == 0 && prev_text && prev_text[0]) {
+        for (int i = 0; i < total_matches; i++) {
+          const char *txt = listbox_info_row(lb, i);
+          if (txt && strcmp(txt, prev_text) == 0) {
+            if (i > sel) dir = -1;
+            else if (i < sel) dir = 1;
+            break;
+          }
+        }
+      }
+      if (dir == 0) {
+        int up = -1, dn = -1;
+        for (int i = sel - 1; i >= 0; i--) if (listbox_info_row_selectable(lb, i)) { up = i; break; }
+        for (int i = sel + 1; i < total_matches; i++) if (listbox_info_row_selectable(lb, i)) { dn = i; break; }
+        if (up >= 0 && dn >= 0) sel = (dn - sel <= sel - up) ? dn : up;
+        else sel = up >= 0 ? up : dn;
+      } else {
+        int n = -1;
+        for (int i = sel + dir; i >= 0 && i < total_matches; i += dir)
+          if (listbox_info_row_selectable(lb, i)) { n = i; break; }
+        if (n < 0)
+          for (int i = sel - dir; i >= 0 && i < total_matches; i -= dir)
+            if (listbox_info_row_selectable(lb, i)) { n = i; break; }
+        sel = n;
+      }
+    }
+    if (sel >= 0)
+      UI_NavigateTo(lb, sel);
+    else
+      UI_SetSelection(lb, first_sel);
+  } else if (prev_text && prev_text[0]) {
+    int found = -1;
+    for (int i = 0; i < total_matches; i++) {
+      const char *txt = listbox_info_row(lb, i);
+      if (txt && strcmp(txt, prev_text) == 0 && listbox_info_row_selectable(lb, i)) {
+        found = i; break;
+      }
+    }
+    UI_SetSelection(lb, found >= 0 ? found : first_sel);
   } else {
     UI_SetSelection(lb, -1);
   }
@@ -459,7 +507,7 @@ void populate_listbox_ranked(PopulateListboxRanked *argspec) {
 
   populate_build_cache(argspec->lb, argspec->items, total_matches, argspec->item_selectable);
 
-  populate_update_ui(argspec->lb, total_matches, argspec->filter);
+  populate_update_ui(argspec->lb, total_matches, argspec->filter, current_sel, current_text);
 
   argspec->lb->total_matches = total_matches;
 

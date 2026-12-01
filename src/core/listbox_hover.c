@@ -162,6 +162,8 @@ int listbox_row_at_y(ListboxRowAtY *argspec) {
   int idx = argspec->top_index + row;
   if (idx < 0 || idx >= argspec->lb->item_count)
     return -1;
+  if (!listbox_info_row_selectable(argspec->lb, idx))
+    return -1;
   return idx;
 }
 
@@ -312,6 +314,10 @@ void listbox_navigate_up(ListBox *lb) {
   int sel = lb->selected_index;
   if (sel >= 0)
     sel--;
+  while (sel >= 0 && !listbox_info_row_selectable(lb, sel))
+    sel--;
+  if (sel < 0)
+    sel = lb->selected_index;
   if (sel == lb->selected_index) {
     if (lb->view_offset > 0) {
       lb->view_offset--;
@@ -360,13 +366,29 @@ void listbox_info_free(ListBox *lb) {
   lb->matching_indices = NULL;
   lb->matches_cap = 0;
   lb->total_matches = 0;
+  free(lb->row_selectable);
+  lb->row_selectable = NULL;
+  lb->row_selectable_cap = 0;
 }
 
 bool listbox_info_ensure_rows(ListBox *lb, int rows) {
   if (!lb || rows <= 0)
     return false;
-  if (lb->items && rows <= lb->items_cap)
+  if (lb->items && rows <= lb->items_cap) {
+    if (rows > lb->row_selectable_cap) {
+      int scap = lb->row_selectable_cap > 0 ? lb->row_selectable_cap : 64;
+      while (scap < rows)
+        scap *= 2;
+      bool *sg = (bool *)realloc(lb->row_selectable, (size_t)scap * sizeof(*sg));
+      if (!sg)
+        return false;
+      for (int i = lb->row_selectable_cap; i < scap; i++)
+        sg[i] = true;
+      lb->row_selectable = sg;
+      lb->row_selectable_cap = scap;
+    }
     return true;
+  }
   int cap = lb->items_cap > 0 ? lb->items_cap : 64;
   while (cap < rows)
     cap *= 2;
@@ -376,6 +398,13 @@ bool listbox_info_ensure_rows(ListBox *lb, int rows) {
   lb->items = grown;
   memset(lb->items + lb->items_cap, 0,
          (size_t)(cap - lb->items_cap) * sizeof(*grown));
+  bool *sg = (bool *)realloc(lb->row_selectable, (size_t)cap * sizeof(*sg));
+  if (!sg)
+    return false;
+  for (int i = lb->row_selectable_cap; i < cap; i++)
+    sg[i] = true;
+  lb->row_selectable = sg;
+  lb->row_selectable_cap = cap;
   lb->items_cap = cap;
   return true;
 }
@@ -391,7 +420,24 @@ bool listbox_info_set_row(ListBox *lb, int idx, const char *text) {
   row[n] = '\0';
   free(lb->items[idx]);
   lb->items[idx] = row;
+  if (idx < lb->row_selectable_cap)
+    lb->row_selectable[idx] = true;
   return true;
+}
+
+bool listbox_info_set_row_selectable(ListBox *lb, int idx, bool selectable) {
+  if (!lb || idx < 0 || idx >= lb->row_selectable_cap)
+    return false;
+  lb->row_selectable[idx] = selectable;
+  return true;
+}
+
+bool listbox_info_row_selectable(const ListBox *lb, int idx) {
+  if (!lb || idx < 0 || idx >= lb->item_count)
+    return true;
+  if (!lb->row_selectable || idx >= lb->row_selectable_cap)
+    return true;
+  return lb->row_selectable[idx];
 }
 
 bool listbox_info_ensure_matches(ListBox *lb, int n) {
@@ -512,15 +558,17 @@ bool listbox_next_common(ListItemCtx *out) {
   if (common_separators && common_cur == 0)
     draw_prompt_separator(
         (DrawPromptSeparator){.y = common_y0, .width = common_fw});
-  bool sel = (idx == common_lb->selected_index);
-  Platform_ListboxBackendDrawSelection(
-      &(ListboxBackendDrawSelection){.bx = common_bx,
-                                     .bw = common_bw,
-                                     .y = y,
-                                     .item_h = row_h,
-                                     .fw = common_fw,
-                                     .frame_h = common_fh,
-                                     .sel = sel});
+  bool selectable = listbox_info_row_selectable(common_lb, idx);
+  bool sel = selectable && (idx == common_lb->selected_index);
+  if (selectable)
+    Platform_ListboxBackendDrawSelection(
+        &(ListboxBackendDrawSelection){.bx = common_bx,
+                                       .bw = common_bw,
+                                       .y = y,
+                                       .item_h = row_h,
+                                       .fw = common_fw,
+                                       .frame_h = common_fh,
+                                       .sel = sel});
   listbox_set_row_h_scroll(sel ? common_lb->text_hscroll : 0);
   out->idx = idx;
   out->selected = sel;
@@ -529,6 +577,7 @@ bool listbox_next_common(ListItemCtx *out) {
   out->w = common_spec.w;
   out->h = common_item_h;
   out->text = common_lb->items[idx];
+  out->selectable = selectable;
   common_cur++;
   return true;
 }

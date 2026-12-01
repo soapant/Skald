@@ -58,6 +58,8 @@ typedef struct {
   const char **items;
   int item_count;
   bool (*filter_match)(const char *item, const char *filter);
+  int (*item_rank)(int item_index);
+  bool (*item_selectable)(int item_index);
 } PopulateListbox;
 
 void populate_listbox(PopulateListbox *argspec);
@@ -69,6 +71,7 @@ typedef struct {
   int item_count;
   bool (*filter_match)(const char *item, const char *filter);
   int (*item_rank)(int item_index);
+  bool (*item_selectable)(int item_index);
 } PopulateListboxRanked;
 
 void populate_listbox_ranked(PopulateListboxRanked *argspec);

@@ -863,7 +863,8 @@ void ski_listbox_populate(const SkPopulateListbox *spec) {
                                .items = spec->items,
                                .item_count = spec->count,
                                .filter_match = spec->filter_match,
-                               .item_rank = spec->item_rank});
+                               .item_rank = spec->item_rank,
+                               .item_selectable = spec->item_selectable});
 }
 
 SkSearchIndex *sk_search_create(void) { return search_index_create(); }

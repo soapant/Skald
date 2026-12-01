@@ -230,6 +230,22 @@ TEST(listbox_navigate_past_end_scrolls_view_offset) {
   listbox_info_free(&lb);
 }
 
+
+
+static bool test_item_selectable(int idx){ return idx != 1; }
+
+TEST(nav_up_skips_nonselectable_middle) {
+  static ListBox lb;
+  listbox_info_init(&lb);
+  const char *items[] = {"a","H","b"};
+  populate_listbox(&(PopulateListbox){.lb=&lb,.filter="",.items=items,.item_count=3,.filter_match=NULL,.item_rank=NULL,.item_selectable=test_item_selectable});
+  listbox_set_geometry(0,10,10);
+  UI_SetSelection(&lb,2);
+  listbox_navigate_up(&lb);
+  ASSERT_EQ_INT(lb.selected_index, 0);
+  listbox_info_free(&lb);
+}
+
 int main(void) {
   RUN(populate_normal_mode_selects_first);
   RUN(populate_insert_mode_empty_filter_no_selection);
@@ -248,5 +264,6 @@ int main(void) {
   RUN(populate_grows_beyond_fixed_limits);
   RUN(listbox_direct_selection_last_row_scrolls_fully);
   RUN(listbox_navigate_past_end_scrolls_view_offset);
+  RUN(nav_up_skips_nonselectable_middle);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

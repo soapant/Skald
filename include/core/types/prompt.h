@@ -84,6 +84,8 @@ struct ListBox {
   int view_offset;
   int text_hscroll;
   char last_filter[256];
+  bool *row_selectable;
+  int row_selectable_cap;
 };
 
 struct PromptState {
@@ -142,6 +144,8 @@ typedef void (*KeyCallback)(int vkCode);
 void listbox_info_free(ListBox *lb);
 bool listbox_info_ensure_rows(ListBox *lb, int rows);
 bool listbox_info_set_row(ListBox *lb, int idx, const char *text);
+bool listbox_info_set_row_selectable(ListBox *lb, int idx, bool selectable);
+bool listbox_info_row_selectable(const ListBox *lb, int idx);
 bool listbox_info_ensure_matches(ListBox *lb, int n);
 const char *listbox_info_row(const ListBox *lb, int idx);
 void listbox_info_init(ListBox *lb);

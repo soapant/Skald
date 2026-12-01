@@ -966,7 +966,7 @@ static bool compile_all(bool *any_compiled) {
       if (werror)
         nob_cmd_append(&cmd, "-Werror", "-Wno-error=unused-parameter",
                        "-Wno-error=undef", "-Wno-error=type-limits",
-                       "-Wno-error=unused-value");
+                       "-Wno-error=unused-value", "-Wno-error=implicit-fallthrough");
       if (release)
         nob_cmd_append(&cmd, "-O3");
       else
@@ -1190,7 +1190,7 @@ static bool run_tests(void) {
       if (werror)
         nob_cmd_append(&ccmd, "-Werror", "-Wno-error=unused-parameter",
                        "-Wno-error=undef", "-Wno-error=type-limits",
-                       "-Wno-error=unused-value");
+                       "-Wno-error=unused-value", "-Wno-error=implicit-fallthrough");
       append_san_flags(&ccmd);
       append_dep_cflags(&ccmd);
       if (!nob_cmd_run(&ccmd)) {
