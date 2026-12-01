@@ -668,7 +668,7 @@ static bool file_walk_push(ListOfFiles *list_of_files, const char *full_path,
                            const char *entry_name, bool strip_extension) {
   if (list_of_files->count >= list_of_files->capacity) {
     size_t new_capacity =
-        list_of_files->capacity == 0 ? 10 : list_of_files->capacity * 2;
+        list_of_files->capacity == 0 ? 128 : list_of_files->capacity * 2;
     FileItem *new_items =
         realloc(list_of_files->files, new_capacity * sizeof(FileItem));
     if (!new_items)
