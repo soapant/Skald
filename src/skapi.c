@@ -2439,9 +2439,19 @@ bool sk_key_alt_down(void) { return key_is_alt_pressed(); }
 
 bool sk_key_super_down(void) { return key_is_super_pressed(); }
 
-void sk_key_on_event(void (*cb)(int vk, bool down, int mods, void *ud),
-                     void *ud) {
-  input_set_key_callback(cb, ud);
+static void (*g_sk_key_cb)(SkKeyEvent ev) = NULL;
+
+static void sk_key_bridge(KeyEvent ev) {
+  if (g_sk_key_cb) {
+    SkKeyEvent sev;
+    memcpy(&sev, &ev, sizeof(sev));
+    g_sk_key_cb(sev);
+  }
+}
+
+void sk_key_on_event(void (*cb)(SkKeyEvent ev)) {
+  g_sk_key_cb = cb;
+  input_set_key_callback(cb ? sk_key_bridge : NULL, (void *)(uintptr_t)cb);
 }
 
 int sk_key_last_pressed(void) { return input_get_pressed_key(); }

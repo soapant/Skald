@@ -18,13 +18,14 @@
 static bool down_map[256] = {0};
 static bool pressed[256] = {0};
 static bool released[256] = {0};
-static void (*key_cb)(int vk, bool down, int mods, void *ud) = NULL;
-static void *key_ud = NULL;
+static void (*key_cb)(KeyEvent ev) = NULL;
 static OwnerTag cb_tag = {0};
 static char char_queue[32] = {0};
 static int char_head = 0, char_tail = 0;
 static int last_mods = 0;
 static long long escape_swallow_until = 0;
+
+static unsigned long long input_now_us(void);
 
 bool input_key_is_window_escape(int vk) {
   if (vk != VK_ESCAPE)
@@ -106,8 +107,15 @@ void input_state_update(int vk, bool down, int mods, int char_hint) {
     if (!was)
       released[nv] = false;
   }
-  if (key_cb)
-    key_cb(nv, down, mods, key_ud);
+  if (key_cb) {
+    KeyEvent ev = {.vk = nv,
+                   .scancode = 0,
+                   .mods = mods,
+                   .down = down,
+                   .repeat = false,
+                   .t_us = input_now_us()};
+    key_cb(ev);
+  }
 }
 
 int input_last_mods(void) { return last_mods; }
@@ -137,13 +145,11 @@ bool input_was_key_released(int vk) {
   return v;
 }
 
-void input_set_key_callback(void (*cb)(int vk, bool down, int mods, void *ud),
-                            void *ud) {
+void input_set_key_callback(void (*cb)(KeyEvent ev), void *owner_fn) {
   key_cb = cb;
-  key_ud = ud;
   owner_tag_clear(&cb_tag);
   if (key_cb)
-    owner_tag_set_for_func(&cb_tag, (void *)(uintptr_t)key_cb, 0);
+    owner_tag_set_for_func(&cb_tag, owner_fn ? owner_fn : (void *)(uintptr_t)key_cb, 0);
 }
 
 OWNER_PURGE_REGISTER2(key_callback_purge_owner)
@@ -151,7 +157,6 @@ OWNER_PURGE_REGISTER2(key_callback_purge_owner)
 void key_callback_purge_owner(const char *path_a, const char *path_b) {
   if (key_cb && owner_tag_matches(&cb_tag, path_a, path_b)) {
     key_cb = NULL;
-    key_ud = NULL;
     owner_tag_clear(&cb_tag);
   }
 }

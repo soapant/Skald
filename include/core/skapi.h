@@ -1174,8 +1174,7 @@ bool sk_key_alt_down(void);
 
 bool sk_key_super_down(void);
 
-void sk_key_on_event(void (*cb)(int vk, bool down, int mods, void *ud),
-                     void *ud);
+void sk_key_on_event(void (*cb)(SkKeyEvent ev));
 
 int sk_key_last_pressed(void);
 
