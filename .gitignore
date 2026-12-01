@@ -8,6 +8,8 @@ nob.exe
 nob.exe.old
 skald.service
 compile_commands.json
+src/skapi.lua
+include/core/skapi_lua_generated.h
 release/
 icon.svg
 features/*
