@@ -114,8 +114,8 @@ static void x11_widget_frame(void *ud) {
       XFreePixmap(dpy, widget->pm);
       widget->pm = None;
     }
-    widget->pm = XCreatePixmap(dpy, widget->win, widget->base.w,
-                               widget->base.h, widget->depth);
+    widget->pm = XCreatePixmap(dpy, widget->win, widget->base.w, widget->base.h,
+                               widget->depth);
     if (!widget->pm)
       return;
     widget->pm_w = widget->base.w;
@@ -158,11 +158,11 @@ static void x11_widget_frame(void *ud) {
             widget->base.h, 0, 0);
   XFreeGC(dpy, blit);
   x11_draw_window_border(&(X11DrawWindowBorder){.dpy = dpy,
-                                                 .drw = widget->win,
-                                                 .vis = NULL,
-                                                 .w = widget->base.w,
-                                                 .h = widget->base.h,
-                                                 .no_bg = widget->base.no_bg});
+                                                .drw = widget->win,
+                                                .vis = NULL,
+                                                .w = widget->base.w,
+                                                .h = widget->base.h,
+                                                .no_bg = widget->base.no_bg});
   XFlush(dpy);
 }
 

@@ -153,9 +153,9 @@ bool Platform_MessageSetText(const char *name, const char *text) {
   int cy = (r.top + r.bottom) / 2;
   int nx = r.left;
   int ny = r.top;
-  win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx, .y = &ny, .w = w, .h = h, .cx = cx, .cy = cy});
-  SetWindowPos(hwnd, HWND_TOPMOST, nx, ny, w, h,
-               SWP_NOACTIVATE | SWP_NOZORDER);
+  win32_msg_clamp_xy((Win32MsgClampXy){
+      .x = &nx, .y = &ny, .w = w, .h = h, .cx = cx, .cy = cy});
+  SetWindowPos(hwnd, HWND_TOPMOST, nx, ny, w, h, SWP_NOACTIVATE | SWP_NOZORDER);
   win32_apply_rounded(&(Win32ApplyRounded){.hwnd = hwnd,
                                            .w = w,
                                            .h = h,

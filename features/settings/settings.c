@@ -273,7 +273,8 @@ static void cfg_add_Theme(SkSettingsEntry *entry) {
 static void cfg_add_all(void) {
   SkSettingsEntry *entry =
       sk_settings_entry_add_spec(.name = "Config", .icon = "/settings.png",
-                            .desc = "Values stored in config/config.toml.");
+                                 .desc =
+                                     "Values stored in config/config.toml.");
   cfg_add_Tray(entry);
   cfg_add_RememberLastIndex(entry);
   cfg_add_MessageAfterEachHotkey(entry);
@@ -340,9 +341,11 @@ SKALD_FEATURE_INIT {
   };
 
   SkSettingsEntry *ql =
-      sk_settings_entry_add_spec(.name = "Quicklinks", .icon = "/quicklinks.png",
-                            .desc = "Add Quicklinks for your most commonly "
-                                    "opened websites.");
+      sk_settings_entry_add_spec(.name = "Quicklinks",
+                                 .icon = "/quicklinks.png",
+                                 .desc =
+                                     "Add Quicklinks for your most commonly "
+                                     "opened websites.");
 
   sk_settings_entry_add_editbox(ql, .title = "Add Quicklink",
                                 .sub = "Add a quicklink to appear in cc",
@@ -350,9 +353,9 @@ SKALD_FEATURE_INIT {
 
   sk_settings_entry_add_spec(.name = "Snippets", .icon = "/snippets.png",
 
-                        .desc = "Coming soon.");
+                             .desc = "Coming soon.");
   sk_settings_entry_add_spec(.name = "Hotkeys", .icon = "/hotkeys.png",
-                        .desc = "Edit registered hotkeys.");
+                             .desc = "Edit registered hotkeys.");
   sk_settings_entry_add_spec(.name = "Remaps", .icon = "/remaps.png",
-                        .desc = "Coming soon.");
+                             .desc = "Coming soon.");
 }

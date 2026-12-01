@@ -136,7 +136,8 @@ void window_set_current_feature(const char *name) {
   if (!name) {
     CTX_LOCK();
     char *old_last = ctx.window.last_feature_opened;
-    char *old_current = ctx.window.current_feature_owned ? ctx.window.current_feature : NULL;
+    char *old_current =
+        ctx.window.current_feature_owned ? ctx.window.current_feature : NULL;
     if (ctx.window.current_feature_owned && ctx.window.current_feature) {
       ctx.window.last_feature_opened = ctx.window.current_feature;
     }

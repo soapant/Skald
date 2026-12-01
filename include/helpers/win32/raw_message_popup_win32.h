@@ -45,7 +45,16 @@ void win32_msg_slot_register(HWND hwnd);
 bool win32_message_popup_any_open(void);
 int win32_msg_slot_destroy_where(int mode, const char *name);
 bool win32_message_popup_create(int x, int y, int w, int h);
-typedef struct { int *x; int *y; int w; int h; int cx; int cy; } Win32MsgClampXy;
+
+typedef struct {
+  int *x;
+  int *y;
+  int w;
+  int h;
+  int cx;
+  int cy;
+} Win32MsgClampXy;
+
 void win32_msg_clamp_xy(Win32MsgClampXy spec);
 extern bool s_msg_rounded;
 extern int s_msg_radius;

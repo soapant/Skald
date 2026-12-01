@@ -350,8 +350,7 @@ void thread_registry_purge_owner(const char *path_a, const char *path_b) {
   if (!thread_reg_lock())
     return;
   for (int i = 0; i < thread_count; i++) {
-    if (threads[i].stop &&
-        owner_tag_matches(&threads[i].tag, path_a, path_b))
+    if (threads[i].stop && owner_tag_matches(&threads[i].tag, path_a, path_b))
       atomic_store_explicit(threads[i].stop, true, memory_order_release);
   }
   thread_reg_unlock();

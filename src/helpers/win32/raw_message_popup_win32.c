@@ -348,7 +348,12 @@ void win32_msg_hover_present(HoverMessage spec) {
       IsWindow(existing)) {
     int nx = center_x - win32_msg_w / 2;
     int ny = center_y - win32_msg_h / 2;
-    win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx, .y = &ny, .w = win32_msg_w, .h = win32_msg_h, .cx = center_x, .cy = center_y});
+    win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx,
+                                         .y = &ny,
+                                         .w = win32_msg_w,
+                                         .h = win32_msg_h,
+                                         .cx = center_x,
+                                         .cy = center_y});
     SetWindowPos(existing, HWND_TOPMOST, nx, ny, win32_msg_w, win32_msg_h,
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
     FadeWindowData *hd =
@@ -405,7 +410,12 @@ void win32_msg_hover_present(HoverMessage spec) {
     KillTimer(hw, 999);
     int nx = center_x - winWidth / 2;
     int ny = center_y - winHeight / 2;
-    win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx, .y = &ny, .w = winWidth, .h = winHeight, .cx = center_x, .cy = center_y});
+    win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx,
+                                         .y = &ny,
+                                         .w = winWidth,
+                                         .h = winHeight,
+                                         .cx = center_x,
+                                         .cy = center_y});
     SetWindowPos(hw, HWND_TOPMOST, nx, ny, winWidth, winHeight,
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
     InvalidateRect(hw, NULL, TRUE);

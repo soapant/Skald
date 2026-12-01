@@ -966,7 +966,8 @@ static bool compile_all(bool *any_compiled) {
       if (werror)
         nob_cmd_append(&cmd, "-Werror", "-Wno-error=unused-parameter",
                        "-Wno-error=undef", "-Wno-error=type-limits",
-                       "-Wno-error=unused-value", "-Wno-error=implicit-fallthrough");
+                       "-Wno-error=unused-value",
+                       "-Wno-error=implicit-fallthrough");
       if (release)
         nob_cmd_append(&cmd, "-O3");
       else
@@ -1019,10 +1020,10 @@ static bool run_tests(void) {
   if (sanitize)
     setenv("LSAN_OPTIONS", "suppressions=tests/lsan.supp", 0);
 #endif
-  const char *test_build_folder = tsan            ? "build/tsan_tests"
-                                  : sanitize      ? "build/san_tests"
-                                  : target_win32  ? "build/win_tests"
-                                                  : "build/tests";
+  const char *test_build_folder = tsan           ? "build/tsan_tests"
+                                  : sanitize     ? "build/san_tests"
+                                  : target_win32 ? "build/win_tests"
+                                                 : "build/tests";
   if (!nob_mkdir_if_not_exists(test_build_folder))
     return false;
   if (test_sources.count == 0) {
@@ -1181,16 +1182,17 @@ static bool run_tests(void) {
       Nob_Cmd ccmd = {0};
       append_cc(&ccmd);
       nob_cmd_append(
-          &ccmd, "-I", "include", "-I", "tests", "-Wall", "-Wextra",
-          "-Wshadow", "-Wmissing-prototypes", "-Wstrict-prototypes",
-          "-Wformat=2", "-Wundef", "-Wvla", "-Wno-override-init", "-MMD",
-          "-MP", "-MF", test_dep, "-c", src,
+          &ccmd, "-I", "include", "-I", "tests", "-Wall", "-Wextra", "-Wshadow",
+          "-Wmissing-prototypes", "-Wstrict-prototypes", "-Wformat=2",
+          "-Wundef", "-Wvla", "-Wno-override-init", "-MMD", "-MP", "-MF",
+          test_dep, "-c", src,
           nob_temp_sprintf("-DTEST_BUILD_DIR=\"%s\"", test_build_folder), "-o",
           test_obj);
       if (werror)
         nob_cmd_append(&ccmd, "-Werror", "-Wno-error=unused-parameter",
                        "-Wno-error=undef", "-Wno-error=type-limits",
-                       "-Wno-error=unused-value", "-Wno-error=implicit-fallthrough");
+                       "-Wno-error=unused-value",
+                       "-Wno-error=implicit-fallthrough");
       append_san_flags(&ccmd);
       append_dep_cflags(&ccmd);
       if (!nob_cmd_run(&ccmd)) {
@@ -2115,9 +2117,9 @@ static bool check_layering(void) {
          check_state.files_scanned, check_state.skapi_violations,
          check_state.feature_include_violations, check_state.fn_violations,
          check_state.struct_violations, check_state.spec_violations);
-  return check_state.skapi_violations +
-             check_state.feature_include_violations + check_state.fn_violations +
-             check_state.struct_violations + check_state.spec_violations ==
+  return check_state.skapi_violations + check_state.feature_include_violations +
+             check_state.fn_violations + check_state.struct_violations +
+             check_state.spec_violations ==
          0;
 }
 
@@ -2138,7 +2140,8 @@ int main(int argc, char **argv) {
       printf("  -w, --win32    Cross compile for Windows using MinGW\n");
       printf("  -D, --dynamic  Link external dependencies dynamically "
              "(static by default)\n");
-      printf("  -W, --werror   Build the app and tests with warnings as errors\n");
+      printf(
+          "  -W, --werror   Build the app and tests with warnings as errors\n");
       printf("      --wayland  Include the Wayland clipboard backend in the "
              "build\n");
       printf("  -r, --run      Run skald after build\n");

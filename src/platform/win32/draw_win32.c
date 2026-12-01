@@ -424,10 +424,14 @@ bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
   int min_x = pts[0].x, max_x = pts[0].x;
   int min_y = pts[0].y, max_y = pts[0].y;
   for (int i = 1; i < 3; i++) {
-    if (pts[i].x < min_x) min_x = pts[i].x;
-    if (pts[i].x > max_x) max_x = pts[i].x;
-    if (pts[i].y < min_y) min_y = pts[i].y;
-    if (pts[i].y > max_y) max_y = pts[i].y;
+    if (pts[i].x < min_x)
+      min_x = pts[i].x;
+    if (pts[i].x > max_x)
+      max_x = pts[i].x;
+    if (pts[i].y < min_y)
+      min_y = pts[i].y;
+    if (pts[i].y > max_y)
+      max_y = pts[i].y;
   }
   int t = draw_thickness_px(spec.thickness);
   if (t <= 0)

@@ -913,7 +913,7 @@ static void mark_wrapper(const char *name) {
 }
 
 static void gen_wrapper(FILE *out, const char *name, const char *rest,
-                         const char *params) {
+                        const char *params) {
   if (strcmp(name, "sk_cap_bind") == 0) {
     fprintf(out, "M.cap_bind = function(key) return native.cap_resolve(key) "
                  "end\n");
@@ -1622,8 +1622,7 @@ static void gen_thunk(FILE *out, const FuncDesc *fd) {
       fprintf(out, "  lua_pushstring(L, r ? r : \"\");\n");
     else
       fprintf(out, "  slua_push_owned_string(L, r);\n");
-  }
-  else if (strcmp(k, "f") == 0)
+  } else if (strcmp(k, "f") == 0)
     fprintf(out, "  lua_pushnumber(L, (double)r);\n");
   for (int i = 0; i < n; i++) {
     const char *osn = is_out_struct_param(params[i].type, params[i].name)
@@ -2009,8 +2008,7 @@ static int gen_struct_header(void) {
                                                          : 3;
                   if ((cb_kind == 1 || cb_kind == 2) &&
                       cb_types[t].ptr_type[0]) {
-                    const char *sn =
-                        callback_struct_name(cb_types[t].ptr_type);
+                    const char *sn = callback_struct_name(cb_types[t].ptr_type);
                     if (sn)
                       snprintf(target_name, NAME_SZ, "%s", sn);
                   }
@@ -2196,11 +2194,10 @@ static int gen_struct_header(void) {
           "      return lua_generated_structs[i];\n"
           "  return NULL;\n"
           "}\n\n");
-  fprintf(out,
-          "const char *slua_cb_struct_name(int kind) {\n"
-          "  (void)kind;\n"
-          "  return NULL;\n"
-          "}\n\n");
+  fprintf(out, "const char *slua_cb_struct_name(int kind) {\n"
+               "  (void)kind;\n"
+               "  return NULL;\n"
+               "}\n\n");
 
   for (int i = 0; i < func_count; i++)
     if (can_thunk(&funcs[i]))
@@ -2209,16 +2206,15 @@ static int gen_struct_header(void) {
   fprintf(out, "\nstatic const char *slua_generated_symbols[] = {\n");
   for (int i = 0; i < func_count; i++)
     fprintf(out, "  \"%s\",\n", funcs[i].name);
-  fprintf(out,
-          "  NULL,\n};\n\n"
-          "bool slua_symbol_known(const char *name) {\n"
-          "  if (!name || !name[0])\n"
-          "    return false;\n"
-          "  for (int i = 0; slua_generated_symbols[i]; i++)\n"
-          "    if (strcmp(name, slua_generated_symbols[i]) == 0)\n"
-          "      return true;\n"
-          "  return false;\n"
-          "}\n");
+  fprintf(out, "  NULL,\n};\n\n"
+               "bool slua_symbol_known(const char *name) {\n"
+               "  if (!name || !name[0])\n"
+               "    return false;\n"
+               "  for (int i = 0; slua_generated_symbols[i]; i++)\n"
+               "    if (strcmp(name, slua_generated_symbols[i]) == 0)\n"
+               "      return true;\n"
+               "  return false;\n"
+               "}\n");
   fprintf(out, "\nstatic const char *slua_borrowed_string_symbols[] = {\n");
   for (int i = 0; i < func_count; i++) {
     const FuncDesc *fd = &funcs[i];
@@ -2227,16 +2223,15 @@ static int gen_struct_header(void) {
     if (fd->borrowed || strncmp(fd->ret, "const ", 6) == 0)
       fprintf(out, "  \"%s\",\n", fd->name);
   }
-  fprintf(out,
-          "  NULL,\n};\n\n"
-          "bool slua_symbol_returns_borrowed_string(const char *name) {\n"
-          "  if (!name || !name[0])\n"
-          "    return true;\n"
-          "  for (int i = 0; slua_borrowed_string_symbols[i]; i++)\n"
-          "    if (strcmp(name, slua_borrowed_string_symbols[i]) == 0)\n"
-          "      return true;\n"
-          "  return false;\n"
-          "}\n");
+  fprintf(out, "  NULL,\n};\n\n"
+               "bool slua_symbol_returns_borrowed_string(const char *name) {\n"
+               "  if (!name || !name[0])\n"
+               "    return true;\n"
+               "  for (int i = 0; slua_borrowed_string_symbols[i]; i++)\n"
+               "    if (strcmp(name, slua_borrowed_string_symbols[i]) == 0)\n"
+               "      return true;\n"
+               "  return false;\n"
+               "}\n");
   fprintf(out,
           "\ntypedef struct { const char *fn; int kind; } SluaFloatAdapter;\n"
           "static const SluaFloatAdapter slua_float_adapters[] = {\n");
@@ -2272,8 +2267,8 @@ static void validate_ret_kinds(void) {
         strcmp(t, "SkThread") == 0 || strcmp(t, "SkMutex") == 0)
       continue;
     char message[512];
-    snprintf(message, sizeof(message), "unsupported return type '%.127s' for '%.127s'",
-             t, funcs[i].name);
+    snprintf(message, sizeof(message),
+             "unsupported return type '%.127s' for '%.127s'", t, funcs[i].name);
     gen_error(message);
   }
 }

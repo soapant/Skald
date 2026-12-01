@@ -1721,7 +1721,8 @@ bool Platform_CondWaitTimed(PlatformCond *cond, void *mutex, long long us) {
   DWORD ms = (DWORD)((us + 999) / 1000);
   if (ms < 1)
     ms = 1;
-  return SleepConditionVariableCS(&cond->cv, (CRITICAL_SECTION *)mutex, ms) != 0;
+  return SleepConditionVariableCS(&cond->cv, (CRITICAL_SECTION *)mutex, ms) !=
+         0;
 }
 
 void Platform_CondSignal(PlatformCond *cond) {

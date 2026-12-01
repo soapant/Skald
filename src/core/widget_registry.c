@@ -521,9 +521,14 @@ static void widget_attach_window(void *ud) {
   bool created = false;
   if (!widget_is_valid(win)) {
     set_draw_bg_color(has_bg ? bg_color : 0);
-    win = Platform_Widget_Create(&(PlatformWidgetCreate){
-        .x = x, .y = y, .w = w, .h = h, .fps = fps, .no_bg = no_bg,
-        .on_click = click_cb, .name = name});
+    win = Platform_Widget_Create(&(PlatformWidgetCreate){.x = x,
+                                                         .y = y,
+                                                         .w = w,
+                                                         .h = h,
+                                                         .fps = fps,
+                                                         .no_bg = no_bg,
+                                                         .on_click = click_cb,
+                                                         .name = name});
     set_draw_bg_color(0);
     created = (win != NULL);
     W_LOCK();

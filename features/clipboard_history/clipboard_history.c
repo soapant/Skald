@@ -388,15 +388,13 @@ static bool clipboard_history_enter(PromptState *state) {
 static void clipboard_history_render_image(PromptState *state,
                                            const ChEntry *entry) {
   sk_image_draw(.x = CLIP_PREVIEW_X, .y = CLIP_PREVIEW_Y, .w = CLIP_PREVIEW_W,
-               .h = CLIP_PREVIEW_H,
-               .path=entry->data);
+                .h = CLIP_PREVIEW_H, .path = entry->data);
 }
 
 static void clipboard_history_render_text(PromptState *state,
                                           const ChEntry *entry) {
   sk_rect_draw(.x = CLIP_PREVIEW_X, .y = CLIP_PREVIEW_Y, .w = CLIP_PREVIEW_W,
-               .h = CLIP_PREVIEW_H,
-               .color = CH_SUB_COLOR, .radius = 4,
+               .h = CLIP_PREVIEW_H, .color = CH_SUB_COLOR, .radius = 4,
                .filled = true);
 
   sk_text_draw_scrolled(.name = "ch_text", .x = CLIP_PREVIEW_X,
@@ -408,17 +406,16 @@ static void clipboard_history_render_text(PromptState *state,
 
 static void clipboard_history_render(PromptState *state) {
   sk_editbox_place(.w = CLIP_AREA_WIDTH);
-  sk_rect_draw(.x = 0, .y = 50, .w = CLIP_AREA_WIDTH,
-               .h = state->height,
-               .color = CH_SUB_COLOR, .radius = 4,
-               .filled = true);
+  sk_rect_draw(.x = 0, .y = 50, .w = CLIP_AREA_WIDTH, .h = state->height,
+               .color = CH_SUB_COLOR, .radius = 4, .filled = true);
 
   if (!sk_listbox_begin(.lb = state->lb, .item_height = FontSize * 2,
                         .w = CLIP_AREA_WIDTH, .h = state->height))
     return;
   SkListItemCtx ctx;
   while (sk_listbox_next(&ctx))
-    sk_text_draw(.text = ctx.text, .x = ctx.x + 4, .y = ctx.y + 8,.font_size=15);
+    sk_text_draw(.text = ctx.text, .x = ctx.x + 4, .y = ctx.y + 8,
+                 .font_size = 15);
   sk_listbox_end();
 
   const char *key = state->lb->selected_text ? state->lb->selected_text : "";
@@ -433,16 +430,15 @@ static void clipboard_history_render(PromptState *state) {
     else
       clipboard_history_render_text(state, selected);
 
-    sk_text_draw(.text="Press Enter To Copy",.x=CLIP_AREA_WIDTH * 1.1,.y=state->height - 50);
+    sk_text_draw(.text = "Press Enter To Copy", .x = CLIP_AREA_WIDTH * 1.1,
+                 .y = state->height - 50);
   }
 
   sk_line_draw(.x1 = CLIP_AREA_WIDTH, .y1 = 0, .x2 = CLIP_AREA_WIDTH,
                .y2 = state->height, .color = COLOR_BORDER);
 
-
   sk_line_draw(.x1 = 0, .y1 = 50, .x2 = CLIP_AREA_WIDTH - 3, .y2 = 50,
                .color = COLOR_BORDER);
-
 }
 
 static void trigger_clipboard_history(void) {

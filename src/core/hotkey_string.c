@@ -149,8 +149,8 @@ bool key_token_resolve(const char *token, KeyToken *out) {
   if (!token || !token[0])
     return false;
 
-  for (size_t i = 0; i < sizeof(key_token_entries) / sizeof(key_token_entries[0]);
-       i++) {
+  for (size_t i = 0;
+       i < sizeof(key_token_entries) / sizeof(key_token_entries[0]); i++) {
     if (strcasecmp(token, key_token_entries[i].name) == 0) {
       result.vk = key_token_entries[i].vk;
       result.mods = key_token_entries[i].mods;
@@ -216,8 +216,8 @@ bool key_token_resolve(const char *token, KeyToken *out) {
     }
   }
 
-  if (result.vk == 0 && result.mods == 0 && toupper((unsigned char)token[0]) ==
-                                                 'F' &&
+  if (result.vk == 0 && result.mods == 0 &&
+      toupper((unsigned char)token[0]) == 'F' &&
       isdigit((unsigned char)token[1])) {
     int n = atoi(token + 1);
     if (n >= 1 && n <= 12)
@@ -229,13 +229,14 @@ bool key_token_resolve(const char *token, KeyToken *out) {
       const char *name;
       int vk;
     } oem_names[] = {
-        {"Oem4", VK_OEM_4},       {"Oem5", VK_OEM_5},
-        {"Oem6", VK_OEM_6},       {"Oem1", VK_OEM_1},
-        {"Oem2", VK_OEM_2},       {"Oem3", VK_OEM_3},
-        {"Oem7", VK_OEM_7},       {"OemComma", VK_OEM_COMMA},
+        {"Oem4", VK_OEM_4},           {"Oem5", VK_OEM_5},
+        {"Oem6", VK_OEM_6},           {"Oem1", VK_OEM_1},
+        {"Oem2", VK_OEM_2},           {"Oem3", VK_OEM_3},
+        {"Oem7", VK_OEM_7},           {"OemComma", VK_OEM_COMMA},
         {"OemPeriod", VK_OEM_PERIOD}, {"OemMinus", VK_OEM_MINUS},
         {"OemPlus", VK_OEM_PLUS},
     };
+
     for (size_t i = 0; i < sizeof(oem_names) / sizeof(oem_names[0]); i++) {
       if (string_contains_ci(token, oem_names[i].name)) {
         result.vk = oem_names[i].vk;

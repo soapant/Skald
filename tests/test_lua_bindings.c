@@ -51,14 +51,14 @@ TEST(lua_bindings_wrapper_kinds_match_return_types) {
   ASSERT_TRUE(lua);
 
   static const char *void_fns[] = {
-      "sk_search_destroy",   "sk_search_push_context",
+      "sk_search_destroy",     "sk_search_push_context",
       "sk_search_pop_context", "sk_search_set_activate",
-      "sk_search_reindex",   "sk_search_activate",
-      "sk_library_register", "sk_library_close",
-      "sk_thread_join",      "sk_mutex_destroy",
-      "sk_mutex_lock",       "sk_mutex_unlock",
-      "sk_hashmap_init",     "sk_hashmap_free",
-      "sk_hashmap_put",      "sk_hashmap_add",
+      "sk_search_reindex",     "sk_search_activate",
+      "sk_library_register",   "sk_library_close",
+      "sk_thread_join",        "sk_mutex_destroy",
+      "sk_mutex_lock",         "sk_mutex_unlock",
+      "sk_hashmap_init",       "sk_hashmap_free",
+      "sk_hashmap_put",        "sk_hashmap_add",
   };
   char expected[256];
   for (size_t i = 0; i < sizeof(void_fns) / sizeof(void_fns[0]); i++) {
@@ -74,9 +74,8 @@ TEST(lua_bindings_wrapper_kinds_match_return_types) {
   ASSERT_TRUE(contains(lua, "error(\"skapi: sk_window_geometry has "
                             "unsupported struct return type SkRect\")"));
   ASSERT_FALSE(contains(lua, "native.i(\"sk_window_geometry\""));
-  ASSERT_TRUE(
-      contains(lua, "M.library_open = function(...) return "
-                    "native.sk_library_open(...) end"));
+  ASSERT_TRUE(contains(lua, "M.library_open = function(...) return "
+                            "native.sk_library_open(...) end"));
   free(lua);
 }
 

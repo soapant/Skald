@@ -69,7 +69,10 @@ bool reload_lib_compile(const char *src, const char *out, const char *log_tag) {
   bool ok = captured && status == 0;
   if (captured) {
     if (output[0])
-      display_message_slot(&(MessageSlotSpec){.message=output,.slot=TOP_CENTER,.timeout=MSG_TIMEOUT_INDEFINITE,.color=COLOR_TEXT});
+      display_message_slot(&(MessageSlotSpec){.message = output,
+                                              .slot = TOP_CENTER,
+                                              .timeout = MSG_TIMEOUT_INDEFINITE,
+                                              .color = COLOR_TEXT});
     free(output);
   }
   if (!ok) {

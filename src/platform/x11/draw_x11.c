@@ -500,12 +500,10 @@ static unsigned char *make_rect_border_argb(int rect_w, int rect_h,
   return buf;
 }
 
-static unsigned char *make_rect_border_corner_argb(int corner, int rect_w,
-                                                   int rect_h, float radius,
-                                                   float thickness,
-                                                   unsigned long color,
-                                                   float alpha, int *out_w,
-                                                   int *out_h) {
+static unsigned char *
+make_rect_border_corner_argb(int corner, int rect_w, int rect_h, float radius,
+                             float thickness, unsigned long color, float alpha,
+                             int *out_w, int *out_h) {
   int pad = (int)thickness / 2 + 2;
   int full_w = rect_w + 2 * pad;
   int full_h = rect_h + 2 * pad;
@@ -803,9 +801,8 @@ bool Platform_DrawRectRaw(DrawRectRawSpec spec) {
     int by = y - (full_h - h) / 2;
     for (int corner = 0; corner < 4; corner++) {
       int ow = 0, oh = 0;
-      unsigned char *buf =
-          make_rect_border_corner_argb(corner, w, h, (float)r, (float)t, color,
-                                       alpha, &ow, &oh);
+      unsigned char *buf = make_rect_border_corner_argb(
+          corner, w, h, (float)r, (float)t, color, alpha, &ow, &oh);
       if (!buf)
         return false;
       int ox = (corner & 1) ? (full_w - cw) : 0;
@@ -858,10 +855,14 @@ bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
   for (int i = 1; i < 3; i++) {
     int ix = (int)floorf(pts[i][0]), ax = (int)ceilf(pts[i][0]);
     int iy = (int)floorf(pts[i][1]), ay = (int)ceilf(pts[i][1]);
-    if (ix < min_x) min_x = ix;
-    if (ax > max_x) max_x = ax;
-    if (iy < min_y) min_y = iy;
-    if (ay > max_y) max_y = ay;
+    if (ix < min_x)
+      min_x = ix;
+    if (ax > max_x)
+      max_x = ax;
+    if (iy < min_y)
+      min_y = iy;
+    if (ay > max_y)
+      max_y = ay;
   }
   int bx = min_x - pad, by = min_y - pad;
   int w = max_x - min_x + 2 * pad + 1;
@@ -877,8 +878,8 @@ bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
     lx[i] = pts[i][0] - (float)bx + 0.5f;
     ly[i] = pts[i][1] - (float)by + 0.5f;
   }
-  float area = (lx[1] - lx[0]) * (ly[2] - ly[0]) -
-               (ly[1] - ly[0]) * (lx[2] - lx[0]);
+  float area =
+      (lx[1] - lx[0]) * (ly[2] - ly[0]) - (ly[1] - ly[0]) * (lx[2] - lx[0]);
   if (fabsf(area) < 1e-6f) {
     free(buf);
     return false;
@@ -887,8 +888,7 @@ bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
   float cr = (float)((spec.color >> 16) & 0xFF);
   float cg = (float)((spec.color >> 8) & 0xFF);
   float cb = (float)(spec.color & 0xFF);
-  float alpha_base = spec.opaque ? 1.0f
-                                 : (float)opacity_alpha16() / 65535.0f;
+  float alpha_base = spec.opaque ? 1.0f : (float)opacity_alpha16() / 65535.0f;
 
   for (int py = 0; py < h; py++) {
     for (int px = 0; px < w; px++) {
@@ -917,8 +917,10 @@ bool Platform_DrawTriangleRaw(DrawTriangleRawSpec spec) {
           float u = 0.0f;
           if (denom > 1e-6f) {
             u = ((qx - ax) * ex + (qy - ay) * ey) / denom;
-            if (u < 0.0f) u = 0.0f;
-            if (u > 1.0f) u = 1.0f;
+            if (u < 0.0f)
+              u = 0.0f;
+            if (u > 1.0f)
+              u = 1.0f;
           }
           float dx = qx - (ax + u * ex), dy = qy - (ay + u * ey);
           float d = sqrtf(dx * dx + dy * dy);

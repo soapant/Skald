@@ -143,39 +143,42 @@ enum { CB_V, CB_P1, CB_BP1, CB_B, CB_PIIS };
   X(2)                                                                         \
   X(3)                                                                         \
   X(4)                                                                         \
-  X(5) X(6) X(7) X(8) X(9) X(10) X(11) X(12) X(13) X(14) X(15) X(16) X(17)     \
-      X(18) X(19) X(20) X(21) X(22) X(23) X(24) X(25) X(26) X(27) X(28) X(29)  \
-          X(30) X(31) X(32) X(33) X(34) X(35) X(36) X(37) X(38) X(39) X(40)    \
-              X(41) X(42) X(43) X(44) X(45) X(46) X(47) X(48) X(49) X(50)      \
-                  X(51) X(52) X(53) X(54) X(55) X(56) X(57) X(58) X(59) X(60)  \
-                      X(61) X(62) X(63) X(64) X(65) X(66) X(67) X(68) X(69)    \
-                          X(70) X(71) X(72) X(73) X(74) X(75) X(76) X(77)      \
-                              X(78) X(79) X(80) X(81) X(82) X(83) X(84) X(85)  \
-                                  X(86) X(87) X(88) X(89) X(90) X(91) X(92) X( \
-                                      93) X(94) X(95) X(96) X(97) X(98) X(99)  \
-                                      X(100) X(101) X(102) X(103) X(104)       \
-                                          X(105) X(106) X(107) X(108) X(109)   \
-                                              X(110) X(111) X(112) X(113)      \
-                                                  X(114) X(115) X(116) X(117)  \
-                                                      X(118) X(119) X(120)     \
-                                                          X(121) X(122) X(123) \
-                                                              X(124) X(125)    \
-                                                                  X(126)       \
-                                                                      X(127)
+  X(5)                                                                         \
+  X(6)                                                                         \
+  X(7) X(8) X(9) X(10) X(11) X(12) X(13) X(14) X(15) X(16) X(17) X(18) X(19)   \
+      X(20) X(21) X(22) X(23) X(24) X(25) X(26) X(27) X(28) X(29) X(30) X(31)  \
+          X(32) X(33) X(34) X(35) X(36) X(37) X(38) X(39) X(40) X(41) X(42)    \
+              X(43) X(44) X(45) X(46) X(47) X(48) X(49) X(50) X(51) X(52)      \
+                  X(53) X(54) X(55) X(56) X(57) X(58) X(59) X(60) X(61) X(62)  \
+                      X(63) X(64) X(65) X(66) X(67) X(68) X(69) X(70) X(71)    \
+                          X(72) X(73) X(74) X(75) X(76) X(77) X(78) X(79)      \
+                              X(80) X(81) X(82) X(83) X(84) X(85) X(86) X(87)  \
+                                  X(88) X(89) X(90) X(91) X(92) X(93) X(94)    \
+                                      X(95) X(96) X(97) X(98) X(99) X(100) X(  \
+                                          101) X(102) X(103) X(104) X(105)     \
+                                          X(106) X(107) X(108) X(109) X(110)   \
+                                              X(111) X(112) X(113) X(114)      \
+                                                  X(115) X(116) X(117) X(118)  \
+                                                      X(119) X(120) X(121)     \
+                                                          X(122) X(123) X(124) \
+                                                              X(125) X(126)    \
+                                                                  X(127)
 #define CB_P1_SLOTS                                                            \
   X(0)                                                                         \
   X(1)                                                                         \
   X(2)                                                                         \
   X(3)                                                                         \
   X(4)                                                                         \
-  X(5) X(6) X(7) X(8) X(9) X(10) X(11) X(12) X(13) X(14) X(15) X(16) X(17)     \
-      X(18) X(19) X(20) X(21) X(22) X(23) X(24) X(25) X(26) X(27) X(28) X(29)  \
-          X(30) X(31)
+  X(5)                                                                         \
+  X(6)                                                                         \
+  X(7) X(8) X(9) X(10) X(11) X(12) X(13) X(14) X(15) X(16) X(17) X(18) X(19)   \
+      X(20) X(21) X(22) X(23) X(24) X(25) X(26) X(27) X(28) X(29) X(30) X(31)
 #define CB_BP1_SLOTS CB_P1_SLOTS
 #define CB_B_SLOTS CB_P1_SLOTS
 #define CB_PIIS_SLOTS                                                          \
-  X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(7) X(8) X(9) X(10) X(11) X(12) X(13)    \
-      X(14) X(15)
+  X(0)                                                                         \
+  X(1)                                                                         \
+  X(2) X(3) X(4) X(5) X(6) X(7) X(8) X(9) X(10) X(11) X(12) X(13) X(14) X(15)
 
 static int cb_refs[CB_TOTAL];
 static LuaFeature *cb_owners[CB_TOTAL];
@@ -301,8 +304,8 @@ CB_B_SLOTS
 #undef X
 #define DEF_CB_PIIS(N)                                                         \
   static void lua_cb_piis_##N(void *ud, int source_id, int kind,               \
-                              const char *widget_name) {                      \
-    cb_invoke_piis(CB_PIIS_BASE + N, ud, source_id, kind, widget_name);         \
+                              const char *widget_name) {                       \
+    cb_invoke_piis(CB_PIIS_BASE + N, ud, source_id, kind, widget_name);        \
   }
 #define X(N) DEF_CB_PIIS(N)
 CB_PIIS_SLOTS
@@ -662,8 +665,8 @@ static void fill_struct_depth(lua_State *L, const char *sname, int idx,
       *(void **)dst = lua_raw_ptr(L, -1);
       break;
     case LSF_CB:
-      *(void **)dst =
-          slua_callback_typed(L, -1, fd->cb_kind, fd->target ? fd->target : NULL);
+      *(void **)dst = slua_callback_typed(L, -1, fd->cb_kind,
+                                          fd->target ? fd->target : NULL);
       break;
     default:
       break;
@@ -824,8 +827,8 @@ static void call_f(lua_State *L) {
       continue;
     if (slua_float_adapters[i].kind == FK_VOID_INT) {
       typedef double (*fn_t)(void *, int);
-      lua_pushnumber(L, ((fn_t)sym)(slua_raw_ptr(L, 2),
-                                    (int)luaL_checkinteger(L, 3)));
+      lua_pushnumber(
+          L, ((fn_t)sym)(slua_raw_ptr(L, 2), (int)luaL_checkinteger(L, 3)));
     } else {
       typedef double (*fn_t)(int);
       lua_pushnumber(L, ((fn_t)sym)((int)luaL_checkinteger(L, 2)));
@@ -1608,7 +1611,10 @@ static bool feature_start(LuaFeature *f, const char *name, const char *path) {
   int status = luaL_dofile(f->L, path);
   slua_owner_clear();
   if (status != 0) {
-    display_message_slot(&(MessageSlotSpec){.message=lua_tostring(f->L,-1),.slot=TOP_CENTER,.timeout=MSG_TIMEOUT_INDEFINITE,.color=COLOR_TEXT});
+    display_message_slot(&(MessageSlotSpec){.message = lua_tostring(f->L, -1),
+                                            .slot = TOP_CENTER,
+                                            .timeout = MSG_TIMEOUT_INDEFINITE,
+                                            .color = COLOR_TEXT});
     feature_shutdown(f);
     lua_unlock();
     return false;

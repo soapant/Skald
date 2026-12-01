@@ -61,8 +61,9 @@ void cap_register_abi_owner(const char *key, unsigned abi, void *fn,
   if (!cap_lock())
     return;
 
-  char *owner = owner_token_valid(owner_token) ? owner_strdup(owner_token.path)
-                                                : owner_resolve_for_func_alloc(fn);
+  char *owner = owner_token_valid(owner_token)
+                    ? owner_strdup(owner_token.path)
+                    : owner_resolve_for_func_alloc(fn);
 
   for (size_t i = 0; i < cap_count; i++) {
     if (!caps[i].key || strcmp(caps[i].key, key) != 0)

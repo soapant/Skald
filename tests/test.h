@@ -89,7 +89,7 @@ static void (*skald_test_global_teardown)(void);
 
 #define TEST_SUMMARY()                                                         \
   ((skald_test_global_teardown ? (skald_test_global_teardown(), 0) : 0),       \
-   printf("%s: %d passed, %d failed, %d skipped\n", __FILE__,                 \
+   printf("%s: %d passed, %d failed, %d skipped\n", __FILE__,                  \
           skald_test_passes, skald_test_fails, skald_test_skips),              \
    skald_test_fails)
 

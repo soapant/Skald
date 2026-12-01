@@ -244,8 +244,7 @@ int feature_list_find(const char *name, void (*cb)(void)) {
 
 bool feature_list_add(const char *name, void (*cb)(void), const char *icon,
                       const char *owner) {
-  if (!name || !name[0] ||
-      strlen(name) >= sizeof(((FeatureReg *)0)->name))
+  if (!name || !name[0] || strlen(name) >= sizeof(((FeatureReg *)0)->name))
     return false;
   if (icon && strlen(icon) >= sizeof(((FeatureReg *)0)->icon))
     return false;

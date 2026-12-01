@@ -325,9 +325,8 @@ static void x11_force_cleanup(void);
 static void x11_install_cleanup_handlers(void);
 void x11_mouse_grab_end(void);
 static volatile sig_atomic_t x11_cleanup_done = 0;
+
 void x11_mark_cleanup_done(void) { x11_cleanup_done = 1; }
-
-
 
 static void x11_force_cleanup(void) {
 

@@ -149,7 +149,8 @@ void input_set_key_callback(void (*cb)(KeyEvent ev), void *owner_fn) {
   key_cb = cb;
   owner_tag_clear(&cb_tag);
   if (key_cb)
-    owner_tag_set_for_func(&cb_tag, owner_fn ? owner_fn : (void *)(uintptr_t)key_cb, 0);
+    owner_tag_set_for_func(&cb_tag,
+                           owner_fn ? owner_fn : (void *)(uintptr_t)key_cb, 0);
 }
 
 OWNER_PURGE_REGISTER2(key_callback_purge_owner)

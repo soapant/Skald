@@ -133,8 +133,8 @@ bool feature_path_get(const char *feature, const char *name, char *out,
   if (!safe_copy(feat_path, sizeof(feat_path), dir_path) ||
       !safe_cat(feat_path, sizeof(feat_path), sep) ||
       !safe_cat(feat_path, sizeof(feat_path), feature) ||
-      !safe_copy(out, out_len, feat_path) ||
-      !safe_cat(out, out_len, sep) || !safe_cat(out, out_len, name))
+      !safe_copy(out, out_len, feat_path) || !safe_cat(out, out_len, sep) ||
+      !safe_cat(out, out_len, name))
     return false;
   Platform_MkdirIfNotExists(feat_path);
   return true;

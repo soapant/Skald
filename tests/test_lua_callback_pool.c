@@ -94,7 +94,8 @@ static char *read_text(const char *path) {
 TEST(callback_struct_targets_are_per_callback) {
   char *hdr = read_text("include/core/skapi_lua_generated.h");
   ASSERT_TRUE(hdr);
-  ASSERT_TRUE(strstr(hdr, "offsetof(WidgetSpec, render), 0, 1, \"WidgetState\""));
+  ASSERT_TRUE(
+      strstr(hdr, "offsetof(WidgetSpec, render), 0, 1, \"WidgetState\""));
   ASSERT_TRUE(strstr(hdr, "offsetof(PromptCallbacks, render), 0, 1, "
                           "\"PromptState\""));
   free(hdr);

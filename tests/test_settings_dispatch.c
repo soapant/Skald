@@ -14,6 +14,7 @@ static int checkbox_clicks = 0;
 static void checkbox_clicked(void) { checkbox_clicks++; }
 
 static int dropdown_selects = 0;
+
 static void dropdown_selected(const char *option, int index) {
   (void)option;
   (void)index;
@@ -57,8 +58,11 @@ TEST(settings_dispatch_registers_blocks) {
 }
 
 TEST(settings_dispatch_editbox_persists_value) {
-  SettingsEntry *entry = settings_entry_add(&(SettingsEntrySpec){
-      .name = "__dispatch.edit", .icon = "", .desc = "", .owner = "__dispatch.owner"});
+  SettingsEntry *entry =
+      settings_entry_add(&(SettingsEntrySpec){.name = "__dispatch.edit",
+                                              .icon = "",
+                                              .desc = "",
+                                              .owner = "__dispatch.owner"});
   ASSERT_TRUE(entry != NULL);
 
   static char buffer[32] = "old";
@@ -68,11 +72,9 @@ TEST(settings_dispatch_editbox_persists_value) {
                                 .buffer_size = sizeof(buffer),
                                 .key = "__dispatch.editbox",
                                 .default_value = "old"};
-  SettingsEditboxGroup group =
-      settings_entry_add_editbox(entry, &(SettingsEditbox){
-                                            .title = "Values",
-                                            .fields = &field,
-                                            .field_count = 1});
+  SettingsEditboxGroup group = settings_entry_add_editbox(
+      entry, &(SettingsEditbox){
+                 .title = "Values", .fields = &field, .field_count = 1});
   ASSERT_TRUE(group.entry >= 0);
   ASSERT_EQ_STR(settings_editbox_get(group, "value"), "old");
 

@@ -46,8 +46,8 @@ TEST(stateful_setting_survives_reload_of_section_file) {
 }
 
 TEST(stateful_hotkey_set_get_clear) {
-  ASSERT_TRUE(
-      config_hotkey_set("__stateful.hotkey", "Ctrl+A", stateful_hotkey_cb, NULL));
+  ASSERT_TRUE(config_hotkey_set("__stateful.hotkey", "Ctrl+A",
+                                stateful_hotkey_cb, NULL));
   char *value = config_hotkey_get("__stateful.hotkey");
   ASSERT_TRUE(value != NULL);
   ASSERT_EQ_STR(value, "Ctrl+A");
