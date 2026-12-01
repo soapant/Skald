@@ -66,8 +66,8 @@ void listbox_focus_by_mouse(void) { focus_by_keyboard = false; }
 
 bool listbox_window_origin(int *out_x, int *out_y) {
   if (!window_origin_valid) {
-    WindowManager *wm = WindowManager_Get();
-    Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+    WindowManager *wm = window_manager_get();
+    Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
     bool ok = Platform_WindowToRoot(SkaldContext_Get()->window.hPopupWnd,
                                     &window_origin_x, &window_origin_y);
     if (!ok && top)
@@ -118,8 +118,8 @@ bool listbox_client_mouse_pos(int *out_x, int *out_y) {
   int mx = mouse_x;
   int my = mouse_y;
   int wx = 0, wy = 0, dx = 0, dy = 0;
-  WindowManager *wm = WindowManager_Get();
-  Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+  WindowManager *wm = window_manager_get();
+  Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
   if (listbox_window_origin(&wx, &wy)) {
     mx -= wx;
     my -= wy;
@@ -200,7 +200,7 @@ bool listbox_hover_focus(ListboxHoverFocus *argspec) {
                                         .mouse_y = my});
   if (idx < 0 || idx == argspec->lb->selected_index)
     return false;
-  UI_SetSelection(argspec->lb, idx);
+  ui_set_selection(argspec->lb, idx);
   return true;
 }
 
@@ -265,10 +265,10 @@ void listbox_scroll_to_selection(ListBox *lb) {
     return;
   int geom_visible = 0;
   listbox_get_geometry(NULL, NULL, &geom_visible);
-  int visible = geom_visible > 0 ? geom_visible : UI_GetVisibleCount();
+  int visible = geom_visible > 0 ? geom_visible : ui_get_visible_count();
   if (visible <= 0)
     visible = 16;
-  int old_top = UI_GetViewTop(lb);
+  int old_top = ui_get_view_top(lb);
   int new_top =
       listbox_scroll_top_for(lb->selected_index, visible, lb->item_count);
   if (lb->selected_index >= lb->item_count - 1) {
@@ -286,7 +286,7 @@ void listbox_scroll_to_selection(ListBox *lb) {
     if (new_top > lb->item_count - 1)
       new_top = lb->item_count - 1;
     lb->view_offset = new_top;
-    UI_RequestRepaint();
+    ui_request_repaint();
   }
 }
 
@@ -321,11 +321,11 @@ void listbox_navigate_up(ListBox *lb) {
   if (sel == lb->selected_index) {
     if (lb->view_offset > 0) {
       lb->view_offset--;
-      UI_RequestRepaint();
+      ui_request_repaint();
     }
     return;
   }
-  UI_NavigateTo(lb, sel);
+  ui_navigate_to(lb, sel);
 }
 
 void listbox_navigate_down(ListBox *lb) {
@@ -346,11 +346,11 @@ void listbox_navigate_down(ListBox *lb) {
   if (sel == lb->selected_index) {
     if (lb->view_offset < count - 1) {
       lb->view_offset++;
-      UI_RequestRepaint();
+      ui_request_repaint();
     }
     return;
   }
-  UI_NavigateTo(lb, sel);
+  ui_navigate_to(lb, sel);
 }
 
 void listbox_info_free(ListBox *lb) {
@@ -379,7 +379,8 @@ bool listbox_info_ensure_rows(ListBox *lb, int rows) {
       int scap = lb->row_selectable_cap > 0 ? lb->row_selectable_cap : 64;
       while (scap < rows)
         scap *= 2;
-      bool *sg = (bool *)realloc(lb->row_selectable, (size_t)scap * sizeof(*sg));
+      bool *sg =
+          (bool *)realloc(lb->row_selectable, (size_t)scap * sizeof(*sg));
       if (!sg)
         return false;
       for (int i = lb->row_selectable_cap; i < scap; i++)
@@ -519,7 +520,7 @@ bool listbox_begin_common(const List *spec) {
   common_separators = lay.list_h >= LISTBOX_SEPARATOR_MIN_LIST_H;
   common_visible = lay.visible;
   common_cur = 0;
-  UI_SetVisibleCount(lay.visible);
+  ui_set_visible_count(lay.visible);
   listbox_apply_pending_scroll(lb, lay.visible);
   listbox_set_geometry(common_y0, common_item_h, lay.visible);
   listbox_hover_focus(&(ListboxHoverFocus){.lb = lb,

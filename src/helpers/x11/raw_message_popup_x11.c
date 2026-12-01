@@ -387,7 +387,7 @@ int x11_msg_stack_adjust_y(X11MsgStackAdjustY *argspec) {
 void x11_msg_present(X11MsgPresent *argspec) {
 
   int ax, ay, aw, ah;
-  WindowManager_GetMainMonitorGeometry(&ax, &ay, &aw, &ah);
+  window_manager_get_main_monitor_geometry(&ax, &ay, &aw, &ah);
   set_transparent_window(argspec->no_bg);
   Window win = x11_create_display_message_window_ex(
       &(X11CreateDisplayMessageWindowEx){.dpy = argspec->dpy,

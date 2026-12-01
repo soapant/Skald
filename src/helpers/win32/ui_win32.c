@@ -19,7 +19,7 @@ bool is_popup_active(WindowHandle hPopupWnd) {
          IsWindow(WH_TO_HWND(ctx_popup_window()));
 }
 
-void UI_RequestPopupRepaint(void) {
+void ui_request_popup_repaint(void) {
   HWND hPopup = WH_TO_HWND(ctx_popup_window());
   if (!hPopup || !IsWindow(hPopup)) {
     return;
@@ -27,9 +27,9 @@ void UI_RequestPopupRepaint(void) {
   win32_popup_request_repaint(hPopup);
 }
 
-void UI_FlushPopupRepaint(void) {}
+void ui_flush_popup_repaint(void) {}
 
-void UI_LegacySyncRepaint(void) {
+void ui_legacy_sync_repaint(void) {
   HWND hPopup = WH_TO_HWND(ctx_popup_window());
   if (hPopup && IsWindow(hPopup)) {
     RedrawWindow(hPopup, NULL, NULL,
@@ -72,8 +72,8 @@ static bool win32_resolve_text_target(Win32TextTarget *out) {
   out->capacity = 0;
   out->cursor_i = NULL;
   out->cursor_z = NULL;
-  WindowManager *wm = WindowManager_Get();
-  Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+  WindowManager *wm = window_manager_get();
+  Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
   if (top && top->type == POPUP_PROMPT && top->user_data) {
     PromptState *prompt = (PromptState *)top->user_data;
     out->text = prompt->eb->filter;
@@ -84,7 +84,7 @@ static bool win32_resolve_text_target(Win32TextTarget *out) {
   return false;
 }
 
-void UI_GetCurrentTextEdit(char *buffer, size_t cap) {
+void ui_get_current_text_edit(char *buffer, size_t cap) {
   if (!buffer || cap == 0) {
     return;
   }
@@ -97,7 +97,7 @@ void UI_GetCurrentTextEdit(char *buffer, size_t cap) {
   buffer[cap - 1] = '\0';
 }
 
-void UI_SetText(const char *text) {
+void ui_set_text(const char *text) {
   if (!text)
     text = "";
   Win32TextTarget t;
@@ -105,24 +105,24 @@ void UI_SetText(const char *text) {
     return;
   }
   safe_copy(t.text, t.capacity, text);
-  UI_SetCursorPosition((int)strlen(t.text));
+  ui_set_cursor_position((int)strlen(t.text));
   if (ctx_prompt_callbacks()->render == NULL) {
-    UI_RequestPopupRepaint();
+    ui_request_popup_repaint();
     return;
   }
   HWND popup = WH_TO_HWND(ctx_popup_window());
   if (popup && IsWindow(popup))
-    UI_RequestPopupRepaint();
+    ui_request_popup_repaint();
 }
 
-int UI_GetCursorPosition(void) {
+int ui_get_cursor_position(void) {
   Win32TextTarget t;
   if (!win32_resolve_text_target(&t) || !t.text)
     return 0;
   return win32_target_cursor(&t);
 }
 
-void UI_SetCursorPosition(int position) {
+void ui_set_cursor_position(int position) {
   s_pending_high_surrogate = 0;
   Win32TextTarget t;
   if (!win32_resolve_text_target(&t) || !t.text) {
@@ -136,7 +136,7 @@ void UI_SetCursorPosition(int position) {
   win32_target_set_cursor(&t, position);
 }
 
-int UI_InsertText(const char *utf8, int len) {
+int ui_insert_text(const char *utf8, int len) {
   Win32TextTarget t;
   if (!utf8 || len <= 0)
     return 0;
@@ -164,7 +164,7 @@ static int win32_next_char_len(const char *text, size_t len, size_t cur) {
   return (int)(i - cur);
 }
 
-void UI_DeleteForward(void) {
+void ui_delete_forward(void) {
   s_pending_high_surrogate = 0;
   Win32TextTarget t;
   if (!win32_resolve_text_target(&t) || !t.text) {
@@ -181,7 +181,7 @@ void UI_DeleteForward(void) {
   memmove(t.text + cur, t.text + cur + n, have - cur - n + 1);
 }
 
-int UI_InsertChar(wchar_t wc) {
+int ui_insert_char(wchar_t wc) {
   wchar_t pair[2];
   int pairlen = 0;
   if (s_pending_high_surrogate) {
@@ -206,7 +206,7 @@ int UI_InsertChar(wchar_t wc) {
                               (int)sizeof(utf8), NULL, NULL);
   if (n <= 0)
     return 0;
-  return UI_InsertText(utf8, n);
+  return ui_insert_text(utf8, n);
 }
 
 PromptState *win32_prompt_state_from_hwnd(HWND hwnd) {
@@ -223,29 +223,29 @@ PromptState *win32_prompt_state_from_hwnd(HWND hwnd) {
   return prompt_popup_get_top_prompt_state();
 }
 
-void UI_SyncFilterFromEdit(void) {}
+void ui_sync_filter_from_edit(void) {}
 
-void UI_ApplyFilterToEdit(void) {
+void ui_apply_filter_to_edit(void) {
   PromptState *prompt = prompt_popup_get_top_prompt_state();
   if (prompt && prompt->eb)
     prompt->eb->filter[sizeof(prompt->eb->filter) - 1] = '\0';
 }
 
-ListBox *UI_GetPopupListBox(void) {
+ListBox *ui_get_popup_list_box(void) {
   const PromptState *prompt = prompt_popup_get_top_prompt_state();
   return prompt ? prompt->lb : NULL;
 }
 
-void UI_SyncEditCursor(int pos) {
-  UI_SetCursorPosition(pos);
+void ui_sync_edit_cursor(int pos) {
+  ui_set_cursor_position(pos);
   if (ctx_prompt_callbacks()->render != NULL) {
     HWND hPopup = WH_TO_HWND(ctx_popup_window());
     if (hPopup && IsWindow(hPopup))
-      UI_RequestPopupRepaint();
+      ui_request_popup_repaint();
   }
 }
 
-void UI_Edit_GetSel(uint32_t *start, uint32_t *end) {
+void ui_edit_get_sel(uint32_t *start, uint32_t *end) {
   Win32TextTarget t;
   uint32_t cursor = 0;
   if (win32_resolve_text_target(&t))

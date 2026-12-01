@@ -48,31 +48,33 @@ struct WindowManager {
 #endif
 };
 
-WindowManager *WindowManager_Create(void);
-void WindowManager_Destroy(WindowManager *wm);
-int WindowManager_Run(WindowManager *wm);
-WindowManager *WindowManager_Get(void);
-bool WindowManager_IsRunning(const WindowManager *wm);
-void WindowManager_SetRunning(WindowManager *wm, bool running);
-Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup);
-void WindowManager_PopPopup(WindowManager *wm);
-void WindowManager_DrainSelectionComplete(WindowManager *wm);
-Popup *WindowManager_GetTopPopup(const WindowManager *wm);
-bool WindowManager_IsFeatureWindowOpen(const WindowManager *wm,
-                                       const char *title);
-int WindowManager_TopPopupFps(WindowManager *wm);
-void WindowManager_RenderTick(WindowManager *wm);
-void WindowManager_GetMainMonitorGeometry(int *x, int *y, int *w, int *h);
-void WindowManager_GetCenteredPos(int win_w, int win_h, int *out_x, int *out_y);
-void WindowManager_GetDefaultPromptPosition(int win_w, int win_h, int *out_x,
-                                            int *out_y);
-void WindowManager_GetPromptBounds(int *out_x, int *out_y, int *out_w,
-                                   int *out_h);
-void WindowManager_Quit(WindowManager *wm);
-void WindowManager_ProcessEvents(WindowManager *wm);
-bool WindowManager_IsPointInTopPopup(WindowManager *wm, int root_x, int root_y);
+WindowManager *window_manager_create(void);
+void window_manager_destroy(WindowManager *wm);
+int window_manager_run(WindowManager *wm);
+WindowManager *window_manager_get(void);
+bool window_manager_is_running(const WindowManager *wm);
+void window_manager_set_running(WindowManager *wm, bool running);
+Popup *window_manager_push_popup(WindowManager *wm, Popup *popup);
+void window_manager_pop_popup(WindowManager *wm);
+void window_manager_drain_selection_complete(WindowManager *wm);
+Popup *window_manager_get_top_popup(const WindowManager *wm);
+bool window_manager_is_feature_window_open(const WindowManager *wm,
+                                           const char *title);
+int window_manager_top_popup_fps(WindowManager *wm);
+void window_manager_render_tick(WindowManager *wm);
+void window_manager_get_main_monitor_geometry(int *x, int *y, int *w, int *h);
+void window_manager_get_centered_pos(int win_w, int win_h, int *out_x,
+                                     int *out_y);
+void window_manager_get_default_prompt_position(int win_w, int win_h,
+                                                int *out_x, int *out_y);
+void window_manager_get_prompt_bounds(int *out_x, int *out_y, int *out_w,
+                                      int *out_h);
+void window_manager_quit(WindowManager *wm);
+void window_manager_process_events(WindowManager *wm);
+bool window_manager_is_point_in_top_popup(WindowManager *wm, int root_x,
+                                          int root_y);
 
-char *WindowManager_ShowPrompt(WindowManager *wm, const PromptSpec *spec);
+char *window_manager_show_prompt(WindowManager *wm, const PromptSpec *spec);
 
 Popup *prompt_popup_create(WindowManager *wm, const PromptSpec *spec);
 

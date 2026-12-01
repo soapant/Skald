@@ -71,8 +71,8 @@ void win32_poll_global_keys(void) {
     if (down) {
       Platform_DismissIndefiniteMessage();
       hotkey_process(vk, mods);
-      WindowManager *wm = WindowManager_Get();
-      if (!wm || !WindowManager_GetTopPopup(wm))
+      WindowManager *wm = window_manager_get();
+      if (!wm || !window_manager_get_top_popup(wm))
         snippet_feed_vk(vk, 1, true);
     } else {
       hotkey_key_up(vk);
@@ -276,8 +276,8 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
               pkey.shift = (_gev.mods & HOTKEY_MOD_SHIFT) != 0;
               pkey.alt = (_gev.mods & HOTKEY_MOD_ALT) != 0;
               prompt_handle_key(ps, &pkey);
-              WindowManager_DrainSelectionComplete(WindowManager_Get());
-              UI_RequestPopupRepaint();
+              window_manager_drain_selection_complete(window_manager_get());
+              ui_request_popup_repaint();
             }
           } else if (_isUp) {
             hotkey_key_up(_vk);
@@ -330,8 +330,8 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
     }
   }
   if (nCode == HC_ACTION && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)) {
-    WindowManager *wmx = WindowManager_Get();
-    if (!wmx || !WindowManager_GetTopPopup(wmx)) {
+    WindowManager *wmx = window_manager_get();
+    if (!wmx || !window_manager_get_top_popup(wmx)) {
       KBDLLHOOKSTRUCT *rk = (KBDLLHOOKSTRUCT *)lParam;
       if (snippet_feed_vk((int)rk->vkCode, 1, true)) {
         log_info("hook swallow=snippet vk=0x%X", (int)rk->vkCode);

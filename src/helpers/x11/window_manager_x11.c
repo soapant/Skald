@@ -76,14 +76,14 @@ static void *input_thread_func(void *arg) {
     fds[kb_count + i].events = POLLIN;
   }
   struct input_event ev;
-  while (WindowManager_IsRunning(wm)) {
+  while (window_manager_is_running(wm)) {
     int r = poll(fds, nfds, 100);
     if (r > 0) {
       for (int i = 0; i < kb_count; i++)
         if (fds[i].revents & POLLIN) {
           bool grabbed = x11_device_grabbed_get(i);
           while (read(fds[i].fd, &ev, sizeof(ev)) > 0) {
-            bool has_popup = WindowManager_GetTopPopup(wm) != NULL;
+            bool has_popup = window_manager_get_top_popup(wm) != NULL;
             x11_handle_evdev(&ev, has_popup, grabbed);
           }
         }
@@ -102,7 +102,7 @@ static void *input_thread_func(void *arg) {
 }
 
 static void x11_drain_selection_complete(Display *dpy, WindowManager *wm) {
-  WindowManager_DrainSelectionComplete(wm);
+  window_manager_drain_selection_complete(wm);
   XFlush(dpy);
 }
 
@@ -147,7 +147,7 @@ static void x11_handle_key_press(Display *dpy, XKeyEvent *ev,
            (unsigned long)ks, len, len > 0 ? (int)(unsigned char)buf[0] : -1,
            vk, modifiers, ev->state);
 
-  Popup *top = WindowManager_GetTopPopup(wm);
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top) {
     return;
   }
@@ -166,7 +166,7 @@ static void x11_handle_key_press(Display *dpy, XKeyEvent *ev,
     top->vtable->on_key(top, &key);
 
   x11_drain_selection_complete(dpy, wm);
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
 }
 
 static void x11_handle_key_release(XKeyEvent *ev) {
@@ -190,7 +190,7 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
   }
   if (ev->type == KeyRelease)
     x11_handle_key_release(&ev->xkey);
-  Popup *top = WindowManager_GetTopPopup(wm);
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top && !widget_key_capture_active()) {
     return;
   }
@@ -216,13 +216,13 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
           listbox_queue_scroll(notches * LISTBOX_WHEEL_ROWS);
         }
       }
-      UI_RequestPopupRepaint();
+      ui_request_popup_repaint();
     } else if (ev->xbutton.button == Button1) {
       if (wm->popup_count > 1 &&
-          !WindowManager_IsPointInTopPopup(wm, ev->xbutton.x_root,
-                                           ev->xbutton.y_root)) {
-        WindowManager_PopPopup(wm);
-        UI_RequestPopupRepaint();
+          !window_manager_is_point_in_top_popup(wm, ev->xbutton.x_root,
+                                                ev->xbutton.y_root)) {
+        window_manager_pop_popup(wm);
+        ui_request_popup_repaint();
         XFlush(dpy);
         return;
       }
@@ -238,7 +238,7 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
         prompt_handle_list_click(st, ctrl, shift, alt);
       }
       x11_drain_selection_complete(dpy, wm);
-      UI_RequestPopupRepaint();
+      ui_request_popup_repaint();
       XFlush(dpy);
     }
     break;
@@ -255,32 +255,29 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
     int wx = 0, wy = 0;
     if (Platform_WindowToRoot(top->handle, &wx, &wy))
       listbox_publish_mouse_pos(wx + last.xmotion.x, wy + last.xmotion.y);
-    UI_RequestPopupRepaint();
+    ui_request_popup_repaint();
     XFlush(dpy);
     break;
   }
   case Expose:
-    UI_RequestPopupRepaint();
+    ui_request_popup_repaint();
     break;
   case FocusIn:
     log_info("FocusIn win=%lu mode=%d detail=%d top=%lu count=%d sel=%d",
              (unsigned long)ev->xfocus.window, ev->xfocus.mode,
              ev->xfocus.detail, top ? (unsigned long)top->handle.xid : 0UL,
-             wm ? wm->popup_count : 0,
-             ctx_selection_complete() ? 1 : 0);
+             wm ? wm->popup_count : 0, ctx_selection_complete() ? 1 : 0);
     break;
   case FocusOut: {
     Window lost_win = ev->xfocus.window;
     bool lost_is_top = top && WH_EQUALS(top->handle, WH_FROM_XID(lost_win));
-    long long since_pop = Platform_GetWallClockMs() -
-                          ctx_last_popup_pop_ms();
+    long long since_pop = Platform_GetWallClockMs() - ctx_last_popup_pop_ms();
     log_info(
         "FocusOut win=%lu mode=%d detail=%d lost_is_top=%d top=%lu count=%d "
         "since_pop=%lld sel=%d",
         (unsigned long)lost_win, ev->xfocus.mode, ev->xfocus.detail,
         lost_is_top ? 1 : 0, top ? (unsigned long)top->handle.xid : 0UL,
-        wm ? wm->popup_count : 0, since_pop,
-        ctx_selection_complete() ? 1 : 0);
+        wm ? wm->popup_count : 0, since_pop, ctx_selection_complete() ? 1 : 0);
     if (since_pop >= 0 && since_pop < 250) {
       break;
     }
@@ -300,14 +297,14 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
   x11_drain_selection_complete(dpy, wm);
 }
 
-int WindowManager_Run(WindowManager *wm) {
+int window_manager_run(WindowManager *wm) {
   XEvent xev;
 
   feature_loader_service_builds();
   feature_loader_drain_retired_unloads();
   if (!wm)
     return -1;
-  WindowManager_SetRunning(wm, true);
+  window_manager_set_running(wm, true);
 
   Display *dpy = wm->display;
   if (!dpy)
@@ -413,7 +410,7 @@ int WindowManager_Run(WindowManager *wm) {
              "X11 events only");
   }
 
-  while (WindowManager_IsRunning(wm)) {
+  while (window_manager_is_running(wm)) {
     Display *rdpy = (Display *)render_thread_display();
     struct pollfd xfds[3];
     int nfds = 0;
@@ -445,7 +442,7 @@ int WindowManager_Run(WindowManager *wm) {
       nfds = 1;
     }
     int poll_ms = 50;
-    Popup *anim_popup = WindowManager_GetTopPopup(wm);
+    Popup *anim_popup = window_manager_get_top_popup(wm);
     if (anim_popup && prompt_popup_resize_animating(anim_popup))
       poll_ms = 16;
     int poll_res = poll(xfds, (nfds_t)nfds, poll_ms);
@@ -469,14 +466,14 @@ int WindowManager_Run(WindowManager *wm) {
         }
       }
     }
-    Popup *tick_popup = WindowManager_GetTopPopup(wm);
+    Popup *tick_popup = window_manager_get_top_popup(wm);
     if (tick_popup)
       prompt_popup_tick_resize_animation_popup(tick_popup);
     feature_loader_service_builds();
     feature_loader_drain_retired_unloads();
     widget_hover_service();
     hotkey_drain_pending();
-    UI_FlushPopupRepaint();
+    ui_flush_popup_repaint();
   }
 
   if (input_started)
@@ -501,7 +498,7 @@ int WindowManager_Run(WindowManager *wm) {
   return 0;
 }
 
-void WindowManager_ProcessEvents(WindowManager *wm) {
+void window_manager_process_events(WindowManager *wm) {
   if (!wm || !wm->display) {
     return;
   }
@@ -529,17 +526,17 @@ void WindowManager_ProcessEvents(WindowManager *wm) {
       }
     }
   }
-  Popup *tick_popup = WindowManager_GetTopPopup(wm);
+  Popup *tick_popup = window_manager_get_top_popup(wm);
   if (tick_popup)
     prompt_popup_tick_resize_animation_popup(tick_popup);
   feature_loader_service_builds();
   feature_loader_drain_retired_unloads();
   widget_hover_service();
   hotkey_drain_pending();
-  UI_FlushPopupRepaint();
+  ui_flush_popup_repaint();
 }
 
-void WindowManager_Quit(WindowManager *wm) {
+void window_manager_quit(WindowManager *wm) {
   if (wm)
-    WindowManager_SetRunning(wm, false);
+    window_manager_set_running(wm, false);
 }

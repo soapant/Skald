@@ -8,20 +8,20 @@ bool is_popup_active(WindowHandle hPopupWnd) {
   return false;
 }
 
-void UI_RequestPopupRepaint(void) {}
+void ui_request_popup_repaint(void) {}
 
-void UI_FlushPopupRepaint(void) {}
+void ui_flush_popup_repaint(void) {}
 
-void UI_LegacySyncRepaint(void) {}
+void ui_legacy_sync_repaint(void) {}
 
-void UI_GetCurrentTextEdit(char *buffer, size_t cap) {
+void ui_get_current_text_edit(char *buffer, size_t cap) {
   if (!buffer || cap == 0)
     return;
   buffer[0] = '\0';
 }
 
-void UI_SetText(const char *text) { (void)text; }
+void ui_set_text(const char *text) { (void)text; }
 
-int UI_GetCursorPosition(void) { return 0; }
+int ui_get_cursor_position(void) { return 0; }
 
-void UI_SetCursorPosition(int position) { (void)position; }
+void ui_set_cursor_position(int position) { (void)position; }

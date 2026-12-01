@@ -143,7 +143,7 @@ void Platform_DisplayMessageAnchored(AnchoredMessage spec) {
   int x = center_x - win_w / 2;
   int y = center_y - win_h / 2;
   int ax, ay, aw, ah;
-  WindowManager_GetMainMonitorGeometry(&ax, &ay, &aw, &ah);
+  window_manager_get_main_monitor_geometry(&ax, &ay, &aw, &ah);
   int stack_dir = msg_stack_dir(v_slot, outward);
   y = x11_msg_stack_adjust_y(&(X11MsgStackAdjustY){
       .x = x, .y = y, .w = win_w, .h = win_h, .dir = stack_dir});

@@ -303,7 +303,7 @@ bool config_reload(void) {
   config_last_reload_ms = Platform_GetWallClockMs();
   Platform_ResetUIScale();
   Platform_PrewarmBackgroundPixmap();
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
   config_reload_unlock();
   return true;
 }

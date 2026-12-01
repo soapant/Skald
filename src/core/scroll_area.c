@@ -122,8 +122,8 @@ static int scroll_slot_alloc(void) {
 static void scroll_area_window_origin(int *out_x, int *out_y,
                                       const Popup **out_popup) {
   SkaldContext *ctx = SkaldContext_Get();
-  WindowManager *wm = WindowManager_Get();
-  const Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+  WindowManager *wm = window_manager_get();
+  const Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
   if (out_popup)
     *out_popup = top;
   if (ctx && Platform_WindowToRoot(ctx->window.hPopupWnd, out_x, out_y))

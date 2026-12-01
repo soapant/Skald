@@ -13,20 +13,20 @@
 #include "core/widget_registry.h"
 #include "helpers/win32/raw_input_core_win32.h"
 
-int WindowManager_Run(WindowManager *wm) {
+int window_manager_run(WindowManager *wm) {
   if (!wm)
     return -1;
-  WindowManager_SetRunning(wm, true);
+  window_manager_set_running(wm, true);
 
   MSG msg;
-  while (WindowManager_IsRunning(wm)) {
+  while (window_manager_is_running(wm)) {
     feature_loader_service_builds();
     feature_loader_drain_retired_unloads();
     bool got = false;
     while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
       got = true;
       if (msg.message == WM_QUIT) {
-        WindowManager_SetRunning(wm, false);
+        window_manager_set_running(wm, false);
         break;
       }
       TranslateMessage(&msg);
@@ -43,7 +43,7 @@ int WindowManager_Run(WindowManager *wm) {
   return 0;
 }
 
-void WindowManager_ProcessEvents(WindowManager *wm) {
+void window_manager_process_events(WindowManager *wm) {
   if (!wm) {
     return;
   }
@@ -67,11 +67,11 @@ void WindowManager_ProcessEvents(WindowManager *wm) {
     if (Platform_GetMousePos(&mx, &my))
       listbox_publish_mouse_pos(mx, my);
   }
-  WindowManager_DrainSelectionComplete(wm);
+  window_manager_drain_selection_complete(wm);
 }
 
-void WindowManager_Quit(WindowManager *wm) {
+void window_manager_quit(WindowManager *wm) {
   if (wm)
-    WindowManager_SetRunning(wm, false);
+    window_manager_set_running(wm, false);
   PostQuitMessage(0);
 }

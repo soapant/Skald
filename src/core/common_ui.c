@@ -386,7 +386,8 @@ static void populate_build_cache(ListBox *lb, const char **items,
     if (!listbox_info_set_row(lb, lb->item_count, items[raw_data_index]))
       continue;
     listbox_info_set_row_selectable(lb, lb->item_count,
-                                    !item_selectable || item_selectable(raw_data_index));
+                                    !item_selectable ||
+                                        item_selectable(raw_data_index));
     lb->item_count++;
   }
 }
@@ -394,7 +395,7 @@ static void populate_build_cache(ListBox *lb, const char **items,
 static void populate_update_ui(ListBox *lb, int total_matches,
                                const char *filter, int prev_sel,
                                const char *prev_text) {
-  UI_SetCount(lb, total_matches);
+  ui_set_count(lb, total_matches);
   bool has_filter = filter && filter[0] != '\0';
   size_t flen = filter ? strlen(filter) : 0;
   size_t cmp =
@@ -403,59 +404,81 @@ static void populate_update_ui(ListBox *lb, int total_matches,
   int first_sel = -1, last_sel = -1;
   for (int i = 0; i < total_matches; i++) {
     if (listbox_info_row_selectable(lb, i)) {
-      if (first_sel < 0) first_sel = i;
+      if (first_sel < 0)
+        first_sel = i;
       last_sel = i;
     }
   }
   if (total_matches != 0 && has_filter && !same_filter) {
-    UI_SetSelection(lb, first_sel);
+    ui_set_selection(lb, first_sel);
   } else if (lb->selected_index >= 0) {
     int sel = lb->selected_index;
     if (sel >= total_matches)
       sel = last_sel;
     if (sel >= 0 && !listbox_info_row_selectable(lb, sel)) {
-      int dir = (prev_sel >= 0 && prev_sel != sel) ? ((sel > prev_sel) ? 1 : -1) : 0;
+      int dir =
+          (prev_sel >= 0 && prev_sel != sel) ? ((sel > prev_sel) ? 1 : -1) : 0;
       if (dir == 0 && prev_text && prev_text[0]) {
         for (int i = 0; i < total_matches; i++) {
           const char *txt = listbox_info_row(lb, i);
           if (txt && strcmp(txt, prev_text) == 0) {
-            if (i > sel) dir = -1;
-            else if (i < sel) dir = 1;
+            if (i > sel)
+              dir = -1;
+            else if (i < sel)
+              dir = 1;
             break;
           }
         }
       }
       if (dir == 0) {
         int up = -1, dn = -1;
-        for (int i = sel - 1; i >= 0; i--) if (listbox_info_row_selectable(lb, i)) { up = i; break; }
-        for (int i = sel + 1; i < total_matches; i++) if (listbox_info_row_selectable(lb, i)) { dn = i; break; }
-        if (up >= 0 && dn >= 0) sel = (dn - sel <= sel - up) ? dn : up;
-        else sel = up >= 0 ? up : dn;
+        for (int i = sel - 1; i >= 0; i--)
+          if (listbox_info_row_selectable(lb, i)) {
+            up = i;
+            break;
+          }
+        for (int i = sel + 1; i < total_matches; i++)
+          if (listbox_info_row_selectable(lb, i)) {
+            dn = i;
+            break;
+          }
+        if (up >= 0 && dn >= 0)
+          sel = (dn - sel <= sel - up) ? dn : up;
+        else
+          sel = up >= 0 ? up : dn;
       } else {
         int n = -1;
         for (int i = sel + dir; i >= 0 && i < total_matches; i += dir)
-          if (listbox_info_row_selectable(lb, i)) { n = i; break; }
+          if (listbox_info_row_selectable(lb, i)) {
+            n = i;
+            break;
+          }
         if (n < 0)
           for (int i = sel - dir; i >= 0 && i < total_matches; i -= dir)
-            if (listbox_info_row_selectable(lb, i)) { n = i; break; }
+            if (listbox_info_row_selectable(lb, i)) {
+              n = i;
+              break;
+            }
         sel = n;
       }
     }
     if (sel >= 0)
-      UI_NavigateTo(lb, sel);
+      ui_navigate_to(lb, sel);
     else
-      UI_SetSelection(lb, first_sel);
+      ui_set_selection(lb, first_sel);
   } else if (prev_text && prev_text[0]) {
     int found = -1;
     for (int i = 0; i < total_matches; i++) {
       const char *txt = listbox_info_row(lb, i);
-      if (txt && strcmp(txt, prev_text) == 0 && listbox_info_row_selectable(lb, i)) {
-        found = i; break;
+      if (txt && strcmp(txt, prev_text) == 0 &&
+          listbox_info_row_selectable(lb, i)) {
+        found = i;
+        break;
       }
     }
-    UI_SetSelection(lb, found >= 0 ? found : first_sel);
+    ui_set_selection(lb, found >= 0 ? found : first_sel);
   } else {
-    UI_SetSelection(lb, -1);
+    ui_set_selection(lb, -1);
   }
   lb->selected_text = listbox_info_row(lb, lb->selected_index);
   if (filter)
@@ -483,7 +506,7 @@ void populate_listbox_ranked(PopulateListboxRanked *argspec) {
   if (!argspec->lb)
     return;
 
-  UI_BeginUpdate();
+  ui_begin_update();
   if (!argspec->filter)
     argspec->filter = "";
   int current_sel;
@@ -495,25 +518,28 @@ void populate_listbox_ranked(PopulateListboxRanked *argspec) {
   populate_clean_filter(argspec->filter, clean_filter, sizeof(clean_filter));
   int total_matches = 0;
 
-  total_matches =
-      populate_filter(argspec->lb, argspec->items, argspec->item_count,
-                      clean_filter, argspec->filter_match, argspec->item_selectable);
+  total_matches = populate_filter(
+      argspec->lb, argspec->items, argspec->item_count, clean_filter,
+      argspec->filter_match, argspec->item_selectable);
 
   populate_rank_matches(argspec->lb, argspec->items, clean_filter,
-                        total_matches, argspec->item_rank, argspec->item_selectable);
+                        total_matches, argspec->item_rank,
+                        argspec->item_selectable);
 
   populate_ensure_matches(argspec->lb, argspec->item_count, clean_filter,
                           &total_matches);
 
-  populate_build_cache(argspec->lb, argspec->items, total_matches, argspec->item_selectable);
+  populate_build_cache(argspec->lb, argspec->items, total_matches,
+                       argspec->item_selectable);
 
-  populate_update_ui(argspec->lb, total_matches, argspec->filter, current_sel, current_text);
+  populate_update_ui(argspec->lb, total_matches, argspec->filter, current_sel,
+                     current_text);
 
   argspec->lb->total_matches = total_matches;
 
   log_info("populate_listbox completed for filter='%s'",
            argspec->filter ? argspec->filter : "");
-  UI_EndUpdate();
+  ui_end_update();
 }
 
 SlotRect message_slot_to_rect(MessageSlot slot, int prompt_gap) {
@@ -524,7 +550,7 @@ SlotRect message_slot_to_rect(MessageSlot slot, int prompt_gap) {
   int outward = 0;
   int x = 0, y = 0, w = 0, h = 0;
   int mox = 0, moy = 0, mow = 0, moh = 0;
-  WindowManager_GetMainMonitorGeometry(&mox, &moy, &mow, &moh);
+  window_manager_get_main_monitor_geometry(&mox, &moy, &mow, &moh);
   if (mow <= 0)
     mow = 1920;
   if (moh <= 0)
@@ -533,7 +559,7 @@ SlotRect message_slot_to_rect(MessageSlot slot, int prompt_gap) {
     if (prompt_gap > 0)
       gap = prompt_gap;
     outward = 1;
-    WindowManager_GetPromptBounds(&x, &y, &w, &h);
+    window_manager_get_prompt_bounds(&x, &y, &w, &h);
     if (w <= 0 || h <= 0) {
       x = mox;
       y = moy;
@@ -661,9 +687,9 @@ void prompt_process_pending_subwindow(void) {
   _c->window.subwindow.pending = false;
   _c->window.subwindow.created = true;
   _c->window.selection_complete = false;
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (wm && wm->popup_count > 1)
-    WindowManager_PopPopup(wm);
+    window_manager_pop_popup(wm);
   Popup *p = prompt_popup_create(wm, &_c->window.subwindow.pending_subwindow);
   if (p && p->vtable && p->vtable->on_render)
     p->vtable->on_render(p);
@@ -700,7 +726,7 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
   long long last_tick = 0;
   int last_mx = 0, last_my = 0;
   int last_btn = -1;
-  while (WindowManager_IsRunning(wm)) {
+  while (window_manager_is_running(wm)) {
     bool _still_open = false;
     for (int _i = 0; _i < wm->popup_count; _i++) {
       if (wm->popups[_i] == popup) {
@@ -710,7 +736,7 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
     }
     if (!_still_open)
       break;
-    WindowManager_ProcessEvents(wm);
+    window_manager_process_events(wm);
     bool mouse_changed = false;
     int mx = 0, my = 0;
     if (Platform_GetMousePos(&mx, &my)) {
@@ -723,13 +749,13 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
         mouse_changed = true;
       }
     }
-    Popup *mouse_top = WindowManager_GetTopPopup(wm);
+    Popup *mouse_top = window_manager_get_top_popup(wm);
     if (mouse_changed && mouse_top && mouse_top->vtable &&
         mouse_top->vtable->on_render) {
       mouse_top->vtable->on_render(mouse_top);
       Platform_PromptFlushDisplay(wm);
     }
-    int fps = WindowManager_TopPopupFps(wm);
+    int fps = window_manager_top_popup_fps(wm);
     if (fps > 0) {
       long long now = Platform_GetWallClockMs();
       long long interval = 1000 / fps;
@@ -737,7 +763,7 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
         interval = 1;
       if (now - last_tick >= interval) {
         last_tick = now;
-        WindowManager_RenderTick(wm);
+        window_manager_render_tick(wm);
         Platform_PromptFlushDisplay(wm);
       }
     }
@@ -753,7 +779,7 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
     if (_still_open) {
       const SkaldContext *_ctx2 = SkaldContext_Get();
       if (!_ctx2 || !_ctx2->window.subwindow.created)
-        WindowManager_PopPopup(wm);
+        window_manager_pop_popup(wm);
     }
   }
   Platform_PromptFlushDisplay(wm);
@@ -773,8 +799,8 @@ int draw_thickness_px(float thickness) {
 }
 
 void update_text_caret(void) {
-  WindowManager *wm = WindowManager_Get();
-  Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+  WindowManager *wm = window_manager_get();
+  Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
   if (top && top->vtable && top->vtable->on_render) {
     top->vtable->on_render(top);
     Platform_PromptFlushDisplay(wm);

@@ -16,7 +16,7 @@ Skald is a native C project. To keep the codebase fast, maintainable, and consis
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for how the platform layer is organized.
 ## Code Style
-* `snake_case` for functions and variables, `PascalCase` for types, `sk_` prefix for the public API, `Platform_` prefix for platform-layer functions(WindowManager_ and UI_ are the only other PascalCase allowed).
+* `snake_case` for functions and variables, `PascalCase` for types, `sk_` prefix for the public API, `Platform_` prefix for platform-layer functions.
 
 ## Pull Requests
 Right now, I am a solo maintainer. I review PRs when I can, so there is no review timeline. Because of this, I will only accept certain types of PRs.

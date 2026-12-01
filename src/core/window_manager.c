@@ -29,7 +29,7 @@
 
 static WindowManager *window_manager = NULL;
 
-WindowManager *WindowManager_Create(void) {
+WindowManager *window_manager_create(void) {
   WindowManager *wm = calloc(1, sizeof(WindowManager));
   if (!wm)
     return NULL;
@@ -50,7 +50,7 @@ WindowManager *WindowManager_Create(void) {
   return wm;
 }
 
-void WindowManager_Destroy(WindowManager *wm) {
+void window_manager_destroy(WindowManager *wm) {
   if (!wm) {
     return;
   }
@@ -66,16 +66,16 @@ void WindowManager_Destroy(WindowManager *wm) {
   if (window_manager == wm)
     window_manager = NULL;
   free(wm);
-  log_info("WindowManager_Destroy completed");
+  log_info("window_manager_destroy completed");
 }
 
-WindowManager *WindowManager_Get(void) { return window_manager; }
+WindowManager *window_manager_get(void) { return window_manager; }
 
-bool WindowManager_IsRunning(const WindowManager *wm) {
+bool window_manager_is_running(const WindowManager *wm) {
   return wm && atomic_load_explicit(&wm->running, memory_order_relaxed);
 }
 
-void WindowManager_SetRunning(WindowManager *wm, bool running) {
+void window_manager_set_running(WindowManager *wm, bool running) {
   if (wm)
     atomic_store_explicit(&wm->running, running, memory_order_relaxed);
 }
@@ -96,7 +96,7 @@ static void popup_unlock(void *mutex) {
 
 static bool popup_push_in_progress = false;
 
-Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup) {
+Popup *window_manager_push_popup(WindowManager *wm, Popup *popup) {
   if (popup_push_in_progress) {
     log_info("PushPopup REENTRANT blocked");
     return NULL;
@@ -130,7 +130,7 @@ Popup *WindowManager_PushPopup(WindowManager *wm, Popup *popup) {
   return popup;
 }
 
-void WindowManager_PopPopup(WindowManager *wm) {
+void window_manager_pop_popup(WindowManager *wm) {
   void *lock = popup_lock();
   if (!wm || wm->popup_count == 0) {
     popup_unlock(lock);
@@ -164,7 +164,7 @@ void WindowManager_PopPopup(WindowManager *wm) {
   feature_loader_sweep_retired();
 }
 
-Popup *WindowManager_GetTopPopup(const WindowManager *wm) {
+Popup *window_manager_get_top_popup(const WindowManager *wm) {
   if (!wm)
     return NULL;
   void *lock = popup_lock();
@@ -173,8 +173,8 @@ Popup *WindowManager_GetTopPopup(const WindowManager *wm) {
   return top;
 }
 
-bool WindowManager_IsFeatureWindowOpen(const WindowManager *wm,
-                                       const char *title) {
+bool window_manager_is_feature_window_open(const WindowManager *wm,
+                                           const char *title) {
   if (!wm || !title || !title[0])
     return false;
   for (int i = 0; i < wm->popup_count; i++) {
@@ -188,21 +188,21 @@ bool WindowManager_IsFeatureWindowOpen(const WindowManager *wm,
   return false;
 }
 
-void WindowManager_DrainSelectionComplete(WindowManager *wm) {
+void window_manager_drain_selection_complete(WindowManager *wm) {
   if (!wm || wm->popup_count == 0)
     return;
   SkaldContext *ctx = SkaldContext_Get();
   if (!ctx || !ctx->window.selection_complete)
     return;
   ctx->window.selection_complete = false;
-  WindowManager_PopPopup(wm);
-  Popup *top_after = WindowManager_GetTopPopup(wm);
+  window_manager_pop_popup(wm);
+  Popup *top_after = window_manager_get_top_popup(wm);
   if (top_after && top_after->vtable && top_after->vtable->on_render)
     top_after->vtable->on_render(top_after);
 }
 
-void WindowManager_GetDefaultPromptPosition(int win_w, int win_h, int *out_x,
-                                            int *out_y) {
+void window_manager_get_default_prompt_position(int win_w, int win_h,
+                                                int *out_x, int *out_y) {
   int cx = 0, cy = 0;
   if (PromptX >= 0 && PromptY >= 0) {
     if (out_x)
@@ -211,32 +211,33 @@ void WindowManager_GetDefaultPromptPosition(int win_w, int win_h, int *out_x,
       *out_y = PromptY;
     return;
   }
-  WindowManager_GetCenteredPos(win_w, win_h, &cx, &cy);
+  window_manager_get_centered_pos(win_w, win_h, &cx, &cy);
   if (out_x)
     *out_x = PromptX >= 0 ? PromptX : cx;
   if (out_y)
     *out_y = PromptY >= 0 ? PromptY : cy;
 }
 
-void WindowManager_GetMainMonitorGeometry(int *ox, int *oy, int *ow, int *oh) {
+void window_manager_get_main_monitor_geometry(int *ox, int *oy, int *ow,
+                                              int *oh) {
   Platform_GetMonitorGeometry(ox, oy, ow, oh);
 }
 
-void WindowManager_GetCenteredPos(int win_w, int win_h, int *out_x,
-                                  int *out_y) {
+void window_manager_get_centered_pos(int win_w, int win_h, int *out_x,
+                                     int *out_y) {
   int mox, moy, mow, moh;
-  WindowManager_GetMainMonitorGeometry(&mox, &moy, &mow, &moh);
+  window_manager_get_main_monitor_geometry(&mox, &moy, &mow, &moh);
   if (out_x)
     *out_x = mox + (mow - win_w) / 2;
   if (out_y)
     *out_y = moy + (moh - win_h) / 2;
 }
 
-void WindowManager_GetPromptBounds(int *out_x, int *out_y, int *out_w,
-                                   int *out_h) {
+void window_manager_get_prompt_bounds(int *out_x, int *out_y, int *out_w,
+                                      int *out_h) {
   int mox = 0, moy = 0, mow = 0, moh = 0;
-  WindowManager_GetMainMonitorGeometry(&mox, &moy, &mow, &moh);
-  Popup *top = WindowManager_GetTopPopup(WindowManager_Get());
+  window_manager_get_main_monitor_geometry(&mox, &moy, &mow, &moh);
+  Popup *top = window_manager_get_top_popup(window_manager_get());
   int pw = 0, ph = 0, px = -1, py = -1;
   if (top && top->type == POPUP_PROMPT)
     prompt_popup_get_bounds(&(PromptPopupGetBounds){
@@ -247,7 +248,7 @@ void WindowManager_GetPromptBounds(int *out_x, int *out_y, int *out_w,
     px = -1;
   }
   if (px < 0 || py < 0)
-    WindowManager_GetDefaultPromptPosition(pw, ph, &px, &py);
+    window_manager_get_default_prompt_position(pw, ph, &px, &py);
   if (out_x)
     *out_x = px;
   if (out_y)
@@ -258,7 +259,7 @@ void WindowManager_GetPromptBounds(int *out_x, int *out_y, int *out_w,
     *out_h = ph;
 }
 
-char *WindowManager_ShowPrompt(WindowManager *wm, const PromptSpec *spec) {
+char *window_manager_show_prompt(WindowManager *wm, const PromptSpec *spec) {
   if (!wm || !spec)
     return NULL;
   if (!spec->subwindow && wm->popup_count > 0)

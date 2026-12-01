@@ -187,33 +187,33 @@ void widget_mouse_poll(WidgetMouseState *state, int *out_x, int *out_y,
                        bool *out_down);
 
 bool is_popup_active(WindowHandle hPopupWnd);
-void UI_SetSelection(ListBox *lb, int index);
-void UI_SetCount(ListBox *lb, int count);
-void UI_BeginUpdate(void);
-void UI_EndUpdate(void);
-void UI_RequestRepaint(void);
-void UI_RequestPopupRepaint(void);
-void UI_FlushPopupRepaint(void);
-void UI_LegacySyncRepaint(void);
-int UI_GetViewTop(const ListBox *lb);
-int UI_GetVisibleCount(void);
-void UI_SetVisibleCount(int count);
-void UI_NavigateTo(ListBox *lb, int index);
-void UI_NavigateUp(ListBox *lb);
-void UI_NavigateDown(ListBox *lb);
+void ui_set_selection(ListBox *lb, int index);
+void ui_set_count(ListBox *lb, int count);
+void ui_begin_update(void);
+void ui_end_update(void);
+void ui_request_repaint(void);
+void ui_request_popup_repaint(void);
+void ui_flush_popup_repaint(void);
+void ui_legacy_sync_repaint(void);
+int ui_get_view_top(const ListBox *lb);
+int ui_get_visible_count(void);
+void ui_set_visible_count(int count);
+void ui_navigate_to(ListBox *lb, int index);
+void ui_navigate_up(ListBox *lb);
+void ui_navigate_down(ListBox *lb);
 
-void UI_Edit_GetSel(uint32_t *start, uint32_t *end);
-void UI_GetCurrentTextEdit(char *buffer, size_t cap);
-void UI_SetText(const char *text);
-void UI_SetCursorPosition(int position);
-int UI_GetCursorPosition(void);
-int UI_InsertText(const char *utf8, int len);
-void UI_DeleteForward(void);
-void UI_SyncFilterFromEdit(void);
-void UI_ApplyFilterToEdit(void);
-ListBox *UI_GetPopupListBox(void);
-void UI_SyncEditCursor(int pos);
-int UI_InsertChar(wchar_t wc);
+void ui_edit_get_sel(uint32_t *start, uint32_t *end);
+void ui_get_current_text_edit(char *buffer, size_t cap);
+void ui_set_text(const char *text);
+void ui_set_cursor_position(int position);
+int ui_get_cursor_position(void);
+int ui_insert_text(const char *utf8, int len);
+void ui_delete_forward(void);
+void ui_sync_filter_from_edit(void);
+void ui_apply_filter_to_edit(void);
+ListBox *ui_get_popup_list_box(void);
+void ui_sync_edit_cursor(int pos);
+int ui_insert_char(wchar_t wc);
 
 #define UI_DEBOUNCE_MS 40
 #define UI_DEBOUNCE_TIMER_ID 998

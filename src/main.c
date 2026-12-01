@@ -33,7 +33,7 @@ int main(void) {
 
   feature_loader_init();
 
-  WindowManager *wm = WindowManager_Create();
+  WindowManager *wm = window_manager_create();
 
   if (!wm) {
     log_error("Failed to create WindowManager");
@@ -42,8 +42,8 @@ int main(void) {
 
   log_info("entering main loop");
 
-  WindowManager_Run(wm);
-  WindowManager_Destroy(wm);
+  window_manager_run(wm);
+  window_manager_destroy(wm);
 
   feature_loader_shutdown();
   if (!config_save())

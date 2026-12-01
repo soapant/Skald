@@ -527,7 +527,7 @@ void x11_draw_listbox(X11DrawListbox *argspec) {
   if (visible <= 1 && lb->selected_index >= 0 &&
       lb->selected_index < lb->item_count)
     lb->view_offset = lb->selected_index;
-  UI_SetVisibleCount(visible);
+  ui_set_visible_count(visible);
 
   listbox_apply_pending_scroll(lb, visible);
 

@@ -204,7 +204,7 @@ bool prompt_handle_list_click(PromptState *state, bool ctrl, bool shift,
                                               .mouse_y = my});
   if (idx < 0)
     return false;
-  UI_SetSelection(lb, idx);
+  ui_set_selection(lb, idx);
   prompt_trigger_enter(state, ctrl, shift, alt);
   return true;
 }
@@ -281,9 +281,9 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
   }
   if (vk == VK_ESCAPE) {
     input_state_swallow_escape();
-    WindowManager *wm = WindowManager_Get();
+    WindowManager *wm = window_manager_get();
     if (wm && wm->popup_count > 1) {
-      WindowManager_PopPopup(wm);
+      window_manager_pop_popup(wm);
       handled = true;
       goto done;
     }
@@ -357,7 +357,7 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
       int before = state->lb->selected_index;
       int before_offset = state->lb->view_offset;
       log_info("keys: up -> listbox");
-      UI_NavigateUp(state->lb);
+      ui_navigate_up(state->lb);
       if (state->lb->selected_index == before &&
           state->lb->view_offset == before_offset && focus_has_entries()) {
         log_info("keys: up -> widget ring (listbox top)");
@@ -398,7 +398,7 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
       int before = state->lb->selected_index;
       int before_offset = state->lb->view_offset;
       log_info("keys: down -> listbox");
-      UI_NavigateDown(state->lb);
+      ui_navigate_down(state->lb);
       if (state->lb->selected_index == before &&
           state->lb->view_offset == before_offset && focus_has_entries()) {
         log_info("keys: down -> widget ring (listbox bottom)");
@@ -427,8 +427,10 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
              state->editbox_count, state->active_editbox);
     editbox_registry_cycle(state, shift ? -1 : 1);
     // Hardcoded to the main prompt editbox until prompt-state lookup is exposed
-    if (state->lb->selected_index != -1 && strcmp(focus_name(),"editbox:__prompt__") == 0) {
-      snprintf(state->eb->filter,sizeof(state->eb->filter),"%s",state->lb->selected_text);
+    if (state->lb->selected_index != -1 &&
+        strcmp(focus_name(), "editbox:__prompt__") == 0) {
+      snprintf(state->eb->filter, sizeof(state->eb->filter), "%s",
+               state->lb->selected_text);
       state->eb->cursor = strlen(state->lb->selected_text);
     }
     prompt_refresh(state);

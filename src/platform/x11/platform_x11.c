@@ -1944,7 +1944,7 @@ void Platform_InvalidatePrompt(void) {
   Window win = (Window)ctx_popup_window().xid;
   log_debug("x11 invalidate prompt win=%lu: skip erase, request repaint",
             (unsigned long)win);
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
 }
 
 bool Platform_InjectKey(int vk, int down) { return wm_inject_key(vk, down); }
@@ -2259,10 +2259,10 @@ bool Platform_PlaceEditbox(const EditSpec *spec) {
   x11_get_draw_context(&dpy, &xd, &vis, &cmap);
   if (!dpy || !xd)
     return false;
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   PromptState *state = NULL;
   if (wm) {
-    Popup *top = WindowManager_GetTopPopup(wm);
+    Popup *top = window_manager_get_top_popup(wm);
     if (top && top->user_data && top->type == POPUP_PROMPT)
       state = (PromptState *)top->user_data;
   }

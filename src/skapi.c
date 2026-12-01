@@ -1133,7 +1133,7 @@ char *ski_editbox_popup(const SkEditPopupSpec *spec) {
                      : idx;
   if (out_index)
     *out_index = -1;
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (!wm)
     return NULL;
   TextPromptRenderData render_data = {0};
@@ -1332,12 +1332,12 @@ void sk_refresh(void) {
   Platform_ResetUIScale();
   Platform_ApplyUIScale();
   Platform_PrewarmBackgroundPixmap();
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
 }
 
 void sk_refresh_request(void) {
   prompt_refresh(current_prompt_state());
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
 }
 
 bool sk_config_commit(void) {
@@ -1370,14 +1370,14 @@ bool sk_theme_set(const char *name) {
   theme_apply();
   if (!config_save())
     log_warn("could not save theme selection");
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
   return true;
 }
 
 char *ski_popup(const PopupSpec *spec) {
   if (!spec)
     return NULL;
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (!wm)
     return NULL;
   const char *placeholder = spec->placeholder;
@@ -1393,7 +1393,7 @@ char *ski_popup(const PopupSpec *spec) {
                                      .w = spec->w ? spec->w : 600,
                                      .h = spec->h ? spec->h : 70});
   pspec.password_mode = spec->password_mode;
-  char *r = WindowManager_ShowPrompt(wm, &pspec);
+  char *r = window_manager_show_prompt(wm, &pspec);
   return r ? strdup(r) : NULL;
 }
 
@@ -1410,9 +1410,9 @@ bool ski_text_draw(const SkTextSpec *spec) {
   ColorRef col = spec->color == COLOR_AUTO ? COLOR_TEXT : spec->color;
   int draw_x = spec->x - (spec->no_hscroll ? 0 : listbox_get_row_h_scroll());
   int draw_y = spec->y;
-  const char *align =
-      spec->align && string_contains_ci(spec->align, "RIGHT") ? "RIGHT"
-                                                              : "LEFT";
+  const char *align = spec->align && string_contains_ci(spec->align, "RIGHT")
+                          ? "RIGHT"
+                          : "LEFT";
   FontHandle fh = spec->font;
   return Platform_DrawTextRaw((DrawTextRaw){.x = draw_x,
                                             .y = draw_y,
@@ -1839,19 +1839,32 @@ bool ski_triangle_draw(const DrawTriangle *spec) {
   if (search_index_current())
     return true;
   bool transparent = spec->transparent;
-  bool ok = Platform_DrawTriangleRaw((DrawTriangleRawSpec){
-      .x1 = spec->x1, .y1 = spec->y1, .x2 = spec->x2, .y2 = spec->y2,
-      .x3 = spec->x3, .y3 = spec->y3, .color = draw_color(spec->color),
-      .opaque = !transparent, .thickness = spec->thickness,
-      .filled = spec->filled, .angle = spec->angle});
+  bool ok = Platform_DrawTriangleRaw(
+      (DrawTriangleRawSpec){.x1 = spec->x1,
+                            .y1 = spec->y1,
+                            .x2 = spec->x2,
+                            .y2 = spec->y2,
+                            .x3 = spec->x3,
+                            .y3 = spec->y3,
+                            .color = draw_color(spec->color),
+                            .opaque = !transparent,
+                            .thickness = spec->thickness,
+                            .filled = spec->filled,
+                            .angle = spec->angle});
   if (!spec->border)
     return ok;
   Platform_DrawTriangleRaw((DrawTriangleRawSpec){
-      .x1 = spec->x1, .y1 = spec->y1, .x2 = spec->x2, .y2 = spec->y2,
-      .x3 = spec->x3, .y3 = spec->y3, .color = rgb_to_hex(COLOR_BORDER),
+      .x1 = spec->x1,
+      .y1 = spec->y1,
+      .x2 = spec->x2,
+      .y2 = spec->y2,
+      .x3 = spec->x3,
+      .y3 = spec->y3,
+      .color = rgb_to_hex(COLOR_BORDER),
       .opaque = !transparent,
       .thickness = spec->thickness > 0.0f ? spec->thickness : 1.0f,
-      .filled = false, .angle = spec->angle});
+      .filled = false,
+      .angle = spec->angle});
   return ok;
 }
 
@@ -2837,19 +2850,19 @@ unsigned long long sk_net_rx_bytes_over(double seconds) {
 
 SkRect sk_monitor_geometry(void) {
   int x, y, w, h;
-  WindowManager_GetMainMonitorGeometry(&x, &y, &w, &h);
+  window_manager_get_main_monitor_geometry(&x, &y, &w, &h);
   return (DrawRect){.x = x, .y = y, .w = w, .h = h, .color = 0};
 }
 
 int sk_screen_width(void) {
   int x, y, w, h;
-  WindowManager_GetMainMonitorGeometry(&x, &y, &w, &h);
+  window_manager_get_main_monitor_geometry(&x, &y, &w, &h);
   return w;
 }
 
 int sk_screen_height(void) {
   int x, y, w, h;
-  WindowManager_GetMainMonitorGeometry(&x, &y, &w, &h);
+  window_manager_get_main_monitor_geometry(&x, &y, &w, &h);
   return h;
 }
 
@@ -2954,17 +2967,17 @@ void ski_prompt(const SkPromptSpec *spec) {
     }
     return;
   }
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (AllowWindowOverride && wm && wm->popup_count > 0 && spec &&
       !spec->subwindow && (!ctx || !ctx->window.window_override_in_progress)) {
     if (ctx)
       ctx->window.window_override_in_progress = true;
     while (wm->popup_count > 0)
-      WindowManager_PopPopup(wm);
+      window_manager_pop_popup(wm);
     if (ctx)
       ctx->window.window_override_in_progress = false;
   }
-  WindowManager_ShowPrompt(wm, spec);
+  window_manager_show_prompt(wm, spec);
 }
 
 const char *sk_user_name(void) { return Platform_GetRealUser(); }
@@ -3014,8 +3027,8 @@ SkMetrics *sk_metrics(void) {
 }
 
 void *sk_prompt_current(void) {
-  WindowManager *wm = WindowManager_Get();
-  Popup *top = WindowManager_GetTopPopup(wm);
+  WindowManager *wm = window_manager_get();
+  Popup *top = window_manager_get_top_popup(wm);
   if (top && top->user_data && top->type == POPUP_PROMPT) {
     return top->user_data;
   }
@@ -3023,7 +3036,7 @@ void *sk_prompt_current(void) {
 }
 
 bool sk_prompt_exists(const char *title) {
-  return WindowManager_IsFeatureWindowOpen(WindowManager_Get(), title);
+  return window_manager_is_feature_window_open(window_manager_get(), title);
 }
 
 const char *sk_prompt_last_title(void) {
@@ -3065,8 +3078,8 @@ bool ski_prompt_resize_animated(const SkRect *rect, int duration_ms) {
 
 SkRect sk_prompt_bounds(void) {
   SkRect rect = {0};
-  WindowManager *wm = WindowManager_Get();
-  Popup *popup = wm ? WindowManager_GetTopPopup(wm) : NULL;
+  WindowManager *wm = window_manager_get();
+  Popup *popup = wm ? window_manager_get_top_popup(wm) : NULL;
   if (!prompt_popup_get_bounds(&(PromptPopupGetBounds){
           .p = popup, .x = &rect.x, .y = &rect.y, .w = &rect.w, .h = &rect.h}))
     return (SkRect){0};
@@ -3252,17 +3265,22 @@ bool sk_config_feature_shortcut_set(const char *name, const char *target) {
 }
 
 const char *sk_sqlite3_libversion(void) { return sqlite3_libversion(); }
+
 int sk_sqlite3_libversion_number(void) { return sqlite3_libversion_number(); }
+
 const char *sk_sqlite3_sourceid(void) { return sqlite3_sourceid(); }
 
 int sk_sqlite3_open(const char *filename, sqlite3 **ppDb) {
   return sqlite3_open(filename, ppDb);
 }
+
 int sk_sqlite3_open_v2(const char *filename, sqlite3 **ppDb, int flags,
                        const char *zVfs) {
   return sqlite3_open_v2(filename, ppDb, flags, zVfs);
 }
+
 int sk_sqlite3_close(sqlite3 *db) { return sqlite3_close(db); }
+
 int sk_sqlite3_close_v2(sqlite3 *db) { return sqlite3_close_v2(db); }
 
 int sk_sqlite3_exec(sqlite3 *db, const char *sql,
@@ -3275,14 +3293,18 @@ int sk_sqlite3_prepare(sqlite3 *db, const char *zSql, int nByte,
                        sqlite3_stmt **ppStmt, const char **pzTail) {
   return sqlite3_prepare(db, zSql, nByte, ppStmt, pzTail);
 }
+
 int sk_sqlite3_prepare_v2(sqlite3 *db, const char *zSql, int nByte,
                           sqlite3_stmt **ppStmt, const char **pzTail) {
   return sqlite3_prepare_v2(db, zSql, nByte, ppStmt, pzTail);
 }
 
 int sk_sqlite3_step(sqlite3_stmt *pStmt) { return sqlite3_step(pStmt); }
+
 int sk_sqlite3_finalize(sqlite3_stmt *pStmt) { return sqlite3_finalize(pStmt); }
+
 int sk_sqlite3_reset(sqlite3_stmt *pStmt) { return sqlite3_reset(pStmt); }
+
 int sk_sqlite3_clear_bindings(sqlite3_stmt *pStmt) {
   return sqlite3_clear_bindings(pStmt);
 }
@@ -3290,29 +3312,37 @@ int sk_sqlite3_clear_bindings(sqlite3_stmt *pStmt) {
 int sk_sqlite3_bind_parameter_count(sqlite3_stmt *pStmt) {
   return sqlite3_bind_parameter_count(pStmt);
 }
+
 int sk_sqlite3_bind_parameter_index(sqlite3_stmt *pStmt, const char *zName) {
   return sqlite3_bind_parameter_index(pStmt, zName);
 }
+
 int sk_sqlite3_bind_int(sqlite3_stmt *pStmt, int i, int iValue) {
   return sqlite3_bind_int(pStmt, i, iValue);
 }
+
 int sk_sqlite3_bind_int64(sqlite3_stmt *pStmt, int i, sqlite3_int64 iValue) {
   return sqlite3_bind_int64(pStmt, i, iValue);
 }
+
 int sk_sqlite3_bind_double(sqlite3_stmt *pStmt, int i, double rValue) {
   return sqlite3_bind_double(pStmt, i, rValue);
 }
-int sk_sqlite3_bind_text(sqlite3_stmt *pStmt, int i, const char *zData, int nData,
-                         void (*xDel)(void *)) {
+
+int sk_sqlite3_bind_text(sqlite3_stmt *pStmt, int i, const char *zData,
+                         int nData, void (*xDel)(void *)) {
   return sqlite3_bind_text(pStmt, i, zData, nData, xDel);
 }
-int sk_sqlite3_bind_blob(sqlite3_stmt *pStmt, int i, const void *zData, int nData,
-                         void (*xDel)(void *)) {
+
+int sk_sqlite3_bind_blob(sqlite3_stmt *pStmt, int i, const void *zData,
+                         int nData, void (*xDel)(void *)) {
   return sqlite3_bind_blob(pStmt, i, zData, nData, xDel);
 }
+
 int sk_sqlite3_bind_null(sqlite3_stmt *pStmt, int i) {
   return sqlite3_bind_null(pStmt, i);
 }
+
 int sk_sqlite3_bind_zeroblob(sqlite3_stmt *pStmt, int i, int n) {
   return sqlite3_bind_zeroblob(pStmt, i, n);
 }
@@ -3320,36 +3350,47 @@ int sk_sqlite3_bind_zeroblob(sqlite3_stmt *pStmt, int i, int n) {
 int sk_sqlite3_column_count(sqlite3_stmt *pStmt) {
   return sqlite3_column_count(pStmt);
 }
+
 const char *sk_sqlite3_column_name(sqlite3_stmt *pStmt, int N) {
   return sqlite3_column_name(pStmt, N);
 }
+
 const char *sk_sqlite3_column_decltype(sqlite3_stmt *pStmt, int N) {
   return sqlite3_column_decltype(pStmt, N);
 }
+
 int sk_sqlite3_column_type(sqlite3_stmt *pStmt, int iCol) {
   return sqlite3_column_type(pStmt, iCol);
 }
+
 int sk_sqlite3_column_int(sqlite3_stmt *pStmt, int iCol) {
   return sqlite3_column_int(pStmt, iCol);
 }
+
 sqlite3_int64 sk_sqlite3_column_int64(sqlite3_stmt *pStmt, int iCol) {
   return sqlite3_column_int64(pStmt, iCol);
 }
+
 double sk_sqlite3_column_double(sqlite3_stmt *pStmt, int iCol) {
   return sqlite3_column_double(pStmt, iCol);
 }
+
 const unsigned char *sk_sqlite3_column_text(sqlite3_stmt *pStmt, int iCol) {
   return sqlite3_column_text(pStmt, iCol);
 }
+
 const void *sk_sqlite3_column_blob(sqlite3_stmt *pStmt, int iCol) {
   return sqlite3_column_blob(pStmt, iCol);
 }
+
 int sk_sqlite3_column_bytes(sqlite3_stmt *pStmt, int iCol) {
   return sqlite3_column_bytes(pStmt, iCol);
 }
 
 const char *sk_sqlite3_errmsg(sqlite3 *db) { return sqlite3_errmsg(db); }
+
 int sk_sqlite3_errcode(sqlite3 *db) { return sqlite3_errcode(db); }
+
 int sk_sqlite3_extended_errcode(sqlite3 *db) {
   return sqlite3_extended_errcode(db);
 }
@@ -3357,8 +3398,11 @@ int sk_sqlite3_extended_errcode(sqlite3 *db) {
 sqlite3_int64 sk_sqlite3_last_insert_rowid(sqlite3 *db) {
   return sqlite3_last_insert_rowid(db);
 }
+
 int sk_sqlite3_changes(sqlite3 *db) { return sqlite3_changes(db); }
+
 int sk_sqlite3_total_changes(sqlite3 *db) { return sqlite3_total_changes(db); }
 
 void *sk_sqlite3_malloc(int n) { return sqlite3_malloc(n); }
+
 void sk_sqlite3_free(void *p) { sqlite3_free(p); }

@@ -109,8 +109,8 @@ void widget_mouse_poll(WidgetMouseState *state, int *out_x, int *out_y,
     int mx = 0, my = 0;
     if (Platform_GetMousePos(&mx, &my)) {
       int wx = 0, wy = 0;
-      WindowManager *wm = WindowManager_Get();
-      Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+      WindowManager *wm = window_manager_get();
+      Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
       bool have_origin = false;
       if (top)
         have_origin = Platform_WindowToRoot(top->handle, &wx, &wy);
@@ -239,7 +239,9 @@ void owner_current_set(const char *owner) { owner_current_tls = owner; }
 
 void owner_current_clear(void) { owner_current_tls = NULL; }
 
-OwnerToken owner_token_current(void) { return owner_token_make(owner_current()); }
+OwnerToken owner_token_current(void) {
+  return owner_token_make(owner_current());
+}
 
 OwnerToken owner_token_make(const char *path) {
   OwnerToken token = {0};
@@ -705,14 +707,14 @@ void feature_shortcut_select(ListBox *lb, const char *filter) {
     if (!row || !row[0])
       continue;
     if (strcmp(row, filter) == 0) {
-      UI_SetSelection(lb, i);
+      ui_set_selection(lb, i);
       return;
     }
     if (fallback < 0 && strstr(row, filter))
       fallback = i;
   }
   if (fallback >= 0)
-    UI_SetSelection(lb, fallback);
+    ui_set_selection(lb, fallback);
 }
 
 PromptCallbacks feature_shortcut_make_callbacks(const PromptSpec *spec,
@@ -859,10 +861,10 @@ bool type_text_common(const char *s) {
   Platform_EmitKey('V', 1);
   Platform_EmitKey('V', 0);
   Platform_EmitKey(VK_LCONTROL, 0);
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   for (int i = 0; i < 40; i++) {
     if (wm)
-      WindowManager_ProcessEvents(wm);
+      window_manager_process_events(wm);
     Platform_SleepSeconds(0.005);
   }
   if (old) {

@@ -148,7 +148,7 @@ static bool retire_old_lib(LibHandle handle, const char *uniq,
                            const char *owner) {
   if (!handle)
     return true;
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   RetiredLib r;
   memset(&r, 0, sizeof(r));
   r.handle = handle;
@@ -238,9 +238,7 @@ static void teardown_flush(void) {
 
 int feature_loader_pending_unload_count(void) { return defer_unload_count; }
 
-int feature_loader_reload_failure_count(void) {
-  return g_reload_last_failed;
-}
+int feature_loader_reload_failure_count(void) { return g_reload_last_failed; }
 
 void feature_loader_drain_retired_unloads(void) {
   teardown_flush();
@@ -258,8 +256,7 @@ void feature_loader_drain_retired_unloads(void) {
       arrput(keep, defer_unloads[i]);
       continue;
     }
-    log_info("draining deferred unload of retired lib %s",
-             owner ? owner : "");
+    log_info("draining deferred unload of retired lib %s", owner ? owner : "");
     Platform_UnloadLibrary(defer_unloads[i].handle);
     if (defer_unloads[i].uniq)
       file_remove_path(defer_unloads[i].uniq);
@@ -282,7 +279,7 @@ static void defer_unload(LibHandle handle, const char *uniq,
 }
 
 static void sweep_retired_libs(void) {
-  const WindowManager *wm = WindowManager_Get();
+  const WindowManager *wm = window_manager_get();
   int n = 0;
   for (int i = 0; i < retired_count; i++) {
     const char *owner = retired[i].tag.owner;
@@ -532,7 +529,8 @@ static bool load_single(const char *dir, const char *filename) {
   if (!ensure_feature_capacity(feature_count + 1))
     return false;
   char full[1024];
-  if (!safe_copy(full, sizeof(full), dir) || !safe_cat(full, sizeof(full), "/") ||
+  if (!safe_copy(full, sizeof(full), dir) ||
+      !safe_cat(full, sizeof(full), "/") ||
       !safe_cat(full, sizeof(full), filename))
     return false;
   char name[64];

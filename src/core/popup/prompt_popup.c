@@ -268,16 +268,16 @@ static bool prompt_popup_apply_bounds(Popup *p, int x, int y, int w, int h,
                                  list_h < LISTBOX_SEPARATOR_MIN_LIST_H;
   }
   Platform_InvalidatePrompt();
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
   (void)from_animation;
   return true;
 }
 
 bool prompt_popup_resize_current(int x, int y, int w, int h) {
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (!wm)
     return false;
-  Popup *p = WindowManager_GetTopPopup(wm);
+  Popup *p = window_manager_get_top_popup(wm);
   if (!p || p->type != POPUP_PROMPT)
     return false;
   ((PromptPopupData *)p)->resize_anim.active = false;
@@ -288,10 +288,10 @@ bool prompt_popup_resize_current_animated(
     PromptPopupResizeCurrentAnimated *argspec) {
   if (argspec->w <= 0 || argspec->h <= 0)
     return false;
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (!wm)
     return false;
-  Popup *p = WindowManager_GetTopPopup(wm);
+  Popup *p = window_manager_get_top_popup(wm);
   if (!p || p->type != POPUP_PROMPT)
     return false;
   PromptPopupData *data = (PromptPopupData *)p;
@@ -357,7 +357,7 @@ Popup *prompt_popup_create(WindowManager *wm, const PromptSpec *spec) {
 
   {
     int mx = 0, my = 0, mw = 0, mh = 0;
-    WindowManager_GetMainMonitorGeometry(&mx, &my, &mw, &mh);
+    window_manager_get_main_monitor_geometry(&mx, &my, &mw, &mh);
     if (mw > 0) {
       if (layout_w > mw - 40)
         layout_w = mw - 40;
@@ -393,7 +393,7 @@ Popup *prompt_popup_create(WindowManager *wm, const PromptSpec *spec) {
       edit_h = 40;
     int desired_h = edit_h + rows * row_h + 20;
     int mx, my, mw, mh;
-    WindowManager_GetMainMonitorGeometry(&mx, &my, &mw, &mh);
+    window_manager_get_main_monitor_geometry(&mx, &my, &mw, &mh);
     int max_h = mh - 40;
     if (max_h < 100)
       max_h = 100;
@@ -411,14 +411,14 @@ Popup *prompt_popup_create(WindowManager *wm, const PromptSpec *spec) {
   bool explicit_x = x != 0;
   bool explicit_y = y != 0;
   if (!explicit_x)
-    WindowManager_GetDefaultPromptPosition(layout_w, layout_h, &x, NULL);
+    window_manager_get_default_prompt_position(layout_w, layout_h, &x, NULL);
   if (!explicit_y) {
     int anchor_h = spec->anchor_y_to_prompt_h ? PromptH : layout_h;
-    WindowManager_GetDefaultPromptPosition(layout_w, anchor_h, NULL, &y);
+    window_manager_get_default_prompt_position(layout_w, anchor_h, NULL, &y);
   }
   if (explicit_x || explicit_y) {
     int wx = 0, wy = 0;
-    Popup *top = WindowManager_GetTopPopup(wm);
+    Popup *top = window_manager_get_top_popup(wm);
     bool have_origin = false;
     if (top)
       have_origin = Platform_WindowToRoot(top->handle, &wx, &wy);
@@ -446,7 +446,7 @@ Popup *prompt_popup_create(WindowManager *wm, const PromptSpec *spec) {
   data->y = y;
   data->w = layout_w;
   data->h = layout_h;
-  Popup *popup = WindowManager_PushPopup(wm, (Popup *)data);
+  Popup *popup = window_manager_push_popup(wm, (Popup *)data);
   if (popup) {
     prompt_popup_render_now(popup);
     Platform_PromptFlushDisplay(wm);
@@ -455,16 +455,16 @@ Popup *prompt_popup_create(WindowManager *wm, const PromptSpec *spec) {
   return popup;
 }
 
-int WindowManager_TopPopupFps(WindowManager *wm) {
-  Popup *top = WindowManager_GetTopPopup(wm);
+int window_manager_top_popup_fps(WindowManager *wm) {
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top || top->type != POPUP_PROMPT)
     return 0;
   PromptPopupData *data = (PromptPopupData *)top;
   return data->spec.fps;
 }
 
-void WindowManager_RenderTick(WindowManager *wm) {
-  Popup *top = WindowManager_GetTopPopup(wm);
+void window_manager_render_tick(WindowManager *wm) {
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top || top->type != POPUP_PROMPT)
     return;
   PromptPopupData *data = (PromptPopupData *)top;
@@ -473,9 +473,9 @@ void WindowManager_RenderTick(WindowManager *wm) {
   prompt_popup_render_now(top);
 }
 
-bool WindowManager_IsPointInTopPopup(WindowManager *wm, int root_x,
-                                     int root_y) {
-  Popup *top = WindowManager_GetTopPopup(wm);
+bool window_manager_is_point_in_top_popup(WindowManager *wm, int root_x,
+                                          int root_y) {
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top || top->type != POPUP_PROMPT)
     return true;
   const PromptPopupData *data = (PromptPopupData *)top;
@@ -493,7 +493,7 @@ void (*prompt_popup_take_on_close(Popup *p))(void) {
 }
 
 static Popup *prompt_find_popup(bool (*match)(Popup *p, void *arg), void *arg) {
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (!wm)
     return NULL;
   for (int i = wm->popup_count - 1; i >= 0; i--) {
@@ -526,8 +526,8 @@ Popup *prompt_popup_find_popup_by_handle(WindowHandle handle) {
 }
 
 PromptState *prompt_popup_get_top_prompt_state(void) {
-  WindowManager *wm = WindowManager_Get();
-  Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+  WindowManager *wm = window_manager_get();
+  Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
   if (top && top->type == POPUP_PROMPT && top->user_data)
     return (PromptState *)top->user_data;
   return NULL;

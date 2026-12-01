@@ -67,7 +67,7 @@ void win32_popup_request_repaint(HWND hPopup) {
 
 static void popup_request_repaint(HWND hwnd) {
   if (ctx_prompt_callbacks()->render == NULL) {
-    UI_LegacySyncRepaint();
+    ui_legacy_sync_repaint();
     return;
   }
   win32_popup_request_repaint(hwnd);
@@ -77,8 +77,8 @@ static bool prompt_win_no_bg(void);
 
 static bool win32_prompt_window_on_key(HWND hwnd, const PopupKeyEvent *key) {
 
-  WindowManager *wm = WindowManager_Get();
-  Popup *top = WindowManager_GetTopPopup(wm);
+  WindowManager *wm = window_manager_get();
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top || WH_TO_HWND(top->handle) != hwnd) {
     return false;
   }
@@ -117,13 +117,13 @@ static bool win32_prompt_window_on_key(HWND hwnd, const PopupKeyEvent *key) {
 static bool win32_hwnd_is_popup(WindowManager *wm, HWND h);
 
 static void win32_prompt_deactivate(HWND hwnd, HWND other) {
-  WindowManager *_wm = WindowManager_Get();
+  WindowManager *_wm = window_manager_get();
   if (_wm && _wm->popup_count > 1) {
-    Popup *_top = WindowManager_GetTopPopup(_wm);
+    Popup *_top = window_manager_get_top_popup(_wm);
     if (_top && WH_TO_HWND(_top->handle) == hwnd) {
       if (!win32_hwnd_is_popup(_wm, other)) {
         ctx_clear_output_buffer();
-        WindowManager_PopPopup(_wm);
+        window_manager_pop_popup(_wm);
         return;
       }
       ctx_set_selection_complete(true);
@@ -322,8 +322,9 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
                                       LPARAM lParam) {
 
   ListBox *lb = win32_get_lb_from_popup(hwnd);
-  WindowManager *_wm_guard = WindowManager_Get();
-  Popup *_top_guard = _wm_guard ? WindowManager_GetTopPopup(_wm_guard) : NULL;
+  WindowManager *_wm_guard = window_manager_get();
+  Popup *_top_guard =
+      _wm_guard ? window_manager_get_top_popup(_wm_guard) : NULL;
   if (_top_guard && _top_guard->type == POPUP_PROMPT &&
       WH_TO_HWND(_top_guard->handle) != NULL &&
       WH_TO_HWND(_top_guard->handle) != hwnd) {
@@ -348,8 +349,8 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
     RECT rect;
     GetClientRect(hwnd, &rect);
     PromptState *click_ps = win32_prompt_state_from_hwnd(hwnd);
-    if (ctx_prompt_callbacks()->render == NULL &&
-        click_ps && click_ps->lb != NULL) {
+    if (ctx_prompt_callbacks()->render == NULL && click_ps &&
+        click_ps->lb != NULL) {
       int list_top = prompt_list_top();
       int item_h = prompt_row_height();
       int visible =
@@ -407,8 +408,8 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
       steps = delta > 0 ? 1 : -1;
     int notches = -steps;
     int mx = 0, my = 0;
-    WindowManager *wm = WindowManager_Get();
-    const Popup *top = wm ? WindowManager_GetTopPopup(wm) : NULL;
+    WindowManager *wm = window_manager_get();
+    const Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
     if (Platform_GetMousePos(&mx, &my)) {
       listbox_publish_mouse_pos(mx, my);
       ScrollEvent scroll = {0};
@@ -447,12 +448,12 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
     if (!consumed)
       s_swallow_next_char = false;
     if (wParam == VK_DELETE) {
-      UI_DeleteForward();
+      ui_delete_forward();
       PromptState *ps = win32_prompt_state_from_hwnd(hwnd);
       if (ps && ctx_prompt_callbacks()->refresh) {
         ctx_prompt_callbacks()->refresh(ps);
       }
-      UI_RequestPopupRepaint();
+      ui_request_popup_repaint();
       InvalidateRect(hwnd, NULL, FALSE);
       return 0;
     }
@@ -485,15 +486,15 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
     if (wParam >= 0x20 && true) {
       PromptState *ps = win32_prompt_state_from_hwnd(hwnd);
       if (ps && prompt_delete_selection(ps)) {
-        UI_SetText(ps->eb->filter);
-        UI_SetCursorPosition(ps->eb->cursor);
+        ui_set_text(ps->eb->filter);
+        ui_set_cursor_position(ps->eb->cursor);
       }
-      if (UI_InsertChar((wchar_t)wParam) > 0) {
+      if (ui_insert_char((wchar_t)wParam) > 0) {
         ps = win32_prompt_state_from_hwnd(hwnd);
         if (ps && ctx_prompt_callbacks()->refresh) {
           ctx_prompt_callbacks()->refresh(ps);
         }
-        UI_RequestPopupRepaint();
+        ui_request_popup_repaint();
         popup_request_repaint(hwnd);
         return 0;
       }
@@ -550,15 +551,15 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
   case WM_TIMER: {
     if (wParam == UI_DEBOUNCE_TIMER_ID) {
       KillTimer(hwnd, UI_DEBOUNCE_TIMER_ID);
-      UI_RequestPopupRepaint();
+      ui_request_popup_repaint();
       if (ctx_prompt_callbacks()->render != NULL)
         InvalidateRect(hwnd, NULL, FALSE);
       else
-        UI_LegacySyncRepaint();
+        ui_legacy_sync_repaint();
       return 0;
     }
     if (wParam == UI_TICK_TIMER_ID) {
-      UI_RequestPopupRepaint();
+      ui_request_popup_repaint();
     }
     if (ctx_prompt_callbacks()->render != NULL)
       InvalidateRect(hwnd, NULL, FALSE);
@@ -728,7 +729,7 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
   case WM_APP + 41: {
     s_repaint_queued = false;
     if (ctx_prompt_callbacks()->render == NULL) {
-      UI_LegacySyncRepaint();
+      ui_legacy_sync_repaint();
       return 0;
     }
     InvalidateRect(hwnd, NULL, FALSE);
@@ -862,7 +863,7 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
           if (visible_count < 1)
             visible_count = 1;
           listbox_set_geometry(list_top, row_height, visible_count);
-          UI_SetVisibleCount(visible_count);
+          ui_set_visible_count(visible_count);
           if (visible_count <= 1 && estate->lb->selected_index >= 0 &&
               estate->lb->selected_index < count)
             estate->lb->view_offset = estate->lb->selected_index;
@@ -917,11 +918,10 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
         win32_set_draw_context(NULL);
       }
     }
-    if (!resize_animating && ctx_title() != NULL &&
-        strlen(ctx_title()) > 0 && WindowTitleText) {
+    if (!resize_animating && ctx_title() != NULL && strlen(ctx_title()) > 0 &&
+        WindowTitleText) {
       wchar_t wtitle[256];
-      if (MultiByteToWideChar(CP_UTF8, 0, ctx_title(), -1,
-                              wtitle, 256) == 0)
+      if (MultiByteToWideChar(CP_UTF8, 0, ctx_title(), -1, wtitle, 256) == 0)
         wtitle[0] = L'\0';
       HFONT hMainFont = FH_TO_HFONT(Platform_CreateFont(FontSize, UsedFont));
       HFONT hOldFont =

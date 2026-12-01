@@ -84,7 +84,7 @@ TEST(ui_set_selection_unchanged_index_keeps_hscroll) {
   POPULATE(&lb, "", items, 2, NULL);
   lb.text_hscroll = 120;
   lb.selected_index = 1;
-  UI_SetSelection(&lb, 1);
+  ui_set_selection(&lb, 1);
   ASSERT_EQ_INT(lb.text_hscroll, 120);
   ASSERT_EQ_INT(lb.selected_index, 1);
 }
@@ -96,7 +96,7 @@ TEST(ui_set_selection_new_index_resets_hscroll) {
   POPULATE(&lb, "", items, 2, NULL);
   lb.text_hscroll = 120;
   lb.selected_index = 1;
-  UI_SetSelection(&lb, 0);
+  ui_set_selection(&lb, 0);
   ASSERT_EQ_INT(lb.text_hscroll, 0);
   ASSERT_EQ_INT(lb.selected_index, 0);
 }
@@ -108,7 +108,7 @@ TEST(ui_navigate_to_same_index_keeps_hscroll) {
   POPULATE(&lb, "", items, 2, NULL);
   lb.selected_index = 1;
   lb.text_hscroll = 90;
-  UI_NavigateTo(&lb, 1);
+  ui_navigate_to(&lb, 1);
   ASSERT_EQ_INT(lb.text_hscroll, 90);
   ASSERT_EQ_INT(lb.selected_index, 1);
 }
@@ -120,7 +120,7 @@ TEST(ui_navigate_to_new_index_resets_hscroll) {
   POPULATE(&lb, "", items, 2, NULL);
   lb.selected_index = 1;
   lb.text_hscroll = 90;
-  UI_NavigateTo(&lb, 0);
+  ui_navigate_to(&lb, 0);
   ASSERT_EQ_INT(lb.text_hscroll, 0);
   ASSERT_EQ_INT(lb.selected_index, 0);
 }
@@ -157,7 +157,7 @@ TEST(populate_repairs_selected_text_after_row_rebuild) {
   listbox_info_init(&lb);
   const char *before[] = {"alpha", "beta"};
   POPULATE(&lb, "", before, 2, NULL);
-  UI_SetSelection(&lb, 1);
+  ui_set_selection(&lb, 1);
   ASSERT_EQ_STR(lb.selected_text, "beta");
   const char *after[] = {"alpha", "BETA2", "gamma"};
   POPULATE(&lb, "", after, 3, NULL);
@@ -213,7 +213,7 @@ TEST(listbox_navigate_past_end_scrolls_view_offset) {
   listbox_info_init(&lb);
   POPULATE(&lb, "", items, 11, NULL);
   listbox_set_geometry(0, 10, 3);
-  UI_SetSelection(&lb, 9);
+  ui_set_selection(&lb, 9);
   lb.view_offset = 0;
 
   listbox_navigate_down(&lb);
@@ -230,17 +230,21 @@ TEST(listbox_navigate_past_end_scrolls_view_offset) {
   listbox_info_free(&lb);
 }
 
-
-
-static bool test_item_selectable(int idx){ return idx != 1; }
+static bool test_item_selectable(int idx) { return idx != 1; }
 
 TEST(nav_up_skips_nonselectable_middle) {
   static ListBox lb;
   listbox_info_init(&lb);
-  const char *items[] = {"a","H","b"};
-  populate_listbox(&(PopulateListbox){.lb=&lb,.filter="",.items=items,.item_count=3,.filter_match=NULL,.item_rank=NULL,.item_selectable=test_item_selectable});
-  listbox_set_geometry(0,10,10);
-  UI_SetSelection(&lb,2);
+  const char *items[] = {"a", "H", "b"};
+  populate_listbox(&(PopulateListbox){.lb = &lb,
+                                      .filter = "",
+                                      .items = items,
+                                      .item_count = 3,
+                                      .filter_match = NULL,
+                                      .item_rank = NULL,
+                                      .item_selectable = test_item_selectable});
+  listbox_set_geometry(0, 10, 10);
+  ui_set_selection(&lb, 2);
   listbox_navigate_up(&lb);
   ASSERT_EQ_INT(lb.selected_index, 0);
   listbox_info_free(&lb);

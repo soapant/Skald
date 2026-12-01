@@ -1336,12 +1336,12 @@ bool feature_shortcut_run(const char *name) {
   }
   char feature[128];
   char filter[CONFIG_FEATURE_SHORTCUT_TARGET_MAX];
-  if (!feature_shortcut_parse(&(FeatureShortcutParse){
-          .target = target_copy,
-          .feature = feature,
-          .feature_cap = sizeof(feature),
-          .filter = filter,
-          .filter_cap = sizeof(filter)})) {
+  if (!feature_shortcut_parse(
+          &(FeatureShortcutParse){.target = target_copy,
+                                  .feature = feature,
+                                  .feature_cap = sizeof(feature),
+                                  .filter = filter,
+                                  .filter_cap = sizeof(filter)})) {
     log_error("feature_shortcut: bad target '%s'", target_copy);
     goto done;
   }
@@ -1403,7 +1403,7 @@ bool feature_shortcut_run(const char *name) {
     headless->spec_valid = false;
     headless->state = NULL;
     ctx->window.auto_enter_pending = true;
-    WindowManager_ShowPrompt(WindowManager_Get(), &spec);
+    window_manager_show_prompt(window_manager_get(), &spec);
     ctx->window.auto_enter_pending = false;
     goto done;
   }
@@ -1430,7 +1430,7 @@ bool feature_shortcut_run(const char *name) {
   log_info("feature_shortcut: enter done close=%d filter='%s'", should_close,
            live->eb->filter);
   headless->state = NULL;
-  UI_RequestPopupRepaint();
+  ui_request_popup_repaint();
   log_info("feature_shortcut: installed callbacks into live prompt");
   if (should_close) {
     ctx->window.selection_complete = true;

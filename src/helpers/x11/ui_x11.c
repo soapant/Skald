@@ -17,10 +17,10 @@
 #include "platform/platform.h"
 
 static PromptState *ui_top_prompt(void) {
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (!wm)
     return NULL;
-  Popup *top = WindowManager_GetTopPopup(wm);
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top || top->type != POPUP_PROMPT || !top->user_data)
     return NULL;
   return (PromptState *)top->user_data;
@@ -28,18 +28,18 @@ static PromptState *ui_top_prompt(void) {
 
 bool is_popup_active(WindowHandle hPopupWnd) {
   (void)hPopupWnd;
-  const WindowManager *wm = WindowManager_Get();
+  const WindowManager *wm = window_manager_get();
   return wm && wm->popup_count > 0;
 }
 
 static atomic_bool ui_repaint_pending = false;
 static bool ui_flushing_repaint = false;
 
-void UI_RequestPopupRepaint(void) {
+void ui_request_popup_repaint(void) {
   atomic_store_explicit(&ui_repaint_pending, true, memory_order_relaxed);
 }
 
-void UI_FlushPopupRepaint(void) {
+void ui_flush_popup_repaint(void) {
   DrawCanvas *ds = draw_state_get();
   if (!atomic_exchange_explicit(&ui_repaint_pending, false,
                                 memory_order_relaxed))
@@ -48,10 +48,10 @@ void UI_FlushPopupRepaint(void) {
     atomic_store_explicit(&ui_repaint_pending, true, memory_order_relaxed);
     return;
   }
-  WindowManager *wm = WindowManager_Get();
+  WindowManager *wm = window_manager_get();
   if (!wm)
     return;
-  Popup *top = WindowManager_GetTopPopup(wm);
+  Popup *top = window_manager_get_top_popup(wm);
   if (!top || !top->vtable || !top->vtable->on_render)
     return;
   ui_flushing_repaint = true;
@@ -62,9 +62,9 @@ void UI_FlushPopupRepaint(void) {
     XFlush(dpy);
 }
 
-void UI_LegacySyncRepaint(void) {}
+void ui_legacy_sync_repaint(void) {}
 
-void UI_GetCurrentTextEdit(char *buffer, size_t cap) {
+void ui_get_current_text_edit(char *buffer, size_t cap) {
   if (!buffer || cap == 0) {
     return;
   }
@@ -76,7 +76,7 @@ void UI_GetCurrentTextEdit(char *buffer, size_t cap) {
   }
 }
 
-void UI_SetText(const char *text) {
+void ui_set_text(const char *text) {
   if (!text)
     text = "";
   PromptState *prompt = ui_top_prompt();
@@ -86,12 +86,12 @@ void UI_SetText(const char *text) {
   }
 }
 
-int UI_GetCursorPosition(void) {
+int ui_get_cursor_position(void) {
   PromptState *prompt = ui_top_prompt();
   return prompt ? (int)prompt->eb->cursor : 0;
 }
 
-void UI_SetCursorPosition(int position) {
+void ui_set_cursor_position(int position) {
   PromptState *prompt = ui_top_prompt();
   if (prompt) {
     int len = (int)strlen(prompt->eb->filter);
@@ -103,20 +103,20 @@ void UI_SetCursorPosition(int position) {
   }
 }
 
-void UI_SyncFilterFromEdit(void) { ui_top_prompt(); }
+void ui_sync_filter_from_edit(void) { ui_top_prompt(); }
 
-void UI_ApplyFilterToEdit(void) {
+void ui_apply_filter_to_edit(void) {
   PromptState *prompt = ui_top_prompt();
   if (prompt)
     prompt->eb->filter[sizeof(prompt->eb->filter) - 1] = '\0';
 }
 
-ListBox *UI_GetPopupListBox(void) {
+ListBox *ui_get_popup_list_box(void) {
   const PromptState *prompt = ui_top_prompt();
   return prompt ? prompt->lb : NULL;
 }
 
-void UI_SyncEditCursor(int pos) {
+void ui_sync_edit_cursor(int pos) {
   PromptState *prompt = ui_top_prompt();
   if (prompt) {
     int len = (int)strlen(prompt->eb->filter);
@@ -126,10 +126,10 @@ void UI_SyncEditCursor(int pos) {
       pos = len;
     prompt->eb->cursor = pos;
   }
-  UI_SetCursorPosition(pos);
+  ui_set_cursor_position(pos);
 }
 
-void UI_Edit_GetSel(uint32_t *start, uint32_t *end) {
+void ui_edit_get_sel(uint32_t *start, uint32_t *end) {
   if (start)
     *start = 0;
   if (end)
