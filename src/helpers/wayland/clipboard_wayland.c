@@ -41,7 +41,7 @@ static int wl_dir_fd_count(const char *pid, const char *want) {
       continue;
     total++;
     char lp[128];
-    snprintf(lp, sizeof(lp), "/proc/%s/fd/%s", pid, e->d_name);
+    snprintf(lp, sizeof(lp), "/proc/%.32s/fd/%.64s", pid, e->d_name);
     char link[256];
     ssize_t r = readlink(lp, link, sizeof(link) - 1);
     if (r > 0) {
@@ -67,7 +67,7 @@ static int wl_find_pid(const char *name) {
     if (e->d_name[0] < '0' || e->d_name[0] > '9')
       continue;
     char p[96];
-    snprintf(p, sizeof(p), "/proc/%s/comm", e->d_name);
+    snprintf(p, sizeof(p), "/proc/%.63s/comm", e->d_name);
     FILE *f = fopen(p, "r");
     if (!f)
       continue;
