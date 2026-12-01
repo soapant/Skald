@@ -191,7 +191,6 @@ void editbox_build_spec(EditboxSpec *out, const EditboxInit *in) {
   out->caret_w = in->caret_w;
   out->caret_x = in->caret_x;
   out->caret_pos = in->caret_pos;
-  out->caret_h = out->caret_h;
   out->placeholder = in->placeholder
                          ? in->placeholder
                          : (in->state ? in->state->eb->placeholder : NULL);
@@ -374,8 +373,8 @@ static uint64_t editbox_wrap_key(const char *text, int len, int line_h,
   return h;
 }
 
-static __thread Pos *s_wrap_fallback = NULL;
-static __thread int s_wrap_fallback_cap = 0;
+static _Thread_local Pos *s_wrap_fallback = NULL;
+static _Thread_local int s_wrap_fallback_cap = 0;
 
 void editbox_wrap_cache_free(EditboxWrapCache *cache) {
   if (!cache)
@@ -613,7 +612,7 @@ void editbox_layout(EditboxSpec *spec, EditboxLayout *out) {
     }
     if (sel_start <= sel_end && sel_start < spec->text_len) {
       int sx0 = draw_x;
-      int sx1 = draw_x;
+      int sx1;
       if (sel_start > 0)
         sx0 = draw_x + editbox_measure(spec, spec->text, sel_start);
       if (spec->sel_mode == EDITBOX_SEL_INCLUSIVE) {

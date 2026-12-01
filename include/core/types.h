@@ -4,6 +4,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#if defined(__GNUC__) || defined(__clang__)
+#define CONSTRUCTOR __attribute__((constructor))
+#define UNUSED_ATTR __attribute__((unused))
+#else
+#define CONSTRUCTOR
+#define UNUSED_ATTR
+#endif
+
 #include "core/types/keys.h"
 #include "core/types/color.h"
 #include "core/types/prompt.h"

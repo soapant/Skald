@@ -21,14 +21,14 @@ typedef struct {
 
 static RtCallback *callbacks;
 static RtCallback *pending;
-static __thread RtCallback *snap;
+static _Thread_local RtCallback *snap;
 #define count arrlenu(callbacks)
 #define pending_count arrlenu(pending)
 
 static atomic_bool g_running = false;
 static atomic_bool g_quit = false;
 static atomic_int g_frame_rate = RT_DEFAULT_FPS;
-static __thread bool is_thread = false;
+static _Thread_local bool is_thread = false;
 
 static void rt_run_pending(void) {
   Platform_RenderThreadLock();

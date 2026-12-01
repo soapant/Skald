@@ -508,8 +508,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SKALD_FEATURE_EXPORT __attribute__((visibility("default")))
 #endif
 #define SKALD_FEATURE_INIT                                                     \
-  SKALD_FEATURE_EXPORT __attribute__((constructor)) void skald_feature_init(   \
-      void)
+  SKALD_FEATURE_EXPORT CONSTRUCTOR void skald_feature_init(void)
 #define SKALD_FEATURE_SHUTDOWN                                                 \
   SKALD_FEATURE_EXPORT void skald_feature_shutdown(void)
 #define sk_cap_register(key, fn) ski_cap_register((key), (void *)(fn))

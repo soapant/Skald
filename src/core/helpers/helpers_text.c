@@ -56,6 +56,122 @@ bool safe_cat(char *dst, size_t cap, const char *src) {
   return true;
 }
 
+bool shell_quote_single(const char *in, char *out, size_t cap) {
+  if (!out || cap == 0)
+    return false;
+  out[0] = '\0';
+  if (!in)
+    in = "";
+  size_t o = 0;
+  if (o + 1 >= cap)
+    return false;
+  out[o++] = '\'';
+  for (const char *p = in; *p; p++) {
+    if (*p == '\'') {
+      if (o + 4 >= cap)
+        return false;
+      out[o++] = '\'';
+      out[o++] = '\\';
+      out[o++] = '\'';
+      out[o++] = '\'';
+    } else {
+      if (o + 1 >= cap)
+        return false;
+      out[o++] = *p;
+    }
+  }
+  if (o + 1 >= cap)
+    return false;
+  out[o++] = '\'';
+  out[o] = '\0';
+  return true;
+}
+
+static bool shell_split_is_space(char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+char **shell_split(const char *s, size_t *out_count) {
+  if (out_count)
+    *out_count = 0;
+  size_t argv_cap = 8;
+  size_t argc = 0;
+  char **argv = (char **)malloc(argv_cap * sizeof(char *));
+  if (!argv)
+    return NULL;
+  const char *p = s ? s : "";
+  while (*p) {
+    while (*p && shell_split_is_space(*p))
+      p++;
+    if (!*p)
+      break;
+    size_t tok_cap = 16;
+    size_t tok_len = 0;
+    char *tok = (char *)malloc(tok_cap);
+    if (!tok) {
+      shell_split_free(argv);
+      return NULL;
+    }
+    bool in_s = false;
+    bool in_d = false;
+    while (*p && (in_s || in_d || !shell_split_is_space(*p))) {
+      char c = *p;
+      if (!in_s && !in_d && shell_split_is_space(c))
+        break;
+      if (c == '\'' && !in_d) {
+        in_s = !in_s;
+        p++;
+        continue;
+      }
+      if (c == '"' && !in_s) {
+        in_d = !in_d;
+        p++;
+        continue;
+      }
+      if (c == '\\' && !in_s && *(p + 1)) {
+        p++;
+        c = *p;
+      }
+      if (tok_len + 1 >= tok_cap) {
+        tok_cap *= 2;
+        char *grown = (char *)realloc(tok, tok_cap);
+        if (!grown) {
+          free(tok);
+          shell_split_free(argv);
+          return NULL;
+        }
+        tok = grown;
+      }
+      tok[tok_len++] = c;
+      p++;
+    }
+    tok[tok_len] = '\0';
+    if (argc + 1 >= argv_cap) {
+      argv_cap *= 2;
+      char **grown = (char **)realloc(argv, argv_cap * sizeof(char *));
+      if (!grown) {
+        free(tok);
+        shell_split_free(argv);
+        return NULL;
+      }
+      argv = grown;
+    }
+    argv[argc++] = tok;
+  }
+  argv[argc] = NULL;
+  if (out_count)
+    *out_count = argc;
+  return argv;
+}
+
+void shell_split_free(char **argv) {
+  if (!argv)
+    return;
+  for (size_t i = 0; argv[i]; i++)
+    free(argv[i]);
+  free(argv);
+}
+
 HotkeyBinding hotkey_convert_into_binding(HotkeyConvertIntoBinding *argspec) {
   HotkeyBinding output = {0};
   HotkeyKey key = {0};

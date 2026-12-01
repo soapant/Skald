@@ -241,7 +241,7 @@ typedef struct {
   int win_size;
 } MsgAnchorCenter;
 
-int msg_anchor_center(MsgAnchorCenter *argspec);
+int msg_anchor_center(const MsgAnchorCenter *argspec);
 int msg_stack_dir(int v_slot, bool outward);
 
 #endif

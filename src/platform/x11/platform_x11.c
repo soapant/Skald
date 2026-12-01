@@ -56,11 +56,14 @@ bool Platform_LaunchTerminalAtPath(const char *working_dir,
     if (pid2 > 0)
       _exit(0);
 
+    char working_dir_q[1100];
+    shell_quote_single(working_dir ? working_dir : "", working_dir_q,
+                       sizeof(working_dir_q));
     if (x11_env_is_running_as_root()) {
       if (extra_args && extra_args[0]) {
         char cmd[2048];
-        snprintf(cmd, sizeof(cmd), "%s --working-directory=\"%s\" %s",
-                 UsedTerminal, working_dir, extra_args);
+        snprintf(cmd, sizeof(cmd), "%s --working-directory=%s %s", UsedTerminal,
+                 working_dir_q, extra_args);
         char *const argv[] = {"sudo",      "-u",        (char *)env.real_user,
                               "env",       disp_env,    xauth_env,
                               runtime_env, wayland_env, "sh",
@@ -91,11 +94,11 @@ bool Platform_LaunchTerminalAtPath(const char *working_dir,
       if (extra_args && extra_args[0]) {
         char cmd[2048];
         if (strncmp(extra_args, "-e", 2) == 0) {
-          snprintf(cmd, sizeof(cmd), "%s --working-directory=\"%s\" %s",
-                   UsedTerminal, working_dir, extra_args);
+          snprintf(cmd, sizeof(cmd), "%s --working-directory=%s %s",
+                   UsedTerminal, working_dir_q, extra_args);
         } else {
-          snprintf(cmd, sizeof(cmd), "%s --working-directory=\"%s\" -e %s",
-                   UsedTerminal, working_dir, extra_args);
+          snprintf(cmd, sizeof(cmd), "%s --working-directory=%s -e %s",
+                   UsedTerminal, working_dir_q, extra_args);
         }
         execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
         if (strncmp(extra_args, "-e", 2) == 0) {
@@ -466,11 +469,16 @@ char *Platform_RunTerminalCommand(const char *command, bool open_terminal) {
   fprintf(f, "#!/bin/%s\n", UsedShell);
   fprintf(f, "%s\n", command);
   fclose(f);
+  char temp_file_q[1100];
+  shell_quote_single(temp_file, temp_file_q, sizeof(temp_file_q));
   if (Platform_IsRunningAsRoot()) {
-    char chown_cmd[2048];
+    char real_user_q[280];
+    shell_quote_single(real_user ? real_user : "", real_user_q,
+                       sizeof(real_user_q));
+    char chown_cmd[4096];
     snprintf(chown_cmd, sizeof(chown_cmd),
-             "chown %.255s:%.255s \"%.511s\" && chmod 755 \"%.511s\"",
-             real_user, real_user, temp_file, temp_file);
+             "chown %.255s:%.255s %.1000s && chmod 755 %.1000s", real_user_q,
+             real_user_q, temp_file_q, temp_file_q);
     char *chown_out = Platform_RunTerminalCommand(chown_cmd, false);
     free(chown_out);
   } else {
@@ -479,10 +487,10 @@ char *Platform_RunTerminalCommand(const char *command, bool open_terminal) {
 
   char runtime_dir[256];
   snprintf(runtime_dir, sizeof(runtime_dir), "%s", x11_get_runtime_dir());
-  char extra[1024];
+  char extra[1200];
 
-  snprintf(extra, sizeof(extra), "%s -c \"%s '%s'; exec %s\"", UsedShell,
-           UsedShell, temp_file, UsedShell);
+  snprintf(extra, sizeof(extra), "%s -c \"%s %s; exec %s\"", UsedShell,
+           UsedShell, temp_file_q, UsedShell);
 
   if (!Platform_LaunchTerminalAtPath(real_home, extra))
     return NULL;

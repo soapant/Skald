@@ -868,7 +868,7 @@ void config_init_locked(void) {
   config_loaded = true;
   char dir[512];
   if (!data_dir(dir, sizeof(dir)))
-    dir[0] = '\0';
+    log_warn("config: data dir unavailable");
   if (!config_parse_path()) {
     log_error("sk_config: data dir unavailable, config persistence disabled");
     return;
@@ -946,8 +946,6 @@ bool config_hotkey_set(const char *name, const char *hotkey, void (*cb)(void *),
              "'%s'",
              name, hotkey, hotkey_entries[displaced].name);
     hotkey_entries_remove(displaced);
-    if (displaced < self)
-      self--;
   }
 
   char old_hotkey[CONFIG_HOTKEY_MAX] = "";
@@ -1164,7 +1162,7 @@ bool config_hotkey_register(const ConfigHotkeyRegister *spec) {
   b.ud = spec->ud;
   b.should_swallow = spec->should_swallow;
 
-  void *anchor = (void *)(uintptr_t)spec->cb_ud;
+  void *anchor = NULL;
   if (spec->cb)
     anchor = (void *)(uintptr_t)spec->cb;
   else if (spec->cb_ud)

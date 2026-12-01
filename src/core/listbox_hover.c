@@ -479,12 +479,12 @@ void listbox_info_init(ListBox *lb) {
   lb->text_hscroll = 0;
 }
 
-static __thread ListBox *common_lb;
-static __thread List common_spec;
-static __thread int common_y0, common_item_h, common_visible, common_cur,
+static _Thread_local ListBox *common_lb;
+static _Thread_local List common_spec;
+static _Thread_local int common_y0, common_item_h, common_visible, common_cur,
     common_h;
-static __thread int common_bx, common_bw, common_fw, common_fh;
-static __thread bool common_separators;
+static _Thread_local int common_bx, common_bw, common_fw, common_fh;
+static _Thread_local bool common_separators;
 
 bool listbox_begin_common(const List *spec) {
   if (!spec)

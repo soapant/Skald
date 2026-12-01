@@ -41,7 +41,7 @@ static int g_feature_count;
 static int g_feature_cap;
 
 static void *lua_mutex;
-static __thread unsigned lua_lock_depth;
+static _Thread_local unsigned lua_lock_depth;
 
 static void lua_lock(void) {
   lua_mutex = lazy_mutex_get(&lua_mutex);
@@ -54,7 +54,7 @@ static void lua_unlock(void) {
     Platform_MutexUnlock(lua_mutex);
 }
 
-static __thread char *tl_owner;
+static _Thread_local char *tl_owner;
 
 const char *slua_current_owner(void) { return tl_owner; }
 

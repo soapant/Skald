@@ -147,7 +147,7 @@ const char *x11_get_default_terminal(void) {
   char *out = Platform_RunTerminalCommand(
       "gsettings get org.gnome.desktop.default-applications.terminal exec",
       false);
-  static __thread char trimmed[256];
+  static _Thread_local char trimmed[256];
   trimmed[0] = '\0';
   if (out) {
     const char *p = out;

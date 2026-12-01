@@ -1,8 +1,8 @@
 #include "helpers/win32/raw_draw_win32.h"
 
-__thread HFONT g_sizeFonts[WIN32_SIZE_FONT_SLOTS] = {NULL};
+_Thread_local HFONT g_sizeFonts[WIN32_SIZE_FONT_SLOTS] = {NULL};
 
-__thread int g_sizeFontSizes[WIN32_SIZE_FONT_SLOTS] = {0};
+_Thread_local int g_sizeFontSizes[WIN32_SIZE_FONT_SLOTS] = {0};
 
 wchar_t *win32_widen(const char *in, int in_len, int *out_len) {
 
@@ -26,7 +26,7 @@ wchar_t *win32_widen(const char *in, int in_len, int *out_len) {
   return w;
 }
 
-__thread HDC g_draw_hdc = NULL;
+_Thread_local HDC g_draw_hdc = NULL;
 
 HFONT win32_sized_font(int size);
 

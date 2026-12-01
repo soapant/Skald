@@ -116,7 +116,7 @@ typedef struct {
   OwnerTag tag;
 } ThreadCtx;
 
-static __thread ThreadCtx *thread_current;
+static _Thread_local ThreadCtx *thread_current;
 
 bool thread_stop_requested(void) {
   return thread_current &&
@@ -167,7 +167,7 @@ void *thread_create_ex(ThreadFn fn, void *arg, void *owner_src) {
 typedef struct {
   double seconds;
   void (*callback)(void);
-  int stop;
+  atomic_int stop;
   void *mutex;
   PlatformCond *cond;
 } RunEveryArgs;
@@ -199,15 +199,15 @@ static void run_every_unlock(void) {
 static void *run_every_thread(void *arg) {
   RunEveryArgs *args = (RunEveryArgs *)arg;
   for (;;) {
-    if (__atomic_load_n(&args->stop, __ATOMIC_ACQUIRE))
+    if (atomic_load_explicit(&args->stop, memory_order_acquire))
       return NULL;
     long long us = (long long)(args->seconds * 1000000.0);
     if (us < 1000)
       us = 1000;
     Platform_MutexLock(args->mutex);
-    if (!__atomic_load_n(&args->stop, __ATOMIC_ACQUIRE))
+    if (!atomic_load_explicit(&args->stop, memory_order_acquire))
       Platform_CondWaitTimed(args->cond, args->mutex, us);
-    bool stopped = __atomic_load_n(&args->stop, __ATOMIC_ACQUIRE);
+    bool stopped = atomic_load_explicit(&args->stop, memory_order_acquire);
     Platform_MutexUnlock(args->mutex);
     if (stopped)
       return NULL;
@@ -227,7 +227,7 @@ void run_every_start(double seconds, void (*callback)(void)) {
   }
   args->seconds = seconds;
   args->callback = callback;
-  args->stop = 0;
+  atomic_store_explicit(&args->stop, 0, memory_order_release);
   args->mutex = Platform_MutexCreate();
   args->cond = Platform_CondCreate();
   if (!args->mutex || !args->cond) {
@@ -262,7 +262,7 @@ void run_every_start(double seconds, void (*callback)(void)) {
     return;
   }
   if (!run_every_lock()) {
-    __atomic_store_n(&args->stop, 1, __ATOMIC_RELEASE);
+    atomic_store_explicit(&args->stop, 1, memory_order_release);
     Platform_MutexLock(args->mutex);
     Platform_CondSignal(args->cond);
     Platform_MutexUnlock(args->mutex);
@@ -300,7 +300,7 @@ void run_every_purge_owner(const char *path_a, const char *path_b) {
   while (mine) {
     RunEveryEntry *e = mine;
     mine = e->next;
-    __atomic_store_n(&e->args->stop, 1, __ATOMIC_RELEASE);
+    atomic_store_explicit(&e->args->stop, 1, memory_order_release);
     Platform_MutexLock(e->args->mutex);
     Platform_CondSignal(e->args->cond);
     Platform_MutexUnlock(e->args->mutex);
@@ -329,7 +329,7 @@ void thread_registry_stop_all(void) {
     while (mine) {
       RunEveryEntry *e = mine;
       mine = e->next;
-      __atomic_store_n(&e->args->stop, 1, __ATOMIC_RELEASE);
+      atomic_store_explicit(&e->args->stop, 1, memory_order_release);
       Platform_MutexLock(e->args->mutex);
       Platform_CondSignal(e->args->cond);
       Platform_MutexUnlock(e->args->mutex);

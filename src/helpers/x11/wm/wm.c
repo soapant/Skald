@@ -25,7 +25,7 @@ bool wm_append_window_name(WindowList *list, const char *name,
 }
 
 char *wm_trim_focus_title(const char *title) {
-  static __thread char trimmed[1024];
+  static _Thread_local char trimmed[1024];
   if (!title)
     return NULL;
   const char *start = title;

@@ -130,8 +130,11 @@ bool sk_process_launch_with_args_platform(const char *path, const char *args) {
           expanded, exec_line, desktop_dir);
       return false;
     }
+    char run_dir_q[2100];
+    if (!shell_quote_single(run_dir, run_dir_q, sizeof(run_dir_q)))
+      return false;
     char launch_cmd[6144];
-    snprintf(launch_cmd, sizeof(launch_cmd), "cd '%.1023s' && %.4095s", run_dir,
+    snprintf(launch_cmd, sizeof(launch_cmd), "cd %s && %.4095s", run_dir_q,
              cmd);
     log_info("desktop resolved launch_cmd='%s'", launch_cmd);
 
@@ -170,11 +173,14 @@ bool sk_process_launch_with_args_platform(const char *path, const char *args) {
         return false;
       return true;
     }
+    char path_q[1100];
+    if (!shell_quote_single(path, path_q, sizeof(path_q)))
+      return false;
     char cmd[2048];
     if (args && args[0] && strcmp(args, "0") != 0)
-      snprintf(cmd, sizeof(cmd), "\"%s\" %s", path, args);
+      snprintf(cmd, sizeof(cmd), "%s %s", path_q, args);
     else
-      snprintf(cmd, sizeof(cmd), "\"%s\"", path);
+      snprintf(cmd, sizeof(cmd), "%s", path_q);
     if (x11_env_is_running_as_root()) {
       char *const argv[] = {"sudo",      "-u",     (char *)env.real_user,
                             "env",       disp_env, xauth_env,
@@ -198,6 +204,21 @@ bool sk_process_launch_with_args_platform(const char *path, const char *args) {
   }
 }
 
+static void exec_admin_tool(const char *tool, const char *prog, char **extra,
+                            size_t extra_count) {
+  size_t n = extra_count + 2;
+  char **argv = (char **)calloc(n + 1, sizeof(char *));
+  if (!argv)
+    _exit(1);
+  argv[0] = (char *)tool;
+  argv[1] = (char *)prog;
+  for (size_t i = 0; i < extra_count; i++)
+    argv[2 + i] = extra[i];
+  argv[n] = NULL;
+  execvp(tool, argv);
+  free(argv);
+}
+
 bool sk_process_launch_with_args_as_admin_platform(const char *path,
                                                    const char *args) {
   if (!path)
@@ -205,21 +226,21 @@ bool sk_process_launch_with_args_as_admin_platform(const char *path,
   char expanded[MAX_PATH];
   if (!expand_path(path, expanded, sizeof(expanded)))
     return false;
-  char cmd[2048];
+  size_t extra_count = 0;
+  char **extra = NULL;
   if (args && args[0])
-    snprintf(cmd, sizeof(cmd), "%s %s", expanded, args);
-  else
-    snprintf(cmd, sizeof(cmd), "%s", expanded);
+    extra = shell_split(args, &extra_count);
   pid_t pid = fork();
-  if (pid < 0)
+  if (pid < 0) {
+    shell_split_free(extra);
     return false;
+  }
   if (pid == 0) {
-    char *argv1[] = {"pkexec", "sh", "-c", cmd, NULL};
-    execvp("pkexec", argv1);
-    char *argv2[] = {"sudo", "sh", "-c", cmd, NULL};
-    execvp("sudo", argv2);
+    exec_admin_tool("pkexec", expanded, extra, extra_count);
+    exec_admin_tool("sudo", expanded, extra, extra_count);
     _exit(1);
   }
+  shell_split_free(extra);
   return true;
 }
 

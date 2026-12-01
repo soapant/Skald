@@ -55,12 +55,12 @@ typedef struct {
   bool rounded;
 } BgSlot;
 
-static __thread BgSlot bg_slots[BG_SLOT_COUNT];
-static __thread int bg_slot_next = 0;
-static __thread Visual *dbl_visual = NULL;
-static __thread Colormap dbl_colormap = None;
-static __thread int dbl_depth = 0;
-static __thread Display *dbl_dpy = NULL;
+static _Thread_local BgSlot bg_slots[BG_SLOT_COUNT];
+static _Thread_local int bg_slot_next = 0;
+static _Thread_local Visual *dbl_visual = NULL;
+static _Thread_local Colormap dbl_colormap = None;
+static _Thread_local int dbl_depth = 0;
+static _Thread_local Display *dbl_dpy = NULL;
 
 void x11_set_dbl_visual(Display *dpy, Visual *vis, Colormap cmap, int depth) {
   dbl_visual = vis;
@@ -1657,9 +1657,9 @@ static Window x11_create_window_ex_or(Display *dpy, int x, int y, int w, int h,
   int depth = 0;
   Colormap cmap = 0;
   bool use_argb = false;
-  static __thread Colormap cached_cmap = None;
-  static __thread const Visual *cached_visual = NULL;
-  static __thread int cached_screen = -1;
+  static _Thread_local Colormap cached_cmap = None;
+  static _Thread_local const Visual *cached_visual = NULL;
+  static _Thread_local int cached_screen = -1;
   if (XMatchVisualInfo(dpy, screen, 32, TrueColor, &vinfo)) {
     visual = vinfo.visual;
     depth = 32;

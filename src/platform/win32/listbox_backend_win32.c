@@ -15,7 +15,7 @@
 #include "helpers/helpers_ui.h"
 #include "config_values.h"
 
-static __thread HDC b_hdc = NULL;
+static _Thread_local HDC b_hdc = NULL;
 
 bool Platform_ListboxBackendBegin(int item_height_override,
                                   ListboxBackendInit *out) {

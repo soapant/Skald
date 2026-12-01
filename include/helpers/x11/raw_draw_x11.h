@@ -83,10 +83,10 @@ typedef struct {
 
 void x11_draw_list_item(X11DrawListItem *argspec);
 
-extern __thread Display *g_draw_dpy;
-extern __thread XftDraw *g_draw_xd;
-extern __thread Visual *g_draw_vis;
-extern __thread Colormap g_draw_cmap;
+extern _Thread_local Display *g_draw_dpy;
+extern _Thread_local XftDraw *g_draw_xd;
+extern _Thread_local Visual *g_draw_vis;
+extern _Thread_local Colormap g_draw_cmap;
 
 void x11_raw_line_flush(void);
 

@@ -12,6 +12,7 @@ typedef struct WindowManager WindowManager;
 typedef enum {
   EVENT_PROMPT_OPEN,
   EVENT_PROMPT_CLOSE,
+  EVENT_COUNT,
 } Event;
 
 typedef struct {

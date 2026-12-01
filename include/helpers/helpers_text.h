@@ -71,6 +71,9 @@ StringList String_Split(const char *string, const char *delimiter);
 void string_list_free(StringList *list);
 bool safe_copy(char *dst, size_t cap, const char *src);
 bool safe_cat(char *dst, size_t cap, const char *src);
+bool shell_quote_single(const char *in, char *out, size_t cap);
+char **shell_split(const char *s, size_t *out_count);
+void shell_split_free(char **argv);
 
 long file_read_all(const char *path, char *buffer, long buffer_size);
 StringList File_ReadLines(const char *path);

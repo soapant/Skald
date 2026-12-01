@@ -29,15 +29,17 @@
 void *lazy_mutex_get(void **slot) {
   if (!slot)
     return NULL;
-  void *mutex = __atomic_load_n(slot, __ATOMIC_ACQUIRE);
+  _Atomic(void *) *aslot = (_Atomic(void *) *)slot;
+  void *mutex = atomic_load_explicit(aslot, memory_order_acquire);
   if (mutex)
     return mutex;
   void *created = Platform_MutexCreate();
   if (!created)
     return NULL;
   void *expected = NULL;
-  if (__atomic_compare_exchange_n(slot, &expected, created, false,
-                                  __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+  if (atomic_compare_exchange_strong_explicit(
+          aslot, &expected, created, memory_order_acq_rel,
+          memory_order_acquire)) {
     return created;
   }
   Platform_MutexDestroy(created);
@@ -228,7 +230,7 @@ bool key_is_super_pressed(void) {
 static KeyInterceptorFn key_interceptor = NULL;
 static bool key_interceptor_enabled = true;
 static char *key_interceptor_owner = NULL;
-static __thread const char *owner_current_tls = NULL;
+static _Thread_local const char *owner_current_tls = NULL;
 
 const char *owner_current(void) {
   if (owner_current_tls && owner_current_tls[0])

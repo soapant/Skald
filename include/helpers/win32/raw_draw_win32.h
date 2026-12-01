@@ -35,9 +35,9 @@ typedef struct PromptState PromptState;
 #define WIN32_SYMBOL_SIZE_NUM 5
 #define WIN32_SYMBOL_SIZE_DEN 4
 
-extern __thread HDC g_draw_hdc;
-extern __thread HFONT g_sizeFonts[WIN32_SIZE_FONT_SLOTS];
-extern __thread int g_sizeFontSizes[WIN32_SIZE_FONT_SLOTS];
+extern _Thread_local HDC g_draw_hdc;
+extern _Thread_local HFONT g_sizeFonts[WIN32_SIZE_FONT_SLOTS];
+extern _Thread_local int g_sizeFontSizes[WIN32_SIZE_FONT_SLOTS];
 extern HFONT g_sym_fonts[WIN32_SYM_SLOTS];
 extern int g_sym_sizes[WIN32_SYM_SLOTS];
 extern wchar_t g_sym_cp[WIN32_SYM_SLOTS][8];

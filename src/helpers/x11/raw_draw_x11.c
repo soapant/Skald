@@ -6,58 +6,58 @@
 
 #define RAW_LINE_CAP 4096
 
-__thread Display *g_draw_dpy = NULL;
+_Thread_local Display *g_draw_dpy = NULL;
 
-__thread XftDraw *g_draw_xd = NULL;
+_Thread_local XftDraw *g_draw_xd = NULL;
 
-__thread Visual *g_draw_vis = NULL;
+_Thread_local Visual *g_draw_vis = NULL;
 
-__thread Colormap g_draw_cmap = 0;
+_Thread_local Colormap g_draw_cmap = 0;
 
 typedef struct {
   char ch;
   unsigned long color;
 } RawCell;
 
-__thread RawCell raw_cells[RAW_LINE_CAP];
+_Thread_local RawCell raw_cells[RAW_LINE_CAP];
 
-__thread char raw_text[RAW_LINE_CAP + 1];
+_Thread_local char raw_text[RAW_LINE_CAP + 1];
 
-__thread int raw_map_x[RAW_LINE_CAP];
+_Thread_local int raw_map_x[RAW_LINE_CAP];
 
-__thread int raw_map_top[RAW_LINE_CAP];
+_Thread_local int raw_map_top[RAW_LINE_CAP];
 
-__thread int raw_count = 0;
+_Thread_local int raw_count = 0;
 
-__thread int raw_y = 0;
+_Thread_local int raw_y = 0;
 
-__thread int raw_x0 = 0;
+_Thread_local int raw_x0 = 0;
 
-__thread int raw_pitch = 0;
+_Thread_local int raw_pitch = 0;
 
-__thread int raw_fontsize = 0;
+_Thread_local int raw_fontsize = 0;
 
-__thread FontHandle raw_font;
+_Thread_local FontHandle raw_font;
 
-__thread bool raw_font_owned = false;
+_Thread_local bool raw_font_owned = false;
 
-__thread Display *raw_dpy = NULL;
+_Thread_local Display *raw_dpy = NULL;
 
-__thread XftDraw *raw_xd = NULL;
+_Thread_local XftDraw *raw_xd = NULL;
 
-__thread Visual *raw_vis = NULL;
+_Thread_local Visual *raw_vis = NULL;
 
-__thread Colormap raw_cmap = 0;
+_Thread_local Colormap raw_cmap = 0;
 
-__thread int raw_map_count = 0;
+_Thread_local int raw_map_count = 0;
 
-__thread int raw_map_y = 0;
+_Thread_local int raw_map_y = 0;
 
-__thread int raw_map_x0 = 0;
+_Thread_local int raw_map_x0 = 0;
 
-__thread int raw_map_pitch = 0;
+_Thread_local int raw_map_pitch = 0;
 
-__thread XftDraw *raw_map_xd = NULL;
+_Thread_local XftDraw *raw_map_xd = NULL;
 
 static int x11_raw_measure(Display *dpy, XftFont *xf, const char *s, int n) {
   return x11_measure_utf8_fallback(

@@ -24,7 +24,7 @@ typedef struct {
   bool pending_no_bg;
 } MsgDrawState;
 
-static __thread MsgDrawState g_msg_draw;
+static _Thread_local MsgDrawState g_msg_draw;
 
 static void x11_msg_fps_frame(void *ud) {
   Window win = (Window)(uintptr_t)ud;

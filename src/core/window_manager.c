@@ -277,7 +277,7 @@ struct EventSlot {
   void (*cb)(void);
   OwnerTag tag;
 };
-static struct EventSlot *event_registry[2];
+static struct EventSlot *event_registry[EVENT_COUNT];
 static void *event_mutex;
 static void *event_async_mutex;
 
@@ -296,7 +296,7 @@ static void event_bus_unlock(void) {
 }
 
 void event_bus_register(Event event, void (*cb)(void)) {
-  if (event < 0 || event >= 2 || !cb)
+  if (event < 0 || event >= EVENT_COUNT || !cb)
     return;
   if (!event_bus_lock())
     return;
@@ -330,7 +330,7 @@ void event_bus_register(Event event, void (*cb)(void)) {
 }
 
 void event_bus_unregister(Event event, void (*cb)(void)) {
-  if (event < 0 || event >= 2)
+  if (event < 0 || event >= EVENT_COUNT)
     return;
   if (!event_bus_lock())
     return;
@@ -357,34 +357,97 @@ void event_bus_purge_owner(const char *path_a, const char *path_b) {
     return;
   if (!event_bus_lock())
     return;
-  for (int e = 0; e < 2; ++e)
+  for (int e = 0; e < EVENT_COUNT; ++e)
     OWNER_PURGE_STRUCT(event_registry[e], struct EventSlot, path_a, path_b, 0,
                        event_slot_destroy);
   event_bus_unlock();
 }
 
-static void *event_async_thread(void *arg) {
-  Event event = (Event)(int)(intptr_t)arg;
-  void *mutex = lazy_mutex_get(&event_async_mutex);
-  if (mutex)
-    Platform_MutexLock(mutex);
-  event_bus_trigger(event);
-  if (mutex)
-    Platform_MutexUnlock(mutex);
+typedef struct {
+  Event event;
+} AsyncEvent;
+
+static AsyncEvent *event_async_q;
+static void *event_async_mutex;
+static PlatformCond *event_async_cond;
+static void *event_async_worker;
+static bool event_async_started;
+static _Thread_local bool event_async_in_worker;
+
+static void *event_async_worker_main(void *unused) {
+  (void)unused;
+  event_async_in_worker = true;
+  void *m = lazy_mutex_get(&event_async_mutex);
+  PlatformCond *c = event_async_cond;
+  for (;;) {
+    Event event = EVENT_COUNT;
+    bool have = false;
+    if (m)
+      Platform_MutexLock(m);
+    while (!have) {
+      if (arrlenu(event_async_q) > 0) {
+        event = event_async_q[0].event;
+        arrdel(event_async_q, 0);
+        have = true;
+        break;
+      }
+      if (m && c) {
+        (void)Platform_CondWaitTimed(c, m, 500000);
+      } else {
+        break;
+      }
+    }
+    if (m)
+      Platform_MutexUnlock(m);
+    if (have)
+      event_bus_trigger(event);
+  }
   return NULL;
 }
 
 void event_bus_trigger_async(Event event) {
-  if (event < 0 || event >= 2)
+  if (event < 0 || event >= EVENT_COUNT)
     return;
-  void *thread = thread_create_ex(event_async_thread, (void *)(intptr_t)event,
-                                  (void *)(uintptr_t)event_bus_trigger_async);
-  if (!thread)
+  void *m = lazy_mutex_get(&event_async_mutex);
+  bool locked = false;
+  if (m) {
+    Platform_MutexLock(m);
+    locked = true;
+  }
+  if (!event_async_cond)
+    event_async_cond = Platform_CondCreate();
+  bool spawned = event_async_started;
+  if (!event_async_started) {
+    event_async_started = true;
+    event_async_worker =
+        Platform_ThreadCreate(event_async_worker_main, NULL);
+    spawned = event_async_worker != NULL;
+    if (!spawned)
+      event_async_started = false;
+  }
+  AsyncEvent *slot = arraddnptr(event_async_q, 1);
+  bool queued = slot != NULL;
+  if (slot)
+    slot->event = event;
+  if (locked)
+    Platform_MutexUnlock(m);
+  if (event_async_cond)
+    Platform_CondSignal(event_async_cond);
+  if (!spawned && !event_async_in_worker) {
+    if (queued) {
+      if (m) {
+        Platform_MutexLock(m);
+        if (arrlenu(event_async_q) > 0)
+          arrdel(event_async_q, arrlenu(event_async_q) - 1);
+        Platform_MutexUnlock(m);
+      }
+    }
     event_bus_trigger(event);
+  }
 }
 
 void event_bus_trigger(Event event) {
-  if (event < 0 || event >= 2)
+  if (event < 0 || event >= EVENT_COUNT)
     return;
   if (!event_bus_lock())
     return;

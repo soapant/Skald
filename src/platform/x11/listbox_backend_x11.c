@@ -17,11 +17,11 @@
 #include "helpers/helpers_ui.h"
 #include "config_values.h"
 
-static __thread FontHandle b_font = FH_NULL;
-static __thread Display *b_dpy = NULL;
-static __thread XftDraw *b_xd = NULL;
-static __thread Visual *b_vis = NULL;
-static __thread Colormap b_cmap = 0;
+static _Thread_local FontHandle b_font = FH_NULL;
+static _Thread_local Display *b_dpy = NULL;
+static _Thread_local XftDraw *b_xd = NULL;
+static _Thread_local Visual *b_vis = NULL;
+static _Thread_local Colormap b_cmap = 0;
 
 bool Platform_ListboxBackendBegin(int item_height_override,
                                   ListboxBackendInit *out) {

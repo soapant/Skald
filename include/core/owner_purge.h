@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 
+#include "core/types.h"
+
 typedef void (*OwnerPurgeHook)(const char *path_a, const char *path_b,
                                unsigned widget_gen);
 
@@ -18,12 +20,12 @@ bool owner_purge_register(OwnerPurgeHook hook);
     (void)g;                                                                   \
     fn(a, b);                                                                  \
   }                                                                            \
-  __attribute__((constructor)) static void opreg_##fn(void) {                  \
+  CONSTRUCTOR static void opreg_##fn(void) {                  \
     owner_purge_register(op2_##fn);                                            \
   }
 
 #define OWNER_PURGE_REGISTER3(fn)                                              \
-  __attribute__((constructor)) static void opreg_##fn(void) {                  \
+  CONSTRUCTOR static void opreg_##fn(void) {                  \
     owner_purge_register(fn);                                                  \
   }
 

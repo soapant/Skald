@@ -27,7 +27,7 @@ struct SearchIndex {
   void *ud;
 };
 
-static __thread SearchIndex *g_capture_index = NULL;
+static _Thread_local SearchIndex *g_capture_index = NULL;
 
 static void search_copy(char *dst, size_t cap, const char *src) {
   snprintf(dst, cap, "%s", src ? src : "");

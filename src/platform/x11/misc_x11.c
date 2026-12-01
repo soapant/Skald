@@ -6,6 +6,8 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <stdlib.h>
+#include <string.h>
 #include "wm/wm.h"
 #include "helpers/x11/clipboard_x11.h"
 #include "helpers/x11/clipboard_backend_x11.h"
@@ -162,11 +164,6 @@ bool Platform_ProcessRunning(const char *name) {
   return found;
 }
 
-static const char TERMINATE_CMD_FMT[] =
-    "sh -c 'pkill -9 \"%s\" 2>/dev/null; pkill -9 -f \"%s\" 2>/dev/null; "
-    "pkill \"%s\" 2>/dev/null; killall -9 \"%s\" 2>/dev/null; killall -9 -r "
-    "\"%s\" 2>/dev/null; killall \"%s\" 2>/dev/null' &";
-
 bool Platform_TerminateProcessByName(const char *exe_name) {
   if (!exe_name || !*exe_name)
     return false;
@@ -176,34 +173,27 @@ bool Platform_TerminateProcessByName(const char *exe_name) {
   char *ext = strrchr(name, '.');
   if (ext && strcmp(ext, ".exe") == 0)
     *ext = '\0';
-  if (!is_safe_process_name(name)) {
+  bool has_alnum = false;
+  for (const char *p = name; *p; p++)
+    if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') ||
+        (*p >= '0' && *p <= '9')) {
+      has_alnum = true;
+      break;
+    }
+  if (!name[0] || !is_safe_process_name(name) || !has_alnum) {
     log_error("Platform_TerminateProcessByName: refusing unsafe name '%s'",
               exe_name);
     free(name);
     return false;
   }
 
-  int need =
-      snprintf(NULL, 0, TERMINATE_CMD_FMT, name, name, name, name, name, name);
-  if (need < 0) {
-    free(name);
-    return false;
-  }
-  char *cmd = malloc((size_t)need + 1);
-  if (!cmd) {
-    free(name);
-    return false;
-  }
-  snprintf(cmd, (size_t)need + 1, TERMINATE_CMD_FMT, name, name, name, name,
-           name, name);
-
   log_info("Platform_TerminateProcessByName exe_name='%s'", exe_name);
-  char *out = Platform_RunTerminalCommand(cmd, false);
-  bool ok = out != NULL;
-  free(out);
-  free(cmd);
+  char *const pkill9[] = {"pkill", "-9", name, NULL};
+  char *const killall9[] = {"killall", "-9", name, NULL};
+  (void)x11_run_status(pkill9, NULL, false);
+  (void)x11_run_status(killall9, NULL, false);
   free(name);
-  return ok;
+  return true;
 }
 
 bool Platform_LaunchBrowserAtUrl(const char *url, bool new_window) {

@@ -700,9 +700,9 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
   SkaldContext *_ctx = SkaldContext_Get();
   if (_ctx)
     _ctx->window.subwindow.created = false;
-  log_info("prompt_user_run started wm=%p spec=%p", wm, spec);
   if (!wm || !spec)
     return NULL;
+  log_info("prompt_user_run started wm=%p spec=%p", wm, spec);
   if (spec->subwindow) {
     SkaldContext *_c = SkaldContext_Get();
     if (_c && _c->window.subwindow.in_enter) {
@@ -712,7 +712,7 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
       _c->window.subwindow.created = false;
       return NULL;
     }
-    if (wm && wm->popup_count > 1) {
+    if (wm->popup_count > 1) {
       return NULL;
     }
     PromptSpec heap_spec = *spec;
@@ -908,7 +908,7 @@ void draw_text_centered_impl(const DrawTextCentered *spec, int line_height) {
                                      .font_size = spec->font_size});
 }
 
-int msg_anchor_center(MsgAnchorCenter *argspec) {
+int msg_anchor_center(const MsgAnchorCenter *argspec) {
   if (argspec->slot == 0)
     return argspec->outward
                ? argspec->rect - argspec->gap - argspec->win_size / 2

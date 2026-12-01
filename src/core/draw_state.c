@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-static __thread DrawCanvas draw_state = {
+static _Thread_local DrawCanvas draw_state = {
     .clip_x0 = -1, .clip_x1 = -1, .clip_y0 = -1, .clip_y1 = -1};
 
 void draw_state_set_clip(int y0, int y1) {
