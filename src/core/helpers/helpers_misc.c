@@ -226,6 +226,7 @@ bool key_is_super_pressed(void) {
 }
 
 static KeyInterceptorFn key_interceptor = NULL;
+static bool key_interceptor_enabled = true;
 static char *key_interceptor_owner = NULL;
 static __thread const char *owner_current_tls = NULL;
 
@@ -253,6 +254,7 @@ bool owner_token_valid(OwnerToken token) { return token.path && token.path[0]; }
 
 void key_register_interceptor(KeyInterceptorFn fn) {
   key_interceptor = fn;
+  key_interceptor_enabled = fn != NULL;
   owner_strfree(&key_interceptor_owner);
   if (fn) {
     OwnerToken token = owner_token_current();
@@ -263,18 +265,23 @@ void key_register_interceptor(KeyInterceptorFn fn) {
   }
 }
 
+void key_interceptor_set_enabled(bool enabled) {
+  key_interceptor_enabled = enabled;
+}
+
 OWNER_PURGE_REGISTER2(key_purge_interceptor_owner)
 
 void key_purge_interceptor_owner(const char *path_a, const char *path_b) {
   if (key_interceptor &&
       owner_module_matches(key_interceptor_owner, path_a, path_b)) {
     key_interceptor = NULL;
+    key_interceptor_enabled = false;
     owner_strfree(&key_interceptor_owner);
   }
 }
 
 bool key_invoke_interceptor(const PopupKeyEvent *key) {
-  if (!key_interceptor)
+  if (!key_interceptor || !key_interceptor_enabled)
     return false;
   return key_interceptor(key);
 }

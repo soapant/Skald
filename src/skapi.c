@@ -3014,6 +3014,10 @@ void sk_key_register_interceptor(SkKeyInterceptorFn fn) {
   key_register_interceptor((KeyInterceptorFn)fn);
 }
 
+void sk_key_interceptor_set_enabled(bool enabled) {
+  key_interceptor_set_enabled(enabled);
+}
+
 void sk_timer_every(double seconds, void (*callback)(void)) {
   run_every_start(seconds, callback);
 }

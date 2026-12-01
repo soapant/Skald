@@ -12,6 +12,7 @@ bool key_is_super_pressed(void);
 typedef bool (*KeyInterceptorFn)(const PopupKeyEvent *key);
 
 void key_register_interceptor(KeyInterceptorFn fn);
+void key_interceptor_set_enabled(bool enabled);
 void key_purge_interceptor_owner(const char *path_a, const char *path_b);
 bool key_invoke_interceptor(const PopupKeyEvent *key);
 

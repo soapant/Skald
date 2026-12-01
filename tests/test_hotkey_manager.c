@@ -8,6 +8,7 @@
 #include "core/skapi.h"
 #include "core/types.h"
 #include "helpers/helpers_hotkey.h"
+#include "helpers/helpers_key.h"
 
 #define TEST_VK_A 0xF0
 #define TEST_VK_B 0xF1
@@ -205,6 +206,31 @@ TEST(query_accessors_return_independent_copies) {
   ASSERT_TRUE(hotkey_unregister_internal(0xF8, 0));
 }
 
+static bool key_interceptor_cb(const PopupKeyEvent *key) {
+  (void)key;
+  return true;
+}
+
+TEST(key_interceptor_set_enabled_is_safe_without_registration) {
+  sk_key_register_interceptor(NULL);
+  sk_key_interceptor_set_enabled(true);
+  ASSERT_FALSE(key_invoke_interceptor(NULL));
+  sk_key_interceptor_set_enabled(false);
+  ASSERT_FALSE(key_invoke_interceptor(NULL));
+  sk_key_interceptor_set_enabled(true);
+  ASSERT_FALSE(key_invoke_interceptor(NULL));
+}
+
+TEST(key_interceptor_set_enabled_toggles_registered_callback) {
+  sk_key_register_interceptor(key_interceptor_cb);
+  ASSERT_TRUE(key_invoke_interceptor(NULL));
+  sk_key_interceptor_set_enabled(false);
+  ASSERT_FALSE(key_invoke_interceptor(NULL));
+  sk_key_interceptor_set_enabled(true);
+  ASSERT_TRUE(key_invoke_interceptor(NULL));
+  sk_key_register_interceptor(NULL);
+}
+
 int main(void) {
   RUN(register_and_drain_ud_callback);
   RUN(register_and_drain_legacy_callback);
@@ -217,5 +243,7 @@ int main(void) {
   RUN(direct_execute_ignores_os_context_filters);
   RUN(sk_execute_hotkey_dispatches_callback);
   RUN(query_accessors_return_independent_copies);
+  RUN(key_interceptor_set_enabled_is_safe_without_registration);
+  RUN(key_interceptor_set_enabled_toggles_registered_callback);
   return TEST_SUMMARY() != 0 ? 1 : 0;
 }

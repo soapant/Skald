@@ -436,7 +436,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_vslider_place(...)                                                  \
   ski_slider_place(&(SkSlider){                                                \
       .border = true, __VA_ARGS__, .orientation = SLIDER_VERTICAL})
-#define sk_text_draw(...)                                                  \
+#define sk_text_draw(...)                                                      \
   ski_text_draw(&(SkTextSpec){.color = COLOR_AUTO, __VA_ARGS__})
 #define sk_text_draw_centered(...)                                             \
   ski_text_draw_centered(&(SkTextCenteredSpec){__VA_ARGS__})
@@ -448,14 +448,14 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define sk_listbox_begin(...) ski_listbox_begin(&(SkList){__VA_ARGS__})
 #define sk_widget(...) sk_widget_create(&(SkWidgetSpec){__VA_ARGS__})
 #define sk_rect_draw(...)                                                      \
-  ski_rect_draw(&(DrawRect){.color = COLOR_AUTO, .border = EnableBorders,  \
-                            __VA_ARGS__})
+  ski_rect_draw(                                                               \
+      &(DrawRect){.color = COLOR_AUTO, .border = EnableBorders, __VA_ARGS__})
 #define sk_triangle_draw(...)                                                  \
-  ski_triangle_draw(&(SkTriangle){.color = COLOR_AUTO,                   \
-                                    .border = EnableBorders, __VA_ARGS__})
-#define sk_line_draw(...)                                                  \
+  ski_triangle_draw(&(SkTriangle){                                             \
+      .color = COLOR_AUTO, .border = EnableBorders, __VA_ARGS__})
+#define sk_line_draw(...)                                                      \
   ski_line_draw(&(SkLine){.color = COLOR_AUTO, __VA_ARGS__})
-#define sk_circle_draw(...)                                                \
+#define sk_circle_draw(...)                                                    \
   ski_circle_draw(&(SkCircle){.color = COLOR_AUTO, __VA_ARGS__})
 #define sk_scroll_area_begin(...)                                              \
   ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
@@ -471,7 +471,7 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
 #define SK_MOUSE_WHEEL 8
 #define sk_cc_entry_add(...) ski_cc_entry_add(&(SkCcEntrySpec){__VA_ARGS__})
 #define sk_feature_add(...) sk_cc_entry_add(.type = "Feature", __VA_ARGS__)
-#define sk_settings_entry_add_spec(...)                                             \
+#define sk_settings_entry_add_spec(...)                                        \
   sk_settings_entry_add(&(SkSettingsEntrySpec){__VA_ARGS__})
 #define SK_SETTINGS_EDITBOX_X_OFFSET_DEFAULT SETTINGS_EDITBOX_X_OFFSET_DEFAULT
 #define SK_SETTINGS_EDITBOX_INVALID ((SkSettingsEditboxGroup){-1, -1})
@@ -1410,6 +1410,7 @@ void sk_event_register(SkEvent event, void (*cb)(void));
 void sk_event_unregister(SkEvent event, void (*cb)(void));
 
 void sk_key_register_interceptor(SkKeyInterceptorFn fn);
+void sk_key_interceptor_set_enabled(bool enabled);
 
 void sk_prompt_close(void);
 
@@ -1438,7 +1439,6 @@ int sk_sqlite3_prepare(sqlite3 *db, const char *zSql, int nByte,
 int sk_sqlite3_prepare_v2(sqlite3 *db, const char *zSql, int nByte,
                           sqlite3_stmt **ppStmt, const char **pzTail);
 
-
 int sk_sqlite3_step(sqlite3_stmt *pStmt);
 int sk_sqlite3_finalize(sqlite3_stmt *pStmt);
 int sk_sqlite3_reset(sqlite3_stmt *pStmt);
@@ -1449,10 +1449,10 @@ int sk_sqlite3_bind_parameter_index(sqlite3_stmt *pStmt, const char *zName);
 int sk_sqlite3_bind_int(sqlite3_stmt *pStmt, int i, int iValue);
 int sk_sqlite3_bind_int64(sqlite3_stmt *pStmt, int i, sqlite3_int64 iValue);
 int sk_sqlite3_bind_double(sqlite3_stmt *pStmt, int i, double rValue);
-int sk_sqlite3_bind_text(sqlite3_stmt *pStmt, int i, const char *zData, int nData,
-                         void (*xDel)(void *));
-int sk_sqlite3_bind_blob(sqlite3_stmt *pStmt, int i, const void *zData, int nData,
-                         void (*xDel)(void *));
+int sk_sqlite3_bind_text(sqlite3_stmt *pStmt, int i, const char *zData,
+                         int nData, void (*xDel)(void *));
+int sk_sqlite3_bind_blob(sqlite3_stmt *pStmt, int i, const void *zData,
+                         int nData, void (*xDel)(void *));
 int sk_sqlite3_bind_null(sqlite3_stmt *pStmt, int i);
 int sk_sqlite3_bind_zeroblob(sqlite3_stmt *pStmt, int i, int n);
 
