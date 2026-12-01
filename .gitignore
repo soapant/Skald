@@ -18,3 +18,4 @@ features/*
 !features/clipboard_history
 !features/window_management
 /ISSUES.md
+/perf.data

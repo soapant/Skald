@@ -685,24 +685,17 @@ static bool file_walk_push(ListOfFiles *list_of_files, const char *full_path,
   memcpy(item->path, full_path, plen);
   item->path[plen] = '\0';
 
-  char clean_name[256];
-  size_t nlen = strlen(entry_name);
-  if (nlen >= sizeof(clean_name))
-    nlen = sizeof(clean_name) - 1;
-  memcpy(clean_name, entry_name, nlen);
-  clean_name[nlen] = '\0';
+  size_t clen = strlen(entry_name);
+  if (clen >= sizeof(item->name))
+    clen = sizeof(item->name) - 1;
+  memcpy(item->name, entry_name, clen);
+  item->name[clen] = '\0';
 
   if (strip_extension) {
-    char *dot = strrchr(clean_name, '.');
+    char *dot = strrchr(item->name, '.');
     if (dot)
       *dot = '\0';
   }
-
-  size_t clen = strlen(clean_name);
-  if (clen >= sizeof(item->name))
-    clen = sizeof(item->name) - 1;
-  memcpy(item->name, clean_name, clen);
-  item->name[clen] = '\0';
 
   list_of_files->count++;
   return true;
@@ -721,9 +714,10 @@ static bool file_walk_dir(const char *dir_path,
 
   char entry_name[512];
   bool is_dir = false;
+  size_t dl = strlen(dir_path);
   while (Platform_DirNext(it, entry_name, sizeof(entry_name), &is_dir)) {
     char full_path[MAX_PATH];
-    size_t dl = strlen(dir_path), el = strlen(entry_name);
+    size_t el = strlen(entry_name);
     if (dl + 1 + el + 1 > sizeof(full_path))
       continue;
     memcpy(full_path, dir_path, dl);

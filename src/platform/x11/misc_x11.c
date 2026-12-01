@@ -3,6 +3,7 @@
 #include "helpers/x11/raw_misc_x11.h"
 #include "helpers/x11/env_helpers_x11.h"
 #include "deps/log.h"
+#include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "wm/wm.h"
@@ -375,16 +376,21 @@ bool Platform_DirNext(DirIter *it, char *name_out, size_t name_cap,
   while ((ent = readdir(it->dh)) != NULL) {
     if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0)
       continue;
-    snprintf(name_out, name_cap, "%s", ent->d_name);
-    char full[MAX_PATH];
-    size_t dl = strlen(it->dir), el = strlen(ent->d_name);
-    if (dl + 1 + el + 1 > sizeof(full))
-      continue;
-    memcpy(full, it->dir, dl);
-    full[dl] = '/';
-    memcpy(full + dl + 1, ent->d_name, el + 1);
-    struct stat st;
-    *is_dir_out = (stat(full, &st) == 0 && S_ISDIR(st.st_mode));
+    size_t el = strlen(ent->d_name);
+    size_t copy_len = el;
+    if (copy_len >= name_cap)
+      copy_len = name_cap - 1;
+    memcpy(name_out, ent->d_name, copy_len);
+    name_out[copy_len] = '\0';
+    if (ent->d_type == DT_DIR) {
+      *is_dir_out = true;
+    } else if (ent->d_type != DT_UNKNOWN && ent->d_type != DT_LNK) {
+      *is_dir_out = false;
+    } else {
+      struct stat st;
+      *is_dir_out = fstatat(dirfd(it->dh), ent->d_name, &st, 0) == 0 &&
+                    S_ISDIR(st.st_mode);
+    }
     return true;
   }
   return false;
