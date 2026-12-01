@@ -777,8 +777,11 @@ bool Platform_DrawRectRaw(DrawRectRawSpec spec) {
       bottom_h = y + h + t - bottom_y;
     int mid_y = y + top_h;
     int mid_h = bottom_y - mid_y;
-    XftDrawRect(g_draw_xd, &col, x, y - t, w, t);
-    XftDrawRect(g_draw_xd, &col, x, y + h, w, t);
+    int hw = w - 2 * r;
+    if (hw > 0) {
+      XftDrawRect(g_draw_xd, &col, x + r, y - t, hw, t);
+      XftDrawRect(g_draw_xd, &col, x + r, y + h, hw, t);
+    }
     if (mid_h > 0) {
       XftDrawRect(g_draw_xd, &col, x - t, mid_y, t, mid_h);
       XftDrawRect(g_draw_xd, &col, x + w, mid_y, t, mid_h);

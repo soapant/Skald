@@ -111,6 +111,7 @@ typedef struct {
   int count;
   bool (*filter_match)(const char *item, const char *filter);
   int (*item_rank)(int item_index);
+  bool (*item_selectable)(int item_index);
 } SkPopulateListbox;
 
 typedef struct {

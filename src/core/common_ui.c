@@ -280,7 +280,8 @@ populate_item_matches(const char *search_text, const char *clean_filter,
 
 static int populate_filter(ListBox *lb, const char **items, int item_count,
                            const char *clean_filter,
-                           bool (*filter_match)(const char *, const char *)) {
+                           bool (*filter_match)(const char *, const char *),
+                           bool (*item_selectable)(int item_index)) {
   int total_matches = 0;
   if (!listbox_info_ensure_matches(lb, item_count))
     return 0;
@@ -288,10 +289,13 @@ static int populate_filter(ListBox *lb, const char **items, int item_count,
   for (int i = 0; i < item_count; i++) {
     if (!items[i])
       continue;
+    bool selectable = !item_selectable || item_selectable(i);
     if (empty_filter) {
       lb->matching_indices[total_matches++] = i;
       continue;
     }
+    if (!selectable)
+      continue;
     if (populate_item_matches(items[i], clean_filter, filter_match)) {
       lb->matching_indices[total_matches++] = i;
     }
@@ -301,8 +305,20 @@ static int populate_filter(ListBox *lb, const char **items, int item_count,
 
 static void populate_rank_matches(ListBox *lb, const char **items,
                                   const char *clean_filter, int total_matches,
-                                  int (*item_rank)(int item_index)) {
-  if (clean_filter[0] == '\0' || total_matches <= 1)
+                                  int (*item_rank)(int item_index),
+                                  bool (*item_selectable)(int item_index)) {
+  bool has_nonselectable = false;
+  if (item_selectable) {
+    for (int i = 0; i < total_matches; i++) {
+      if (!item_selectable(lb->matching_indices[i])) {
+        has_nonselectable = true;
+        break;
+      }
+    }
+  }
+  if (clean_filter[0] == '\0' && !has_nonselectable && !item_rank)
+    return;
+  if (total_matches <= 1)
     return;
   int *scores = (int *)malloc((size_t)total_matches * sizeof(*scores));
   if (!scores)
@@ -310,7 +326,9 @@ static void populate_rank_matches(ListBox *lb, const char **items,
   for (int i = 0; i < total_matches; i++) {
     int idx = lb->matching_indices[i];
     const char *txt = items[idx] ? items[idx] : "";
-    if (fuzzy_match(txt, clean_filter))
+    if (clean_filter[0] == '\0')
+      scores[i] = i;
+    else if (fuzzy_match(txt, clean_filter))
       scores[i] = fuzzy_score(txt, clean_filter);
     else
       scores[i] = 500 + levenshtein(txt, clean_filter) * 20;
@@ -346,7 +364,8 @@ static void populate_ensure_matches(ListBox *lb, int item_count,
 }
 
 static void populate_build_cache(ListBox *lb, const char **items,
-                                 int total_matches) {
+                                 int total_matches,
+                                 bool (*item_selectable)(int item_index)) {
   lb->item_count = 0;
   if (total_matches <= 0)
     return;
@@ -360,6 +379,8 @@ static void populate_build_cache(ListBox *lb, const char **items,
       continue;
     if (!listbox_info_set_row(lb, lb->item_count, items[raw_data_index]))
       continue;
+    listbox_info_set_row_selectable(lb, lb->item_count,
+                                    !item_selectable || item_selectable(raw_data_index));
     lb->item_count++;
   }
 }
@@ -372,10 +393,17 @@ static void populate_update_ui(ListBox *lb, int total_matches,
   size_t cmp =
       flen + 1 < sizeof(lb->last_filter) ? flen + 1 : sizeof(lb->last_filter);
   bool same_filter = has_filter && strncmp(lb->last_filter, filter, cmp) == 0;
+  int first_sel = -1, last_sel = -1;
+  for (int i = 0; i < total_matches; i++) {
+    if (listbox_info_row_selectable(lb, i)) {
+      if (first_sel < 0) first_sel = i;
+      last_sel = i;
+    }
+  }
   if (total_matches != 0 && has_filter && !same_filter) {
-    UI_SetSelection(lb, 0);
+    UI_SetSelection(lb, first_sel);
   } else if (lb->selected_index >= total_matches) {
-    UI_SetSelection(lb, total_matches > 0 ? total_matches - 1 : -1);
+    UI_SetSelection(lb, last_sel);
   } else if (lb->selected_index >= 0) {
     UI_NavigateTo(lb, lb->selected_index);
   } else {
@@ -399,7 +427,8 @@ void populate_listbox(PopulateListbox *argspec) {
                                .items = argspec->items,
                                .item_count = argspec->item_count,
                                .filter_match = argspec->filter_match,
-                               .item_rank = NULL});
+                               .item_rank = argspec->item_rank,
+                               .item_selectable = argspec->item_selectable});
 }
 
 void populate_listbox_ranked(PopulateListboxRanked *argspec) {
@@ -420,15 +449,15 @@ void populate_listbox_ranked(PopulateListboxRanked *argspec) {
 
   total_matches =
       populate_filter(argspec->lb, argspec->items, argspec->item_count,
-                      clean_filter, argspec->filter_match);
+                      clean_filter, argspec->filter_match, argspec->item_selectable);
 
   populate_rank_matches(argspec->lb, argspec->items, clean_filter,
-                        total_matches, argspec->item_rank);
+                        total_matches, argspec->item_rank, argspec->item_selectable);
 
   populate_ensure_matches(argspec->lb, argspec->item_count, clean_filter,
                           &total_matches);
 
-  populate_build_cache(argspec->lb, argspec->items, total_matches);
+  populate_build_cache(argspec->lb, argspec->items, total_matches, argspec->item_selectable);
 
   populate_update_ui(argspec->lb, total_matches, argspec->filter);
 

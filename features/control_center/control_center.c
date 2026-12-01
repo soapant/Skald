@@ -1153,6 +1153,9 @@ static bool cc_calc_build_label(const char *filter) {
 }
 
 static const char *cc_names[MAX_VISIBLE_ITEMS + 1];
+static bool cc_disp_selectable[MAX_VISIBLE_ITEMS + 1];
+static bool cc_disp_header[MAX_VISIBLE_ITEMS + 1];
+static int cc_disp_rank[MAX_VISIBLE_ITEMS + 1];
 static int cc_width, cc_height;
 static char cc_selected_text[256];
 
@@ -1184,10 +1187,53 @@ static bool cc_filter_match(const char *item, const char *filter) {
   return alias && sk_string_contains_ci(alias, filter);
 }
 
-static int cc_item_rank(int index) {
-  if (index < 0 || index >= cc_entry_total())
+static bool cc_type_eq(const char *a, const char *b) {
+  return a && b && sk_string_equals_ci(a, b);
+}
+
+static int cc_group_rank(const char *type) {
+  if (!type || !type[0])
+    return 9;
+  if (cc_type_eq(type, "Command"))
+    return 0;
+  if (cc_type_eq(type, "Feature"))
     return 1;
-  return strcmp(cc_entries[index].type, "Feature") == 0 ? 0 : 1;
+  if (cc_type_eq(type, "Application"))
+    return 2;
+  if (cc_type_eq(type, "QuickLink") || cc_type_eq(type, "Quicklink"))
+    return 3;
+  if (cc_type_eq(type, "Shortcut"))
+    return 4;
+  return 5;
+}
+
+static const char *cc_group_label(const char *type) {
+  int r = cc_group_rank(type);
+  switch (r) {
+  case 0: return "Commands";
+  case 1: return "Features";
+  case 2: return "Applications";
+  case 3: return "Quicklinks";
+  case 4: return "Shortcuts";
+  default: return type && type[0] ? type : "Other";
+  }
+}
+
+static bool cc_disp_item_selectable(int item_index) {
+  if (item_index < 0 || item_index >= MAX_VISIBLE_ITEMS + 1)
+    return true;
+  return cc_disp_selectable[item_index];
+}
+
+static int cc_disp_item_rank(int item_index) {
+  if (item_index < 0 || item_index >= MAX_VISIBLE_ITEMS + 1)
+    return 999;
+  return cc_disp_rank[item_index];
+}
+
+static bool cc_fallback_selectable(int item_index) {
+  (void)item_index;
+  return true;
 }
 
 static void cc_launcher_refresh(PromptState *state) {
@@ -1200,24 +1246,67 @@ static void cc_launcher_refresh(PromptState *state) {
   }
 
   int total = cc_entry_total();
-  int n = total < MAX_VISIBLE_ITEMS ? total : MAX_VISIBLE_ITEMS;
-  for (int i = 0; i < n; i++)
-    cc_names[i] = cc_entries[i].label;
-  if (n < MAX_VISIBLE_ITEMS && cc_calc_build_label(state->eb->filter))
-    cc_names[n++] = cc_calc_label;
+  int order[MAX_VISIBLE_ITEMS];
+  int nentries = total < MAX_VISIBLE_ITEMS ? total : MAX_VISIBLE_ITEMS;
+  for (int i = 0; i < nentries; i++)
+    order[i] = i;
+  for (int i = 1; i < nentries; i++) {
+    int v = order[i], j = i - 1;
+    int rv = cc_group_rank(cc_entries[v].type);
+    while (j >= 0 && cc_group_rank(cc_entries[order[j]].type) > rv) {
+      order[j + 1] = order[j];
+      j--;
+    }
+    order[j + 1] = v;
+  }
 
-  sk_listbox_populate(.lb = state->lb, .filter = state->eb->filter,
+  int n = 0;
+  int last_group = -1;
+  for (int oi = 0; oi < nentries && n < MAX_VISIBLE_ITEMS; oi++) {
+    int i = order[oi];
+    const CcEntry *e = &cc_entries[i];
+    int gr = cc_group_rank(e->type);
+    if (gr != last_group) {
+      if (n < MAX_VISIBLE_ITEMS) {
+        cc_names[n] = cc_group_label(e->type);
+        cc_disp_selectable[n] = false;
+        cc_disp_header[n] = true;
+        cc_disp_rank[n] = gr * 10;
+        n++;
+      }
+      last_group = gr;
+    }
+    if (n < MAX_VISIBLE_ITEMS) {
+      cc_names[n] = e->label;
+      cc_disp_selectable[n] = true;
+      cc_disp_header[n] = false;
+      cc_disp_rank[n] = gr * 10 + 1;
+      n++;
+    }
+  }
+  if (n < MAX_VISIBLE_ITEMS && cc_calc_build_label(state->eb ? state->eb->filter : "")) {
+    cc_names[n] = cc_calc_label;
+    cc_disp_selectable[n] = true;
+    cc_disp_header[n] = false;
+    cc_disp_rank[n] = 5;
+    n++;
+  }
+
+  sk_listbox_populate(.lb = state->lb, .filter = state->eb ? state->eb->filter : "",
                       .items = cc_names, .count = n,
                       .filter_match = cc_filter_match,
-                      .item_rank = cc_item_rank);
+                      .item_rank = cc_disp_item_rank,
+                      .item_selectable = cc_disp_item_selectable);
 
   if (state->lb->total_matches == 0 && n < MAX_VISIBLE_ITEMS) {
     CcEntry *fallback = cc_add_fallback();
     if (fallback) {
       cc_fallback_entry = fallback;
       cc_names[n] = fallback->label;
+      cc_disp_selectable[n] = true;
+      cc_disp_header[n] = false;
       sk_listbox_populate(.lb = state->lb, .filter = "", .items = &cc_names[n],
-                          .count = 1);
+                          .count = 1, .item_selectable = cc_fallback_selectable);
     }
   }
 }
@@ -1264,6 +1353,17 @@ static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
 
 static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
                         int type_x) {
+  if (!ctx->selectable) {
+    if (!ctx->text || !ctx->text[0])
+      return;
+    int sz = FontSize - 4;
+    if (sz < 10)
+      sz = 10;
+    sk_text_draw(.x = ctx->x + CC_ITEM_TEXT_X, .y = ctx->y + ctx->h - sz - 4,
+                 .text = ctx->text, .align = "LEFT", .pad = 0,
+                 .font_size = sz, .color = CC_TYPE_COLOR);
+    return;
+  }
   const CcEntry *e = cc_entry_for_row(lb, row);
   if (!e)
     e = cc_find(ctx->text);
