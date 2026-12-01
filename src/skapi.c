@@ -157,22 +157,28 @@ bool sk_clipboard_copy_file_path(const char *path) {
   return clipboard_set_path(path);
 }
 
-bool ski_dir_scan(const SkDirScanSpec *spec) {
-
-  if (!spec || !spec->dir_path || !spec->out)
-    return false;
+ListOfFiles ski_dir_scan(const SkDirScanSpec *spec) {
+  ListOfFiles out = {0};
+  if (!spec || !spec->dir_path)
+    return out;
 
   char expanded_dir[MAX_PATH];
   if (!expand_path(spec->dir_path, expanded_dir, sizeof(expanded_dir)))
-    return false;
+    return out;
   const char *dir_path = expanded_dir;
-  return file_walk_all_files_from_dir(&(FileWalkAllFilesFromDir){
-      .dir_path = dir_path,
-      .list_of_allowed_extensions = spec->allowed_extensions,
-      .list_of_files = spec->out,
-      .list_of_names_to_ignore = spec->names_to_ignore,
-      .strip_extension = spec->strip_extension,
-      .max_depth = spec->max_depth});
+  if (!file_walk_all_files_from_dir(&(FileWalkAllFilesFromDir){
+          .dir_path = dir_path,
+          .list_of_allowed_extensions = spec->allowed_extensions,
+          .list_of_files = &out,
+          .list_of_names_to_ignore = spec->names_to_ignore,
+          .strip_extension = spec->strip_extension,
+          .max_depth = spec->max_depth})) {
+    free(out.files);
+    out.files = NULL;
+    out.count = 0;
+    out.capacity = 0;
+  }
+  return out;
 }
 
 char *sk_file_find_in_dir(const char *directory, const char *search_string) {

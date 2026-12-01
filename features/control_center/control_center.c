@@ -140,9 +140,12 @@ static CcEntry *cc_entry_add(const char *label, const char *type,
     if (sk_string_equals_ci(cc_entries[i].label, label)) {
       CcEntry *e = &cc_entries[i];
       cc_copy(e->label, sizeof(e->label), label);
-      if (type && type[0]) cc_copy(e->type, sizeof(e->type), type);
-      if (payload) e->payload = payload;
-      if (icon && icon[0]) cc_copy(e->icon, sizeof(e->icon), icon);
+      if (type && type[0])
+        cc_copy(e->type, sizeof(e->type), type);
+      if (payload)
+        e->payload = payload;
+      if (icon && icon[0])
+        cc_copy(e->icon, sizeof(e->icon), icon);
       return e;
     }
   }
@@ -214,7 +217,8 @@ static const CcEntry *cc_entry_for_row(const ListBox *lb, int row) {
   if (!lb || row < 0 || row >= lb->item_count)
     return NULL;
   const char *text = lb->items ? lb->items[row] : NULL;
-  if (cc_fallback_entry && text && sk_string_equals_ci(text, cc_fallback_entry->label))
+  if (cc_fallback_entry && text &&
+      sk_string_equals_ci(text, cc_fallback_entry->label))
     return cc_fallback_entry;
   return cc_find(text);
 }
@@ -475,10 +479,33 @@ static void cc_apps_save_cache(void) {
   free(lines);
 }
 
+static bool cc_append_files(ListOfFiles *out, const ListOfFiles *part) {
+  if (!out || !part || part->count == 0)
+    return true;
+  size_t needed = out->count + part->count;
+  if (needed > out->capacity) {
+    size_t capacity = out->capacity ? out->capacity : 8;
+    while (capacity < needed)
+      capacity *= 2;
+    FileItem *files =
+        (FileItem *)realloc(out->files, capacity * sizeof(FileItem));
+    if (!files)
+      return false;
+    out->files = files;
+    out->capacity = capacity;
+  }
+  memcpy(out->files + out->count, part->files, part->count * sizeof(FileItem));
+  out->count = needed;
+  return true;
+}
+
 static void cc_scan_dir(const char *path, int depth, char **allowed,
                         ListOfFiles *out) {
-  sk_dir_scan(.dir_path = path, .allowed_extensions = allowed, .out = out,
-              .strip_extension = true, .max_depth = depth);
+  SkListOfFiles part =
+      sk_dir_scan(.dir_path = path, .allowed_extensions = allowed,
+                  .strip_extension = true, .max_depth = depth);
+  cc_append_files(out, &part);
+  sk_file_list_free(&part);
 }
 
 #if defined(__linux__)
@@ -1209,10 +1236,14 @@ static int cc_group_rank(const char *type) {
 static const char *cc_group_label(const char *type) {
   int r = cc_group_rank(type);
   switch (r) {
-  case 3: return "Applications";
-  case 2: return "Quicklinks";
-  case 1: return "Features";
-  default: return "Commands";
+  case 3:
+    return "Applications";
+  case 2:
+    return "Quicklinks";
+  case 1:
+    return "Features";
+  default:
+    return "Commands";
   }
 }
 
@@ -1281,7 +1312,8 @@ static void cc_launcher_refresh(PromptState *state) {
       n++;
     }
   }
-  if (n < MAX_VISIBLE_ITEMS && cc_calc_build_label(state->eb ? state->eb->filter : "")) {
+  if (n < MAX_VISIBLE_ITEMS &&
+      cc_calc_build_label(state->eb ? state->eb->filter : "")) {
     cc_names[n] = cc_calc_label;
     cc_disp_selectable[n] = true;
     cc_disp_header[n] = false;
@@ -1289,7 +1321,8 @@ static void cc_launcher_refresh(PromptState *state) {
     n++;
   }
 
-  sk_listbox_populate(.lb = state->lb, .filter = state->eb ? state->eb->filter : "",
+  sk_listbox_populate(.lb = state->lb,
+                      .filter = state->eb ? state->eb->filter : "",
                       .items = cc_names, .count = n,
                       .filter_match = cc_filter_match,
                       .item_rank = cc_disp_item_rank,
@@ -1303,7 +1336,8 @@ static void cc_launcher_refresh(PromptState *state) {
       cc_disp_selectable[n] = true;
       cc_disp_header[n] = false;
       sk_listbox_populate(.lb = state->lb, .filter = "", .items = &cc_names[n],
-                          .count = 1, .item_selectable = cc_fallback_selectable);
+                          .count = 1,
+                          .item_selectable = cc_fallback_selectable);
     }
   }
 }
@@ -1353,9 +1387,10 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   if (!ctx->selectable) {
     if (!ctx->text || !ctx->text[0])
       return;
-    sk_text_draw(.x = ctx->x + CC_ITEM_TEXT_X, .y = ctx->y + ctx->h - FontSize - 16,
-                 .text = ctx->text, .align = "LEFT", .pad = 0,
-                 .color = sk_color_lerp(COLOR_BG,SK_WHITE,0.4f));
+    sk_text_draw(.x = ctx->x + CC_ITEM_TEXT_X,
+                 .y = ctx->y + ctx->h - FontSize - 16, .text = ctx->text,
+                 .align = "LEFT", .pad = 0,
+                 .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.4f));
     return;
   }
   const CcEntry *e = cc_entry_for_row(lb, row);
@@ -1396,8 +1431,10 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   }
 
   bool is_app = cc_type_eq(e->type, "Application");
-  bool is_quick = cc_type_eq(e->type, "QuickLink") || cc_type_eq(e->type, "Quicklink");
-  const char *right_label = is_app ? "Application" : (is_quick ? "Quicklink" : CC_TYPE_LABEL);
+  bool is_quick =
+      cc_type_eq(e->type, "QuickLink") || cc_type_eq(e->type, "Quicklink");
+  const char *right_label =
+      is_app ? "Application" : (is_quick ? "Quicklink" : CC_TYPE_LABEL);
   int right_w = sk_text_width(right_label, FontSize);
 
   char hotkey[64];
@@ -1421,7 +1458,8 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     }
   }
 
-  if (!is_app && !is_quick && e->type[0] && !cc_type_eq(e->type, "Command") && !cc_type_eq(e->type, "Feature")) {
+  if (!is_app && !is_quick && e->type[0] && !cc_type_eq(e->type, "Command") &&
+      !cc_type_eq(e->type, "Feature")) {
     int tag_size = FontSize - CC_TYPE_SIZE_DELTA;
     if (tag_size < 8)
       tag_size = FontSize;
@@ -1715,8 +1753,9 @@ static void cc_reload(void) {
     snprintf(msg, sizeof(msg), "Reloaded %d Feature%s, %d Failed", features,
              features == 1 ? "" : "s", failed);
   else if (failed > 0 && config)
-    snprintf(msg, sizeof(msg), "Reload Failed For %d Feature%s, Config Reloaded",
-             failed, failed == 1 ? "" : "s");
+    snprintf(msg, sizeof(msg),
+             "Reload Failed For %d Feature%s, Config Reloaded", failed,
+             failed == 1 ? "" : "s");
   else if (failed > 0)
     snprintf(msg, sizeof(msg), "Reload Failed For %d Feature%s", failed,
              failed == 1 ? "" : "s");

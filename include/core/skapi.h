@@ -58,6 +58,7 @@ typedef PromptSpec SkPromptSpec;
 typedef void *SkLibrary;
 typedef void *SkThread;
 typedef void *SkMutex;
+typedef ListOfFiles SkListOfFiles;
 typedef CcEntrySpec SkCcEntrySpec;
 typedef SettingsEntry SkSettingsEntry;
 typedef SettingsCheckbox SkSettingsCheckbox;
@@ -98,7 +99,6 @@ typedef struct {
 typedef struct {
   const char *dir_path;
   char **allowed_extensions;
-  ListOfFiles *out;
   char **names_to_ignore;
   bool strip_extension;
   int max_depth;
@@ -623,7 +623,7 @@ unsigned long long sk_net_rx_bytes_over(double seconds);
 
 char *sk_file_find_in_dir(const char *directory, const char *search_string);
 
-bool ski_dir_scan(const SkDirScanSpec *spec);
+ListOfFiles ski_dir_scan(const SkDirScanSpec *spec);
 
 SkStringList sk_file_read_lines(const char *filepath);
 
