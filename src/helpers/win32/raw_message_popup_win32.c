@@ -180,7 +180,7 @@ LRESULT CALLBACK win32_display_message_proc(HWND hwnd, UINT msg, WPARAM wParam,
         if (wide) {
           RECT calcRect = textRect;
           DrawTextW(dc, wide, wlen, &calcRect,
-                    DT_CENTER | DT_WORDBREAK | DT_CALCRECT);
+                    DT_CENTER | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
 
           int textHeight = calcRect.bottom - calcRect.top;
           int availableHeight = rect.bottom - rect.top;
@@ -189,7 +189,8 @@ LRESULT CALLBACK win32_display_message_proc(HWND hwnd, UINT msg, WPARAM wParam,
           if (textRect.bottom > rect.bottom - MSG_BOTTOM_CLIP)
             textRect.bottom = rect.bottom - MSG_BOTTOM_CLIP;
 
-          DrawTextW(dc, wide, wlen, &textRect, DT_CENTER | DT_WORDBREAK);
+          DrawTextW(dc, wide, wlen, &textRect,
+                    DT_CENTER | DT_WORDBREAK | DT_NOPREFIX);
           free(wide);
         }
       }
@@ -345,8 +346,10 @@ void win32_msg_hover_present(HoverMessage spec) {
   HWND existing = hover_msg_hwnd;
   if (hover_key[0] && strcmp(hover_key, key) == 0 && existing &&
       IsWindow(existing)) {
-    SetWindowPos(existing, HWND_TOPMOST, center_x - win32_msg_w / 2,
-                 center_y - win32_msg_h / 2, win32_msg_w, win32_msg_h,
+    int nx = center_x - win32_msg_w / 2;
+    int ny = center_y - win32_msg_h / 2;
+    win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx, .y = &ny, .w = win32_msg_w, .h = win32_msg_h, .cx = center_x, .cy = center_y});
+    SetWindowPos(existing, HWND_TOPMOST, nx, ny, win32_msg_w, win32_msg_h,
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
     FadeWindowData *hd =
         (FadeWindowData *)GetWindowLongPtrA(existing, GWLP_USERDATA);
@@ -400,8 +403,10 @@ void win32_msg_hover_present(HoverMessage spec) {
   HWND hw = hover_msg_hwnd;
   if (hw && IsWindow(hw)) {
     KillTimer(hw, 999);
-    SetWindowPos(hw, HWND_TOPMOST, center_x - winWidth / 2,
-                 center_y - winHeight / 2, winWidth, winHeight,
+    int nx = center_x - winWidth / 2;
+    int ny = center_y - winHeight / 2;
+    win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx, .y = &ny, .w = winWidth, .h = winHeight, .cx = center_x, .cy = center_y});
+    SetWindowPos(hw, HWND_TOPMOST, nx, ny, winWidth, winHeight,
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
     InvalidateRect(hw, NULL, TRUE);
   }

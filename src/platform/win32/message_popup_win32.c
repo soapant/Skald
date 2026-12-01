@@ -151,7 +151,10 @@ bool Platform_MessageSetText(const char *name, const char *text) {
   GetWindowRect(hwnd, &r);
   int cx = (r.left + r.right) / 2;
   int cy = (r.top + r.bottom) / 2;
-  SetWindowPos(hwnd, HWND_TOPMOST, cx - w / 2, cy - h / 2, w, h,
+  int nx = r.left;
+  int ny = r.top;
+  win32_msg_clamp_xy((Win32MsgClampXy){.x = &nx, .y = &ny, .w = w, .h = h, .cx = cx, .cy = cy});
+  SetWindowPos(hwnd, HWND_TOPMOST, nx, ny, w, h,
                SWP_NOACTIVATE | SWP_NOZORDER);
   win32_apply_rounded(&(Win32ApplyRounded){.hwnd = hwnd,
                                            .w = w,
@@ -167,6 +170,40 @@ void Platform_HoverMessageRelease(const char *key) {
 }
 
 void Platform_HoverMessage(HoverMessage spec) { win32_msg_hover_present(spec); }
+
+void win32_msg_clamp_xy(Win32MsgClampXy s) {
+  int *x = s.x;
+  int *y = s.y;
+  int w = s.w;
+  int h = s.h;
+  int wx = 0, wy = 0;
+  int ww = GetSystemMetrics(SM_CXSCREEN);
+  int wh = GetSystemMetrics(SM_CYSCREEN);
+  POINT pt;
+  pt.x = s.cx;
+  pt.y = s.cy;
+  HMONITOR hmon = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO mi;
+  mi.cbSize = sizeof(mi);
+  if (hmon && GetMonitorInfoA(hmon, &mi)) {
+    wx = mi.rcWork.left;
+    wy = mi.rcWork.top;
+    ww = mi.rcWork.right - mi.rcWork.left;
+    wh = mi.rcWork.bottom - mi.rcWork.top;
+  }
+  if (w > ww)
+    w = ww;
+  if (h > wh)
+    h = wh;
+  if (x && *x < wx)
+    *x = wx;
+  if (x && *x + w > wx + ww)
+    *x = wx + ww - w;
+  if (y && *y < wy)
+    *y = wy;
+  if (y && *y + h > wy + wh)
+    *y = wy + wh - h;
+}
 
 static int win32_msg_stack_adjust_y(int x, int y, int w, int h, int dir) {
   for (;;) {
@@ -351,6 +388,12 @@ void Platform_CreateDisplayMessageWindow(CreateDisplayMessageWindow spec) {
 
   int topLeftX = center_x - (winWidth / 2);
   int topLeftY = center_y - (winHeight / 2);
+  win32_msg_clamp_xy((Win32MsgClampXy){.x = &topLeftX,
+                                       .y = &topLeftY,
+                                       .w = winWidth,
+                                       .h = winHeight,
+                                       .cx = center_x,
+                                       .cy = center_y});
 
   POINT msgPt;
   msgPt.x = topLeftX + winWidth / 2;
