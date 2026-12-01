@@ -198,7 +198,8 @@ bool sk_process_launch_with_args_platform(const char *path, const char *args) {
   }
 }
 
-bool sk_process_launch_with_args_as_admin_platform(const char *path, const char *args) {
+bool sk_process_launch_with_args_as_admin_platform(const char *path,
+                                                   const char *args) {
   if (!path)
     return false;
   char expanded[MAX_PATH];
@@ -220,36 +221,6 @@ bool sk_process_launch_with_args_as_admin_platform(const char *path, const char 
     _exit(1);
   }
   return true;
-}
-
-char *sk_file_search_in_dir_platform(const char *directory,
-                                     const char *search_string) {
-  if (!directory || !search_string || strlen(search_string) == 0)
-    return NULL;
-  DIR *dir = opendir(directory);
-  if (!dir)
-    return NULL;
-  struct dirent *entry;
-  while ((entry = readdir(dir)) != NULL) {
-    if (entry->d_name[0] == '.' &&
-        (entry->d_name[1] == '\0' ||
-         (entry->d_name[1] == '.' && entry->d_name[2] == '\0')))
-      continue;
-    char full_path[MAX_PATH];
-    snprintf(full_path, sizeof(full_path), "%s/%s", directory, entry->d_name);
-    struct stat st;
-    if (stat(full_path, &st) != 0)
-      continue;
-    if (S_ISDIR(st.st_mode))
-      continue;
-    if (string_contains_ci(entry->d_name, search_string)) {
-      char *out = strdup(full_path);
-      closedir(dir);
-      return out;
-    }
-  }
-  closedir(dir);
-  return NULL;
 }
 
 static void *x11_timer_thread(void *arg) {

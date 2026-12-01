@@ -60,10 +60,9 @@ typedef struct SkRunAfterPayload {
 
 bool sk_timer_after_arm_platform(SkRunAfterPayload *payload);
 
-char *sk_file_search_in_dir_platform(const char *directory,
-                                     const char *search_string);
 bool sk_process_launch_with_args_platform(const char *path, const char *args);
-bool sk_process_launch_with_args_as_admin_platform(const char *path, const char *args);
+bool sk_process_launch_with_args_as_admin_platform(const char *path,
+                                                   const char *args);
 SkNetStatus sk_net_status_platform(void);
 int sk_net_interface_get_active_platform(char out[], size_t max_len);
 unsigned long long sk_net_rx_bytes_platform(void);

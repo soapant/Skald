@@ -621,8 +621,6 @@ unsigned long long sk_net_rx_bytes(void);
 
 unsigned long long sk_net_rx_bytes_over(double seconds);
 
-char *sk_file_find_in_dir(const char *directory, const char *search_string);
-
 ListOfFiles ski_dir_scan(const SkDirScanSpec *spec);
 
 SkStringList sk_file_read_lines(const char *filepath);

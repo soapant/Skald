@@ -107,7 +107,8 @@ bool sk_process_launch_with_args_platform(const char *path, const char *args) {
   return false;
 }
 
-bool sk_process_launch_with_args_as_admin_platform(const char *path, const char *args) {
+bool sk_process_launch_with_args_as_admin_platform(const char *path,
+                                                   const char *args) {
   if (!path)
     return false;
   char expanded[MAX_PATH];
@@ -133,36 +134,6 @@ bool sk_process_launch_with_args_as_admin_platform(const char *path, const char 
   if (!ok)
     log_warn("sk_launch_admin failed path='%s' err=%lu", path, GetLastError());
   return ok;
-}
-
-char *sk_file_search_in_dir_platform(const char *directory,
-                                     const char *search_string) {
-
-  char search_path[MAX_PATH];
-  snprintf(search_path, sizeof(search_path), "%s\\*", directory);
-
-  WIN32_FIND_DATAA find_data;
-  HANDLE hFind = FindFirstFileA(search_path, &find_data);
-
-  if (hFind == INVALID_HANDLE_VALUE) {
-    return NULL;
-  }
-
-  do {
-    if (find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-      continue;
-    }
-    if (string_contains_ci(find_data.cFileName, search_string)) {
-      char full_path[MAX_PATH];
-      snprintf(full_path, sizeof(full_path), "%s\\%s", directory,
-               find_data.cFileName);
-      FindClose(hFind);
-      return _strdup(full_path);
-    }
-  } while (FindNextFileA(hFind, &find_data));
-
-  FindClose(hFind);
-  return NULL;
 }
 
 static VOID CALLBACK win32_timer_trampoline(PVOID lpParam,

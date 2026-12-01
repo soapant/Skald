@@ -10,20 +10,14 @@ bool sk_timer_after_arm_platform(SkRunAfterPayload *payload) {
   return false;
 }
 
-char *sk_file_search_in_dir_platform(const char *directory,
-                                     const char *search_string) {
-  (void)directory;
-  (void)search_string;
-  return NULL;
-}
-
 bool sk_process_launch_with_args_platform(const char *path, const char *args) {
   (void)path;
   (void)args;
   return false;
 }
 
-bool sk_process_launch_with_args_as_admin_platform(const char *path, const char *args) {
+bool sk_process_launch_with_args_as_admin_platform(const char *path,
+                                                   const char *args) {
   (void)path;
   (void)args;
   return false;

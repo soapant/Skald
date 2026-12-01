@@ -181,18 +181,6 @@ ListOfFiles ski_dir_scan(const SkDirScanSpec *spec) {
   return out;
 }
 
-char *sk_file_find_in_dir(const char *directory, const char *search_string) {
-
-  if (!directory)
-    return NULL;
-
-  char expanded_dir[MAX_PATH];
-  if (!expand_path(directory, expanded_dir, sizeof(expanded_dir)))
-    return NULL;
-  directory = expanded_dir;
-  return sk_file_search_in_dir_platform(directory, search_string);
-}
-
 bool sk_process_launch(const char *path, const char *args) {
   if (!path) {
     return false;
