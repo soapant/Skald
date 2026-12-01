@@ -49,7 +49,7 @@ static const char *ret_kind(const char *line) {
     return "i";
   if (strncmp(b, "float", 5) == 0 || strncmp(b, "double", 6) == 0)
     return "f";
-  if (strchr(b, '*') && struct_name_for_type(b))
+  if (strchr(b, '*'))
     return "p";
   if (strncmp(b, "void", 4) == 0)
     return strchr(b, '*') != NULL ? "p" : "v";
@@ -84,6 +84,7 @@ typedef struct {
   char ret[NAME_SZ];
   char params[1024];
   bool varargs;
+  bool borrowed;
 } FuncDesc;
 
 static RetEntry rets[4096];
@@ -108,6 +109,12 @@ static void collect_rets(char lines[][LINE_SZ], int line_count) {
     char *p = work;
     while (*p && isspace((unsigned char)*p))
       p++;
+    bool borrowed = strncmp(p, "SKAPI_BORROWED_STRING", 21) == 0;
+    if (borrowed) {
+      p += 21;
+      while (*p && isspace((unsigned char)*p))
+        p++;
+    }
     if (*p == '#')
       continue;
     char *semi = strrchr(p, ';');
@@ -154,6 +161,7 @@ static void collect_rets(char lines[][LINE_SZ], int line_count) {
       FuncDesc *fd = &funcs[func_count++];
       snprintf(fd->name, NAME_SZ, "%s", name);
       snprintf(fd->ret, NAME_SZ, "%s", ret_text);
+      fd->borrowed = borrowed;
       int depth = 0;
       char *close_paren = NULL;
       for (char *q = open; *q; q++) {
@@ -1609,8 +1617,12 @@ static void gen_thunk(FILE *out, const FuncDesc *fd) {
     fprintf(out, "  lua_pushboolean(L, r != 0);\n");
   else if (strcmp(k, "i") == 0)
     fprintf(out, "  lua_pushinteger(L, (lua_Integer)r);\n");
-  else if (strcmp(k, "s") == 0)
-    fprintf(out, "  lua_pushstring(L, r ? r : \"\");\n");
+  else if (strcmp(k, "s") == 0) {
+    if (fd->borrowed || strncmp(fd->ret, "const ", 6) == 0)
+      fprintf(out, "  lua_pushstring(L, r ? r : \"\");\n");
+    else
+      fprintf(out, "  slua_push_owned_string(L, r);\n");
+  }
   else if (strcmp(k, "f") == 0)
     fprintf(out, "  lua_pushnumber(L, (double)r);\n");
   for (int i = 0; i < n; i++) {
@@ -2194,6 +2206,56 @@ static int gen_struct_header(void) {
     if (can_thunk(&funcs[i]))
       gen_thunk(out, &funcs[i]);
   gen_thunk_registry(out);
+  fprintf(out, "\nstatic const char *slua_generated_symbols[] = {\n");
+  for (int i = 0; i < func_count; i++)
+    fprintf(out, "  \"%s\",\n", funcs[i].name);
+  fprintf(out,
+          "  NULL,\n};\n\n"
+          "bool slua_symbol_known(const char *name) {\n"
+          "  if (!name || !name[0])\n"
+          "    return false;\n"
+          "  for (int i = 0; slua_generated_symbols[i]; i++)\n"
+          "    if (strcmp(name, slua_generated_symbols[i]) == 0)\n"
+          "      return true;\n"
+          "  return false;\n"
+          "}\n");
+  fprintf(out, "\nstatic const char *slua_borrowed_string_symbols[] = {\n");
+  for (int i = 0; i < func_count; i++) {
+    const FuncDesc *fd = &funcs[i];
+    if (strcmp(ret_kind(fd->ret), "s") != 0)
+      continue;
+    if (fd->borrowed || strncmp(fd->ret, "const ", 6) == 0)
+      fprintf(out, "  \"%s\",\n", fd->name);
+  }
+  fprintf(out,
+          "  NULL,\n};\n\n"
+          "bool slua_symbol_returns_borrowed_string(const char *name) {\n"
+          "  if (!name || !name[0])\n"
+          "    return true;\n"
+          "  for (int i = 0; slua_borrowed_string_symbols[i]; i++)\n"
+          "    if (strcmp(name, slua_borrowed_string_symbols[i]) == 0)\n"
+          "      return true;\n"
+          "  return false;\n"
+          "}\n");
+  fprintf(out,
+          "\ntypedef struct { const char *fn; int kind; } SluaFloatAdapter;\n"
+          "static const SluaFloatAdapter slua_float_adapters[] = {\n");
+  for (int i = 0; i < func_count; i++) {
+    const FuncDesc *fd = &funcs[i];
+    if (can_thunk(fd) || strcmp(ret_kind(fd->ret), "f") != 0)
+      continue;
+    ParamDesc ps[16];
+    int pn = parse_params(fd->params, ps);
+    int kind = -1;
+    if (pn == 2 && strchr(ps[0].type, '*') &&
+        strcmp(value_kind_for_type(ps[1].type), "i") == 0)
+      kind = 0;
+    else if (pn == 1 && strcmp(value_kind_for_type(ps[0].type), "i") == 0)
+      kind = 1;
+    if (kind >= 0)
+      fprintf(out, "  {\"%s\", %d},\n", fd->name, kind);
+  }
+  fprintf(out, "  {NULL, -1},\n};\n");
   fprintf(out, "\n#endif\n");
   fclose(out);
   write_if_changed(out_path("include/core/skapi_lua_generated.h"),

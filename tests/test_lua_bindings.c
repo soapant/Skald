@@ -80,6 +80,25 @@ TEST(lua_bindings_wrapper_kinds_match_return_types) {
   free(lua);
 }
 
+TEST(lua_bindings_typed_generic_dispatch) {
+  char *lua = read_text("src/skapi.lua");
+  ASSERT_TRUE(lua);
+  ASSERT_TRUE(contains(lua, "native.sk_search_create(...)"));
+  ASSERT_TRUE(contains(lua, "native.p(\"sk_sqlite3_column_text\""));
+  ASSERT_TRUE(contains(lua, "native.f(\"sk_sqlite3_column_double\""));
+  ASSERT_FALSE(contains(lua, "native.i(\"sk_search_create\""));
+  free(lua);
+
+  char *hdr = read_text("include/core/skapi_lua_generated.h");
+  ASSERT_TRUE(hdr);
+  ASSERT_TRUE(contains(hdr, "bool slua_symbol_known(const char *name)"));
+  ASSERT_TRUE(contains(hdr, "slua_float_adapters[] = {\n  "
+                            "{\"sk_sqlite3_column_double\", 0}"));
+  ASSERT_TRUE(contains(hdr, "slua_push_owned_string(L, r)"));
+  ASSERT_TRUE(contains(hdr, "lua_pushlightuserdata(L, (void *)(uintptr_t)r);"));
+  free(hdr);
+}
+
 TEST(lua_bindings_generated_structs) {
   char *hdr = read_text("include/core/skapi_lua_generated.h");
   ASSERT_TRUE(hdr);
@@ -220,6 +239,7 @@ TEST(lua_bindings_runtime_wrappers) {
 int main(void) {
   RUN(lua_bindings_generated_wrappers);
   RUN(lua_bindings_wrapper_kinds_match_return_types);
+  RUN(lua_bindings_typed_generic_dispatch);
   RUN(lua_bindings_generated_structs);
   RUN(lua_bindings_inline_callback_arguments);
   RUN(lua_bindings_runtime_wrappers);

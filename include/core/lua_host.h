@@ -18,5 +18,8 @@ char **slua_string_array(void *L, int idx);
 void slua_fill_struct(void *L, const char *name, int idx, void *base);
 void slua_push_struct(void *L, const char *name, const void *base);
 void *slua_raw_ptr(void *L, int idx);
+bool slua_symbol_known(const char *name);
+bool slua_symbol_returns_borrowed_string(const char *name);
+void slua_push_owned_string(void *L, char *value);
 
 #endif

@@ -1,4 +1,5 @@
 #include "helpers/helpers_text.h"
+#include "helpers/helpers_hotkey.h"
 #include "core/hotkey_manager.h"
 
 #include <ctype.h>
@@ -51,187 +52,243 @@ static int hotkey_mouse_token_to_button(const char *token) {
   return 0;
 }
 
-static int hotkey_named_key_to_vk(const char *token) {
+typedef struct {
+  const char *name;
+  int vk;
+  int mods;
+} KeyTokenEntry;
+
+static const KeyTokenEntry key_token_entries[] = {
+    {"Ctrl", 0, HOTKEY_MOD_CTRL},
+    {"Control", 0, HOTKEY_MOD_CTRL},
+    {"Shift", 0, HOTKEY_MOD_SHIFT},
+    {"Alt", 0, HOTKEY_MOD_ALT},
+    {"Win", 0, HOTKEY_MOD_SUPER},
+    {"Super", 0, HOTKEY_MOD_SUPER},
+    {"Meta", 0, HOTKEY_MOD_SUPER},
+    {"LShift", VK_LSHIFT, 0},
+    {"LeftShift", VK_LSHIFT, 0},
+    {"RShift", VK_RSHIFT, 0},
+    {"RightShift", VK_RSHIFT, 0},
+    {"LCtrl", VK_LCONTROL, 0},
+    {"LeftCtrl", VK_LCONTROL, 0},
+    {"LControl", VK_LCONTROL, 0},
+    {"LeftControl", VK_LCONTROL, 0},
+    {"RCtrl", VK_RCONTROL, 0},
+    {"RightCtrl", VK_RCONTROL, 0},
+    {"RControl", VK_RCONTROL, 0},
+    {"RightControl", VK_RCONTROL, 0},
+    {"LAlt", VK_LMENU, 0},
+    {"LeftAlt", VK_LMENU, 0},
+    {"LMenu", VK_LMENU, 0},
+    {"RAlt", VK_RMENU, 0},
+    {"RightAlt", VK_RMENU, 0},
+    {"RMenu", VK_RMENU, 0},
+    {"LWin", VK_LWIN, 0},
+    {"LeftWin", VK_LWIN, 0},
+    {"LSuper", VK_LWIN, 0},
+    {"LeftSuper", VK_LWIN, 0},
+    {"LMeta", VK_LWIN, 0},
+    {"RWin", VK_RWIN, 0},
+    {"RightWin", VK_RWIN, 0},
+    {"RSuper", VK_RWIN, 0},
+    {"RightSuper", VK_RWIN, 0},
+    {"RMeta", VK_RWIN, 0},
+    {"Space", VK_SPACE, 0},
+    {"Tab", VK_TAB, 0},
+    {"Enter", VK_RETURN, 0},
+    {"Return", VK_RETURN, 0},
+    {"Escape", VK_ESCAPE, 0},
+    {"Esc", VK_ESCAPE, 0},
+    {"Backspace", VK_BACK, 0},
+    {"Back", VK_BACK, 0},
+    {"Delete", VK_DELETE, 0},
+    {"Del", VK_DELETE, 0},
+    {"Home", VK_HOME, 0},
+    {"End", VK_END, 0},
+    {"PageUp", VK_PRIOR, 0},
+    {"Prior", VK_PRIOR, 0},
+    {"PageDown", VK_NEXT, 0},
+    {"Next", VK_NEXT, 0},
+    {"Up", VK_UP, 0},
+    {"ArrowUp", VK_UP, 0},
+    {"Down", VK_DOWN, 0},
+    {"ArrowDown", VK_DOWN, 0},
+    {"Left", VK_LEFT, 0},
+    {"ArrowLeft", VK_LEFT, 0},
+    {"Right", VK_RIGHT, 0},
+    {"ArrowRight", VK_RIGHT, 0},
+    {"LeftBracket", VK_OEM_4, 0},
+    {"RightBracket", VK_OEM_6, 0},
+    {"Semicolon", VK_OEM_1, 0},
+    {"Slash", VK_OEM_2, 0},
+    {"Grave", VK_OEM_3, 0},
+    {"Tilde", VK_OEM_3, 0},
+    {"Backslash", VK_OEM_5, 0},
+    {"Pipe", VK_OEM_5, 0},
+    {"Quote", VK_OEM_7, 0},
+    {"Comma", VK_OEM_COMMA, 0},
+    {"Period", VK_OEM_PERIOD, 0},
+    {"Minus", VK_OEM_MINUS, 0},
+    {"Plus", VK_OEM_PLUS, 0},
+    {"OEM_1", VK_OEM_1, 0},
+    {"OEM_2", VK_OEM_2, 0},
+    {"OEM_3", VK_OEM_3, 0},
+    {"OEM_4", VK_OEM_4, 0},
+    {"OEM_5", VK_OEM_5, 0},
+    {"OEM_6", VK_OEM_6, 0},
+    {"OEM_7", VK_OEM_7, 0},
+    {"OEM_COMMA", VK_OEM_COMMA, 0},
+    {"OEM_PERIOD", VK_OEM_PERIOD, 0},
+    {"OEM_MINUS", VK_OEM_MINUS, 0},
+    {"OEM_PLUS", VK_OEM_PLUS, 0},
+};
+
+bool key_token_resolve(const char *token, KeyToken *out) {
+  KeyToken result = {0, 0};
   if (!token || !token[0])
-    return 0;
+    return false;
 
-  static const struct {
-    const char *name;
-    int vk;
-  } named[] = {
-      {"Space", VK_SPACE},
-      {"Tab", VK_TAB},
-      {"Enter", VK_RETURN},
-      {"Return", VK_RETURN},
-      {"Escape", VK_ESCAPE},
-      {"Esc", VK_ESCAPE},
-      {"Backspace", VK_BACK},
-      {"Back", VK_BACK},
-      {"Delete", VK_DELETE},
-      {"Del", VK_DELETE},
-      {"Home", VK_HOME},
-      {"End", VK_END},
-      {"PageUp", VK_PRIOR},
-      {"Prior", VK_PRIOR},
-      {"PageDown", VK_NEXT},
-      {"Next", VK_NEXT},
-      {"Up", VK_UP},
-      {"ArrowUp", VK_UP},
-      {"Down", VK_DOWN},
-      {"ArrowDown", VK_DOWN},
-      {"Left", VK_LEFT},
-      {"ArrowLeft", VK_LEFT},
-      {"Right", VK_RIGHT},
-      {"ArrowRight", VK_RIGHT},
-      {"LeftBracket", VK_OEM_4},
-      {"RightBracket", VK_OEM_6},
-      {"Semicolon", VK_OEM_1},
-      {"Slash", VK_OEM_2},
-      {"Grave", VK_OEM_3},
-      {"Tilde", VK_OEM_3},
-      {"Backslash", VK_OEM_5},
-      {"Pipe", VK_OEM_5},
-      {"Quote", VK_OEM_7},
-      {"Comma", VK_OEM_COMMA},
-      {"Period", VK_OEM_PERIOD},
-      {"Minus", VK_OEM_MINUS},
-      {"Plus", VK_OEM_PLUS},
-  };
-
-  for (size_t i = 0; i < sizeof(named) / sizeof(named[0]); i++) {
-    if (strcasecmp(token, named[i].name) == 0)
-      return named[i].vk;
-  }
-
-  if (token[1] == '\0') {
-    switch (token[0]) {
-    case '[':
-    case '{':
-      return VK_OEM_4;
-    case ']':
-    case '}':
-      return VK_OEM_6;
-    case ';':
-      return VK_OEM_1;
-    case '/':
-      return VK_OEM_2;
-    case '`':
-      return VK_OEM_3;
-    case '\\':
-      return VK_OEM_5;
-    case '\'':
-    case '"':
-      return VK_OEM_7;
-    case ',':
-      return VK_OEM_COMMA;
-    case '.':
-      return VK_OEM_PERIOD;
-    case '-':
-      return VK_OEM_MINUS;
-    case '=':
-      return VK_OEM_PLUS;
-    default:
+  for (size_t i = 0; i < sizeof(key_token_entries) / sizeof(key_token_entries[0]);
+       i++) {
+    if (strcasecmp(token, key_token_entries[i].name) == 0) {
+      result.vk = key_token_entries[i].vk;
+      result.mods = key_token_entries[i].mods;
       break;
     }
   }
 
-  if (string_contains_ci(token, "OEM_4") || string_contains_ci(token, "Oem4"))
-    return VK_OEM_4;
-  if (string_contains_ci(token, "OEM_5") || string_contains_ci(token, "Oem5"))
-    return VK_OEM_5;
-  if (string_contains_ci(token, "OEM_6") || string_contains_ci(token, "Oem6"))
-    return VK_OEM_6;
-  if (string_contains_ci(token, "OEM_1") || string_contains_ci(token, "Oem1"))
-    return VK_OEM_1;
-  if (string_contains_ci(token, "OEM_2") || string_contains_ci(token, "Oem2"))
-    return VK_OEM_2;
-  if (string_contains_ci(token, "OEM_3") || string_contains_ci(token, "Oem3"))
-    return VK_OEM_3;
-  if (string_contains_ci(token, "OEM_7") || string_contains_ci(token, "Oem7"))
-    return VK_OEM_7;
-  if (string_contains_ci(token, "OEM_COMMA") ||
-      string_contains_ci(token, "OemComma"))
-    return VK_OEM_COMMA;
-  if (string_contains_ci(token, "OEM_PERIOD") ||
-      string_contains_ci(token, "OemPeriod"))
-    return VK_OEM_PERIOD;
-  if (string_contains_ci(token, "OEM_MINUS") ||
-      string_contains_ci(token, "OemMinus"))
-    return VK_OEM_MINUS;
-  if (string_contains_ci(token, "OEM_PLUS") ||
-      string_contains_ci(token, "OemPlus"))
-    return VK_OEM_PLUS;
+  if (result.vk == 0 && result.mods == 0) {
+    int btn = hotkey_mouse_token_to_button(token);
+    if (btn > 0)
+      result.vk = MOUSE_VK(btn);
+  }
 
-  if (toupper((unsigned char)token[0]) == 'F' &&
+  if (result.vk == 0 && result.mods == 0 && token[1] == '\0') {
+    switch (token[0]) {
+    case '[':
+    case '{':
+      result.vk = VK_OEM_4;
+      break;
+    case ']':
+    case '}':
+      result.vk = VK_OEM_6;
+      break;
+    case ';':
+      result.vk = VK_OEM_1;
+      break;
+    case '/':
+      result.vk = VK_OEM_2;
+      break;
+    case '`':
+    case '~':
+      result.vk = VK_OEM_3;
+      break;
+    case '\\':
+    case '|':
+      result.vk = VK_OEM_5;
+      break;
+    case '\'':
+    case '"':
+      result.vk = VK_OEM_7;
+      break;
+    case ',':
+      result.vk = VK_OEM_COMMA;
+      break;
+    case '.':
+      result.vk = VK_OEM_PERIOD;
+      break;
+    case '-':
+      result.vk = VK_OEM_MINUS;
+      break;
+    case '=':
+      result.vk = VK_OEM_PLUS;
+      break;
+    default:
+      if ((token[0] >= 'a' && token[0] <= 'z') ||
+          (token[0] >= 'A' && token[0] <= 'Z'))
+        result.vk = toupper((unsigned char)token[0]);
+      else if (token[0] >= '0' && token[0] <= '9')
+        result.vk = token[0];
+      else if (token[0] == ' ')
+        result.vk = VK_SPACE;
+      break;
+    }
+  }
+
+  if (result.vk == 0 && result.mods == 0 && toupper((unsigned char)token[0]) ==
+                                                 'F' &&
       isdigit((unsigned char)token[1])) {
     int n = atoi(token + 1);
     if (n >= 1 && n <= 12)
-      return VK_F1 + (n - 1);
+      result.vk = VK_F1 + (n - 1);
   }
-  return 0;
+
+  if (result.vk == 0 && result.mods == 0) {
+    static const struct {
+      const char *name;
+      int vk;
+    } oem_names[] = {
+        {"Oem4", VK_OEM_4},       {"Oem5", VK_OEM_5},
+        {"Oem6", VK_OEM_6},       {"Oem1", VK_OEM_1},
+        {"Oem2", VK_OEM_2},       {"Oem3", VK_OEM_3},
+        {"Oem7", VK_OEM_7},       {"OemComma", VK_OEM_COMMA},
+        {"OemPeriod", VK_OEM_PERIOD}, {"OemMinus", VK_OEM_MINUS},
+        {"OemPlus", VK_OEM_PLUS},
+    };
+    for (size_t i = 0; i < sizeof(oem_names) / sizeof(oem_names[0]); i++) {
+      if (string_contains_ci(token, oem_names[i].name)) {
+        result.vk = oem_names[i].vk;
+        break;
+      }
+    }
+  }
+
+  if (result.vk == 0 && result.mods == 0)
+    return false;
+  if (out)
+    *out = result;
+  return true;
+}
+
+bool key_token_modifier_substring(const char *token, int *mods) {
+  if (!token || !token[0])
+    return false;
+  int found = 0;
+  if (string_contains_ci(token, "Ctrl") || string_contains_ci(token, "Control"))
+    found |= HOTKEY_MOD_CTRL;
+  if (string_contains_ci(token, "Shift"))
+    found |= HOTKEY_MOD_SHIFT;
+  if (string_contains_ci(token, "Alt"))
+    found |= HOTKEY_MOD_ALT;
+  if (string_contains_ci(token, "Win") || string_contains_ci(token, "Super") ||
+      string_contains_ci(token, "Meta"))
+    found |= HOTKEY_MOD_SUPER;
+  if (!found)
+    return false;
+  if (mods)
+    *mods |= found;
+  return true;
 }
 
 static int hotkey_token_to_vk(const char *token, int *out_mods) {
   if (!token || !token[0])
     return 0;
 
-  if (strcasecmp(token, "RShift") == 0 || strcasecmp(token, "RightShift") == 0)
-    return VK_RSHIFT;
-  if (strcasecmp(token, "LShift") == 0 || strcasecmp(token, "LeftShift") == 0)
-    return VK_LSHIFT;
-  if (strcasecmp(token, "RCtrl") == 0 || strcasecmp(token, "RightCtrl") == 0 ||
-      strcasecmp(token, "RControl") == 0 ||
-      strcasecmp(token, "RightControl") == 0)
-    return VK_RCONTROL;
-  if (strcasecmp(token, "LCtrl") == 0 || strcasecmp(token, "LeftCtrl") == 0 ||
-      strcasecmp(token, "LControl") == 0 ||
-      strcasecmp(token, "LeftControl") == 0)
-    return VK_LCONTROL;
-  if (strcasecmp(token, "RAlt") == 0 || strcasecmp(token, "RightAlt") == 0 ||
-      strcasecmp(token, "RMenu") == 0)
-    return VK_RMENU;
-  if (strcasecmp(token, "LAlt") == 0 || strcasecmp(token, "LeftAlt") == 0 ||
-      strcasecmp(token, "LMenu") == 0)
-    return VK_LMENU;
-  if (strcasecmp(token, "RWin") == 0 || strcasecmp(token, "RightWin") == 0 ||
-      strcasecmp(token, "RSuper") == 0 ||
-      strcasecmp(token, "RightSuper") == 0 || strcasecmp(token, "RMeta") == 0)
-    return VK_RWIN;
-  if (strcasecmp(token, "LWin") == 0 || strcasecmp(token, "LeftWin") == 0 ||
-      strcasecmp(token, "LSuper") == 0 || strcasecmp(token, "LeftSuper") == 0 ||
-      strcasecmp(token, "LMeta") == 0)
-    return VK_LWIN;
+  KeyToken resolved = {0, 0};
+  if (key_token_resolve(token, &resolved)) {
+    if (out_mods)
+      *out_mods |= resolved.mods;
+    return resolved.vk;
+  }
 
-  if (string_contains_ci(token, "Ctrl") ||
-      string_contains_ci(token, "Control")) {
+  int mod_bits = 0;
+  if (key_token_modifier_substring(token, &mod_bits)) {
     if (out_mods)
-      *out_mods |= HOTKEY_MOD_CTRL;
-    return 0;
-  }
-  if (string_contains_ci(token, "Shift")) {
-    if (out_mods)
-      *out_mods |= HOTKEY_MOD_SHIFT;
-    return 0;
-  }
-  if (string_contains_ci(token, "Alt")) {
-    if (out_mods)
-      *out_mods |= HOTKEY_MOD_ALT;
-    return 0;
-  }
-  if (string_contains_ci(token, "Win") || string_contains_ci(token, "Super") ||
-      string_contains_ci(token, "Meta")) {
-    if (out_mods)
-      *out_mods |= HOTKEY_MOD_SUPER;
+      *out_mods |= mod_bits;
     return 0;
   }
 
-  int mouse_btn = hotkey_mouse_token_to_button(token);
-  if (mouse_btn > 0)
-    return MOUSE_VK(mouse_btn);
-
-  int named_vk = hotkey_named_key_to_vk(token);
-  if (named_vk != 0)
-    return named_vk;
   return toupper((unsigned char)token[0]);
 }
 

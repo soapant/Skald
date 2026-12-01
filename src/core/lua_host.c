@@ -126,13 +126,16 @@ static void untrack_refs(LuaFeature *f) {
   f->ref_cap = 0;
 }
 
-enum { CB_V, CB_P1, CB_BP1, CB_B };
+enum { CB_V, CB_P1, CB_BP1, CB_B, CB_PIIS };
 
 #define CB_V_COUNT 128
 #define CB_P1_COUNT 32
 #define CB_BP1_COUNT 32
 #define CB_B_COUNT 32
-#define CB_TOTAL (CB_V_COUNT + CB_P1_COUNT + CB_BP1_COUNT + CB_B_COUNT)
+#define CB_PIIS_COUNT 16
+#define CB_TOTAL                                                               \
+  (CB_V_COUNT + CB_P1_COUNT + CB_BP1_COUNT + CB_B_COUNT + CB_PIIS_COUNT)
+#define CB_PIIS_BASE (CB_V_COUNT + CB_P1_COUNT + CB_BP1_COUNT + CB_B_COUNT)
 
 #define CB_V_SLOTS                                                             \
   X(0)                                                                         \
@@ -170,14 +173,51 @@ enum { CB_V, CB_P1, CB_BP1, CB_B };
           X(30) X(31)
 #define CB_BP1_SLOTS CB_P1_SLOTS
 #define CB_B_SLOTS CB_P1_SLOTS
+#define CB_PIIS_SLOTS                                                          \
+  X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(7) X(8) X(9) X(10) X(11) X(12) X(13)    \
+      X(14) X(15)
 
 static int cb_refs[CB_TOTAL];
 static LuaFeature *cb_owners[CB_TOTAL];
 static bool cb_in_use[CB_TOTAL];
 static const char *cb_struct_names[CB_TOTAL];
 
-static void cb_invoke(int slot, int nargs, bool want_bool, bool *out_bool,
-                      void *arg, int kind) {
+typedef void (*CbArgPusher)(lua_State *L, void *ctx);
+
+typedef struct {
+  int slot;
+  int kind;
+  void *arg;
+} CbOneArg;
+
+typedef struct {
+  void *ud;
+  int source_id;
+  int kind;
+  const char *widget_name;
+} CbPiisArgs;
+
+static void cb_push_one_arg(lua_State *L, void *ctx) {
+  CbOneArg *a = (CbOneArg *)ctx;
+  const char *sname = cb_struct_names[a->slot];
+  if (!sname)
+    sname = slua_cb_struct_name(a->kind);
+  if (a->arg && sname)
+    slua_push_struct(L, sname, a->arg);
+  else
+    lua_pushlightuserdata(L, a->arg);
+}
+
+static void cb_push_piis_args(lua_State *L, void *ctx) {
+  CbPiisArgs *a = (CbPiisArgs *)ctx;
+  lua_pushlightuserdata(L, a->ud);
+  lua_pushinteger(L, (lua_Integer)a->source_id);
+  lua_pushinteger(L, (lua_Integer)a->kind);
+  lua_pushstring(L, a->widget_name ? a->widget_name : "");
+}
+
+static void cb_invoke_ex(int slot, int nargs, bool want_bool, bool *out_bool,
+                         CbArgPusher push, void *ctx) {
   LuaFeature *f = cb_owners[slot];
   if (!f || !f->L)
     return;
@@ -187,15 +227,8 @@ static void cb_invoke(int slot, int nargs, bool want_bool, bool *out_bool,
   char *saved_copy = saved ? strdup(saved) : NULL;
   slua_owner_set(f->owner);
   lua_rawgeti(f->L, LUA_REGISTRYINDEX, cb_refs[slot]);
-  if (nargs == 1) {
-    const char *sname = cb_struct_names[slot];
-    if (!sname)
-      sname = slua_cb_struct_name(kind);
-    if (arg && sname)
-      slua_push_struct(f->L, sname, arg);
-    else
-      lua_pushlightuserdata(f->L, arg);
-  }
+  if (push)
+    push(f->L, ctx);
   if (lua_pcall(f->L, nargs, want_bool ? 1 : 0, 0) != 0) {
     const char *msg = lua_tostring(f->L, -1);
     if (!msg)
@@ -219,6 +252,19 @@ static void cb_invoke(int slot, int nargs, bool want_bool, bool *out_bool,
     free(saved_copy);
   }
   lua_unlock();
+}
+
+static void cb_invoke(int slot, int nargs, bool want_bool, bool *out_bool,
+                      void *arg, int kind) {
+  CbOneArg a = {slot, kind, arg};
+  cb_invoke_ex(slot, nargs, want_bool, out_bool,
+               nargs == 1 ? cb_push_one_arg : NULL, &a);
+}
+
+static void cb_invoke_piis(int slot, void *ud, int source_id, int kind,
+                           const char *widget_name) {
+  CbPiisArgs a = {ud, source_id, kind, widget_name};
+  cb_invoke_ex(slot, 4, false, NULL, cb_push_piis_args, &a);
 }
 
 #define DEF_CB_V(N)                                                            \
@@ -253,6 +299,14 @@ CB_BP1_SLOTS
 #define X(N) DEF_CB_B(N)
 CB_B_SLOTS
 #undef X
+#define DEF_CB_PIIS(N)                                                         \
+  static void lua_cb_piis_##N(void *ud, int source_id, int kind,               \
+                              const char *widget_name) {                      \
+    cb_invoke_piis(CB_PIIS_BASE + N, ud, source_id, kind, widget_name);         \
+  }
+#define X(N) DEF_CB_PIIS(N)
+CB_PIIS_SLOTS
+#undef X
 
 static void *cb_v_table[CB_V_COUNT] = {
 #define X(N) lua_cb_v_##N,
@@ -272,6 +326,11 @@ static void *cb_bp1_table[CB_BP1_COUNT] = {
 static void *cb_b_table[CB_B_COUNT] = {
 #define X(N) lua_cb_b_##N,
     CB_B_SLOTS
+#undef X
+};
+static void *cb_piis_table[CB_PIIS_COUNT] = {
+#define X(N) lua_cb_piis_##N,
+    CB_PIIS_SLOTS
 #undef X
 };
 
@@ -298,6 +357,38 @@ static bool lua_cb_bp1_none(void *arg) {
 
 static bool lua_cb_b_none(void) { return false; }
 
+static void lua_cb_piis_none(void *ud, int source_id, int kind,
+                             const char *widget_name) {
+  (void)ud;
+  (void)source_id;
+  (void)kind;
+  (void)widget_name;
+}
+
+static int cb_base_for(int kind) {
+  if (kind == CB_V)
+    return 0;
+  if (kind == CB_P1)
+    return CB_V_COUNT;
+  if (kind == CB_BP1)
+    return CB_V_COUNT + CB_P1_COUNT;
+  if (kind == CB_B)
+    return CB_V_COUNT + CB_P1_COUNT + CB_BP1_COUNT;
+  return CB_PIIS_BASE;
+}
+
+static int cb_count_for(int kind) {
+  if (kind == CB_V)
+    return CB_V_COUNT;
+  if (kind == CB_P1)
+    return CB_P1_COUNT;
+  if (kind == CB_BP1)
+    return CB_BP1_COUNT;
+  if (kind == CB_B)
+    return CB_B_COUNT;
+  return CB_PIIS_COUNT;
+}
+
 static void *cb_none_for(int kind) {
   if (kind == CB_V)
     return lua_cb_v_none;
@@ -305,7 +396,9 @@ static void *cb_none_for(int kind) {
     return lua_cb_p1_none;
   if (kind == CB_BP1)
     return lua_cb_bp1_none;
-  return lua_cb_b_none;
+  if (kind == CB_B)
+    return lua_cb_b_none;
+  return lua_cb_piis_none;
 }
 
 static void *cb_fn_for(int slot, int kind) {
@@ -317,7 +410,9 @@ static void *cb_fn_for(int slot, int kind) {
     return cb_p1_table[slot - CB_V_COUNT];
   if (kind == CB_BP1)
     return cb_bp1_table[slot - CB_V_COUNT - CB_P1_COUNT];
-  return cb_b_table[slot - CB_V_COUNT - CB_P1_COUNT - CB_BP1_COUNT];
+  if (kind == CB_B)
+    return cb_b_table[slot - CB_V_COUNT - CB_P1_COUNT - CB_BP1_COUNT];
+  return cb_piis_table[slot - CB_PIIS_BASE];
 }
 
 static void *make_callback(lua_State *L, int idx, int kind, LuaFeature *f,
@@ -340,20 +435,8 @@ static void *make_callback(lua_State *L, int idx, int kind, LuaFeature *f,
     }
   }
 
-  int base = 0, count = 0;
-  if (kind == CB_V) {
-    base = 0;
-    count = CB_V_COUNT;
-  } else if (kind == CB_P1) {
-    base = CB_V_COUNT;
-    count = CB_P1_COUNT;
-  } else if (kind == CB_BP1) {
-    base = CB_V_COUNT + CB_P1_COUNT;
-    count = CB_BP1_COUNT;
-  } else {
-    base = CB_V_COUNT + CB_P1_COUNT + CB_BP1_COUNT;
-    count = CB_B_COUNT;
-  }
+  int base = cb_base_for(kind);
+  int count = cb_count_for(kind);
   int slot = -1;
   for (int i = 0; i < count; i++)
     if (cb_refs[base + i] == LUA_NOREF && !cb_in_use[base + i]) {
@@ -603,7 +686,47 @@ static uintptr_t arg_value(lua_State *L, int idx) {
     return (uintptr_t)(lua_toboolean(L, idx) != 0);
   if (lua_isuserdata(L, idx))
     return (uintptr_t)lua_touserdata(L, idx);
+  if (lua_type(L, idx) == LUA_TFUNCTION)
+    return (uintptr_t)slua_callback(L, idx, CB_V);
   return 0;
+}
+
+void slua_push_owned_string(void *L, char *value) {
+  lua_State *ls = (lua_State *)L;
+  lua_pushstring(ls, value ? value : "");
+  free(value);
+}
+
+typedef struct {
+  const char *fn;
+  int arg;
+  int kind;
+} GenericCbHint;
+
+static const GenericCbHint generic_cb_hints[] = {
+    {"sk_search_set_activate", 1, CB_PIIS},
+    {"sk_search_reindex", 1, CB_P1},
+};
+
+static int generic_cb_kind(const char *fn, int arg) {
+  for (size_t i = 0; i < sizeof(generic_cb_hints) / sizeof(generic_cb_hints[0]);
+       i++)
+    if (arg == generic_cb_hints[i].arg &&
+        strcmp(fn, generic_cb_hints[i].fn) == 0)
+      return generic_cb_hints[i].kind;
+  return -1;
+}
+
+static bool config_symbol_known(const char *name) {
+  if (!name || !name[0])
+    return false;
+  bool found = false;
+#define X(type, cname, def)                                                    \
+  if (strcmp(name, #cname) == 0)                                               \
+    found = true;
+  CONFIG_VALUES(X)
+#undef X
+  return found;
 }
 
 static void with_owner(lua_State *L, void (*fn)(lua_State *L)) {
@@ -621,21 +744,28 @@ static void with_owner(lua_State *L, void (*fn)(lua_State *L)) {
 
 static void *slua_native_fn(lua_State *L) {
   const char *name = luaL_checkstring(L, 1);
+  if (!slua_symbol_known(name))
+    luaL_error(L, "unknown skapi function '%s'", name);
   void *sym = Platform_GetMainSymbol(name);
   if (!sym)
-    luaL_error(L, "unknown skapi function '%s'", name);
+    luaL_error(L, "missing skapi symbol '%s'", name);
   return sym;
 }
 
-static void slua_native_args(lua_State *L, uintptr_t a[6]) {
-  for (int i = 0; i < 6; i++)
-    a[i] = arg_value(L, 2 + i);
+static void slua_native_args(lua_State *L, uintptr_t a[6], const char *fn) {
+  for (int i = 0; i < 6; i++) {
+    int kind = generic_cb_kind(fn, i);
+    if (kind >= 0 && lua_type(L, 2 + i) == LUA_TFUNCTION)
+      a[i] = (uintptr_t)slua_callback_typed(L, 2 + i, kind, NULL);
+    else
+      a[i] = arg_value(L, 2 + i);
+  }
 }
 
 static void call_v(lua_State *L) {
   void *sym = slua_native_fn(L);
   uintptr_t a[6];
-  slua_native_args(L, a);
+  slua_native_args(L, a, luaL_checkstring(L, 1));
   ((void (*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
              uintptr_t))sym)(a[0], a[1], a[2], a[3], a[4], a[5]);
   lua_pushboolean(L, 1);
@@ -644,7 +774,7 @@ static void call_v(lua_State *L) {
 static void call_b(lua_State *L) {
   void *sym = slua_native_fn(L);
   uintptr_t a[6];
-  slua_native_args(L, a);
+  slua_native_args(L, a, luaL_checkstring(L, 1));
   bool r = ((bool (*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
                       uintptr_t))sym)(a[0], a[1], a[2], a[3], a[4], a[5]);
   lua_pushboolean(L, r);
@@ -653,35 +783,55 @@ static void call_b(lua_State *L) {
 static void call_i(lua_State *L) {
   void *sym = slua_native_fn(L);
   uintptr_t a[6];
-  slua_native_args(L, a);
+  slua_native_args(L, a, luaL_checkstring(L, 1));
   int r = ((int (*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
                     uintptr_t))sym)(a[0], a[1], a[2], a[3], a[4], a[5]);
   lua_pushinteger(L, r);
 }
 
 static void call_s(lua_State *L) {
+  const char *name = luaL_checkstring(L, 1);
   void *sym = slua_native_fn(L);
   uintptr_t a[6];
-  slua_native_args(L, a);
+  slua_native_args(L, a, name);
   char *r = ((char *(*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
                         uintptr_t))sym)(a[0], a[1], a[2], a[3], a[4], a[5]);
-  if (r)
-    lua_pushstring(L, r);
-  else
+  if (!r) {
     lua_pushnil(L);
+    return;
+  }
+  lua_pushstring(L, r);
+  if (!slua_symbol_returns_borrowed_string(name))
+    free(r);
 }
 
 static void call_p(lua_State *L) {
   void *sym = slua_native_fn(L);
   uintptr_t a[6];
-  slua_native_args(L, a);
+  slua_native_args(L, a, luaL_checkstring(L, 1));
   void *r = ((void *(*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t,
                         uintptr_t))sym)(a[0], a[1], a[2], a[3], a[4], a[5]);
   lua_pushlightuserdata(L, r);
 }
 
+enum { FK_VOID_INT = 0, FK_INT = 1 };
+
 static void call_f(lua_State *L) {
+  const char *name = luaL_checkstring(L, 1);
   void *sym = slua_native_fn(L);
+  for (size_t i = 0; slua_float_adapters[i].fn; i++) {
+    if (strcmp(name, slua_float_adapters[i].fn) != 0)
+      continue;
+    if (slua_float_adapters[i].kind == FK_VOID_INT) {
+      typedef double (*fn_t)(void *, int);
+      lua_pushnumber(L, ((fn_t)sym)(slua_raw_ptr(L, 2),
+                                    (int)luaL_checkinteger(L, 3)));
+    } else {
+      typedef double (*fn_t)(int);
+      lua_pushnumber(L, ((fn_t)sym)((int)luaL_checkinteger(L, 2)));
+    }
+    return;
+  }
   double a[6] = {0};
   for (int i = 0; i < 6; i++)
     a[i] = lua_tonumber(L, 2 + i);
@@ -756,6 +906,10 @@ static int l_owner(lua_State *L) {
 
 static int l_global_b(lua_State *L) {
   const char *name = luaL_checkstring(L, 1);
+  if (!config_symbol_known(name)) {
+    lua_pushboolean(L, false);
+    return 1;
+  }
   void *sym = Platform_GetMainSymbol(name);
   lua_pushboolean(L, sym && *(bool *)sym);
   return 1;
@@ -763,6 +917,10 @@ static int l_global_b(lua_State *L) {
 
 static int l_global_i(lua_State *L) {
   const char *name = luaL_checkstring(L, 1);
+  if (!config_symbol_known(name)) {
+    lua_pushinteger(L, 0);
+    return 1;
+  }
   void *sym = Platform_GetMainSymbol(name);
   lua_pushinteger(L, sym ? *(int *)sym : 0);
   return 1;
@@ -1010,9 +1168,7 @@ static int l_struct_call(lua_State *L) {
   const char *sname = luaL_checkstring(L, 2);
   luaL_checktype(L, 3, LUA_TTABLE);
   const char *ret = luaL_optstring(L, 4, "v");
-  void *sym = Platform_GetMainSymbol(fn);
-  if (!sym)
-    luaL_error(L, "unknown skapi function '%s'", fn);
+  void *sym = slua_native_fn(L);
   const LuaStructDesc *sd = slua_struct_find(sname);
   if (!sd || sd->size > 2048)
     luaL_error(L, "struct '%s' does not fit lua call storage", sname);
@@ -1037,9 +1193,15 @@ static int l_struct_call(lua_State *L) {
     lua_pushboolean(L, r != 0);
   else if (strcmp(ret, "i") == 0)
     lua_pushinteger(L, (lua_Integer)r);
-  else if (strcmp(ret, "s") == 0)
-    lua_pushstring(L, r ? (const char *)r : "");
-  else if (strcmp(ret, "f") == 0) {
+  else if (strcmp(ret, "s") == 0) {
+    char *s = (char *)r;
+    if (s && !slua_symbol_returns_borrowed_string(fn)) {
+      lua_pushstring(L, s);
+      free(s);
+    } else {
+      lua_pushstring(L, s ? s : "");
+    }
+  } else if (strcmp(ret, "f") == 0) {
     double d = 0;
     memcpy(&d, &r, sizeof(d));
     lua_pushnumber(L, d);
@@ -1052,6 +1214,8 @@ static int l_struct_call(lua_State *L) {
 
 static int l_call_fn(lua_State *L) {
   const char *resolver = luaL_checkstring(L, 1);
+  if (!slua_symbol_known(resolver))
+    luaL_error(L, "unknown skapi function '%s'", resolver);
   void *rs = Platform_GetMainSymbol(resolver);
   if (!rs)
     luaL_error(L, "unknown resolver '%s'", resolver);
@@ -1082,9 +1246,11 @@ static int l_fmt_call(lua_State *L) {
     lua_pushvalue(L, i);
   lua_call(L, n, 1);
   const char *text = lua_tostring(L, -1);
+  if (!slua_symbol_known(name))
+    luaL_error(L, "unknown skapi function '%s'", name);
   void *fn = Platform_GetMainSymbol(name);
   if (!fn)
-    luaL_error(L, "unknown skapi function '%s'", name);
+    luaL_error(L, "missing skapi symbol '%s'", name);
   uintptr_t a[6] = {(uintptr_t)text};
   uintptr_t r = 0;
   if (strcmp(kind, "f") == 0) {
@@ -1103,10 +1269,13 @@ static int l_fmt_call(lua_State *L) {
   else if (strcmp(kind, "s") == 0) {
     char *out = ((char *(*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t,
                             uintptr_t, uintptr_t))fn)(a[0], 0, 0, 0, 0, 0);
-    if (out)
-      lua_pushstring(L, out);
-    else
+    if (!out) {
       lua_pushnil(L);
+    } else {
+      lua_pushstring(L, out);
+      if (!slua_symbol_returns_borrowed_string(name))
+        free(out);
+    }
     lua_remove(L, -2);
     return 1;
   } else {

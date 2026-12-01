@@ -12,12 +12,12 @@
 #include <stdlib.h>
 #include "core/owner_purge.h"
 
-#define MAX_SRC_VKS 8
+
 #define REMAP_MAX_WINDOWS 8
 
 typedef struct {
   int src_mods;
-  int src_vks[MAX_SRC_VKS];
+  int src_vks[REMAP_PARSE_MAX_VKS];
   int src_vk_count;
   int dst_mods;
   int dst_vk;
@@ -122,7 +122,7 @@ static bool remap_register_internal_locked(const char *src, const char *dst,
       b.windows[b.window_count++] = copy;
     }
   }
-  int tmp_vks[MAX_SRC_VKS];
+  int tmp_vks[REMAP_PARSE_MAX_VKS];
   int tmp_count = 0;
   int tmp_mods = 0;
   remap_parse_triggers(src, &tmp_mods, tmp_vks, &tmp_count);
@@ -139,7 +139,7 @@ static bool remap_register_internal_locked(const char *src, const char *dst,
     b.src_vks[i] = tmp_vks[i];
 
   int dst_mods = 0;
-  int dst_vks[MAX_SRC_VKS];
+  int dst_vks[REMAP_PARSE_MAX_VKS];
   int dst_count = 0;
   remap_parse_triggers(dst, &dst_mods, dst_vks, &dst_count);
   if (dst_count == 0 && dst_mods == 0) {
@@ -474,7 +474,7 @@ void remap_send_combo(const char *combo) {
   if (!combo || !combo[0])
     return;
   int mods = 0;
-  int vks[MAX_SRC_VKS];
+  int vks[REMAP_PARSE_MAX_VKS];
   int count = 0;
   remap_parse_triggers(combo, &mods, vks, &count);
   if (count <= 0)

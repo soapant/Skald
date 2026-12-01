@@ -10,6 +10,14 @@ typedef bool (*HotkeyCondition)(void);
 
 typedef struct {
   int vk;
+  int mods;
+} KeyToken;
+
+bool key_token_resolve(const char *token, KeyToken *out);
+bool key_token_modifier_substring(const char *token, int *mods);
+
+typedef struct {
+  int vk;
   int modifiers;
   char **window_list;
   int window_count;

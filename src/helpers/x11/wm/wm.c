@@ -44,12 +44,20 @@ char *wm_trim_focus_title(const char *title) {
   return trimmed;
 }
 
+static int wm_wayland_cached = -1;
+
+static bool wm_is_wayland(void) {
+  if (wm_wayland_cached < 0)
+    wm_wayland_cached = x11_env_is_wayland() ? 1 : 0;
+  return wm_wayland_cached == 1;
+}
+
 char *wm_get_active_window_title(void) {
   static char buffer[1024];
 
   buffer[0] = '\0';
 
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (get_title_kwin(buffer, sizeof(buffer))) {
       if (buffer[0] != '\0' && strcasecmp(buffer, "colored") != 0)
         return buffer;
@@ -79,7 +87,7 @@ char *wm_get_active_window_id(void) {
 
   buffer[0] = '\0';
 
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (get_id_kwin(buffer, sizeof(buffer))) {
       if (buffer[0] != '\0' && strcasecmp(buffer, "colored") != 0)
         return buffer;
@@ -105,7 +113,7 @@ char *wm_get_active_window_id(void) {
 }
 
 bool wm_focus_by_title(const char *title) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (focus_window_title_kwin(title)) {
       return true;
     }
@@ -127,7 +135,7 @@ bool wm_focus_by_title(const char *title) {
 
 char *wm_paste(const char *content) {
   char *result;
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if ((result = paste_kwin(content)))
       return result;
     if ((result = paste_niri(content)))
@@ -146,7 +154,7 @@ char *wm_paste(const char *content) {
 WindowList wm_get_window_titles(void) {
   WindowList result;
   WindowList empty = {.windows = NULL, .count = 0};
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     result = get_window_titles_kwin();
     if (result.windows != NULL)
       return result;
@@ -169,7 +177,7 @@ WindowList wm_get_window_titles(void) {
 WindowList wm_get_window_ids(void) {
   WindowList result;
   WindowList empty = {.windows = NULL, .count = 0};
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     result = get_window_ids_kwin();
     if (result.windows != NULL)
       return result;
@@ -190,7 +198,7 @@ WindowList wm_get_window_ids(void) {
 }
 
 bool wm_close_active_window(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (close_active_window_kwin())
       return true;
     if (close_active_window_niri())
@@ -206,7 +214,7 @@ bool wm_close_active_window(void) {
 }
 
 bool wm_toggle_fullscreen_active(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (toggle_fullscreen_active_kwin())
       return true;
     if (toggle_fullscreen_active_niri())
@@ -222,7 +230,7 @@ bool wm_toggle_fullscreen_active(void) {
 }
 
 bool wm_move_active_window_to_monitor(bool right) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (move_active_window_to_monitor_kwin(right))
       return true;
     if (move_active_window_to_monitor_niri(right))
@@ -240,7 +248,7 @@ bool wm_move_active_window_to_monitor(bool right) {
 }
 
 bool wm_move_active_window_left(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (move_active_window_left_kwin())
       return true;
     if (move_active_window_left_niri())
@@ -258,7 +266,7 @@ bool wm_move_active_window_left(void) {
 }
 
 bool wm_move_active_window_right(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (move_active_window_right_kwin())
       return true;
     if (move_active_window_right_niri())
@@ -276,7 +284,7 @@ bool wm_move_active_window_right(void) {
 }
 
 bool wm_move_active_window_up(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (move_active_window_up_kwin())
       return true;
     if (move_active_window_up_niri())
@@ -292,7 +300,7 @@ bool wm_move_active_window_up(void) {
 }
 
 bool wm_move_active_window_down(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (move_active_window_down_kwin())
       return true;
     if (move_active_window_down_niri())
@@ -308,7 +316,7 @@ bool wm_move_active_window_down(void) {
 }
 
 bool wm_focus_window_left(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (focus_window_left_kwin())
       return true;
     if (focus_window_left_niri())
@@ -324,7 +332,7 @@ bool wm_focus_window_left(void) {
 }
 
 bool wm_focus_window_right(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (focus_window_right_kwin())
       return true;
     if (focus_window_right_niri())
@@ -340,7 +348,7 @@ bool wm_focus_window_right(void) {
 }
 
 bool wm_focus_window_up(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (focus_window_up_kwin())
       return true;
     if (focus_window_up_niri())
@@ -356,7 +364,7 @@ bool wm_focus_window_up(void) {
 }
 
 bool wm_focus_window_down(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (focus_window_down_kwin())
       return true;
     if (focus_window_down_niri())
@@ -372,7 +380,7 @@ bool wm_focus_window_down(void) {
 }
 
 bool wm_inject_key(int vk, int down) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (inject_key_kwin(vk, down))
       return true;
     if (inject_key_niri(vk, down))
@@ -386,7 +394,7 @@ bool wm_inject_key(int vk, int down) {
 }
 
 bool wm_minimize_active_window(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (minimize_active_window_kwin())
       return true;
     if (minimize_active_window_niri())
@@ -402,7 +410,7 @@ bool wm_minimize_active_window(void) {
 }
 
 bool wm_get_mouse_pos(int *x, int *y) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (get_mouse_pos_hyprland(x, y))
       return true;
     if (get_mouse_pos_kwin(x, y))
@@ -418,7 +426,7 @@ bool wm_get_mouse_pos(int *x, int *y) {
 }
 
 bool wm_toggle_maximize_active(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (toggle_maximize_active_kwin())
       return true;
     if (toggle_maximize_active_niri())
@@ -434,7 +442,7 @@ bool wm_toggle_maximize_active(void) {
 }
 
 bool wm_toggle_always_on_top_active(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (toggle_always_on_top_active_kwin())
       return true;
     if (toggle_always_on_top_active_niri())
@@ -450,7 +458,7 @@ bool wm_toggle_always_on_top_active(void) {
 }
 
 bool wm_raise_active_window(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (raise_active_window_kwin())
       return true;
     if (raise_active_window_niri())
@@ -466,7 +474,7 @@ bool wm_raise_active_window(void) {
 }
 
 bool wm_lower_active_window(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (lower_active_window_kwin())
       return true;
     if (lower_active_window_niri())
@@ -482,7 +490,7 @@ bool wm_lower_active_window(void) {
 }
 
 bool wm_center_active_window(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (center_active_window_kwin())
       return true;
     if (center_active_window_niri())
@@ -498,7 +506,7 @@ bool wm_center_active_window(void) {
 }
 
 bool wm_snap_active_window(SnapPreset preset) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (snap_active_window_kwin(preset))
       return true;
     if (snap_active_window_niri(preset))
@@ -514,7 +522,7 @@ bool wm_snap_active_window(SnapPreset preset) {
 }
 
 long wm_get_active_window_pid(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     long pid = get_pid_kwin();
     if (pid)
       return pid;
@@ -537,7 +545,7 @@ long wm_get_active_window_pid(void) {
 bool wm_switch_to_workspace(int index) {
   if (index < 1)
     return false;
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (switch_to_workspace_kwin(index))
       return true;
     if (switch_to_workspace_niri(index))
@@ -555,7 +563,7 @@ bool wm_switch_to_workspace(int index) {
 bool wm_move_active_window_to_workspace(int index) {
   if (index < 1)
     return false;
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (move_active_window_to_workspace_kwin(index))
       return true;
     if (move_active_window_to_workspace_niri(index))
@@ -573,7 +581,7 @@ bool wm_move_active_window_to_workspace(int index) {
 bool wm_set_active_window_opacity(int percent) {
   if (percent < 0 || percent > 100)
     return false;
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (set_active_window_opacity_kwin(percent))
       return true;
     if (set_active_window_opacity_niri(percent))
@@ -589,7 +597,7 @@ bool wm_set_active_window_opacity(int percent) {
 }
 
 bool wm_close_windows_matching_title(const char *needle) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (close_windows_matching_title_kwin(needle))
       return true;
     if (close_windows_matching_title_niri(needle))
@@ -605,7 +613,7 @@ bool wm_close_windows_matching_title(const char *needle) {
 }
 
 bool wm_close_windows_matching_id(const char *needle) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (close_windows_matching_id_kwin(needle))
       return true;
     if (close_windows_matching_id_niri(needle))
@@ -623,7 +631,7 @@ bool wm_close_windows_matching_id(const char *needle) {
 bool wm_focus_by_id(const char *id) {
   if (!id || !id[0])
     return false;
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (focus_window_id_kwin(id))
       return true;
     if (focus_window_id_niri(id))
@@ -637,7 +645,7 @@ bool wm_focus_by_id(const char *id) {
 }
 
 WindowHandle wm_get_active_window_handle(void) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     WindowHandle h = get_active_handle_kwin();
     if (!WH_EQUALS(h, WH_NULL))
       return h;
@@ -657,13 +665,20 @@ WindowHandle wm_get_active_window_handle(void) {
 WindowHandle wm_find_window_by_id(const char *id) {
   if (!id || !id[0])
     return WH_NULL;
-  if (!x11_env_is_wayland()) {
+  if (!wm_is_wayland()) {
     unsigned long xid = x11_find_window_by_id(id);
     return xid ? WH_FROM_XID(xid) : WH_NULL;
   }
-  if (wm_focus_by_id(id))
-    return wm_get_active_window_handle();
-  return WH_NULL;
+  char prev[1024] = {0};
+  const char *active = wm_get_active_window_id();
+  if (active)
+    snprintf(prev, sizeof(prev), "%s", active);
+  if (!wm_focus_by_id(id))
+    return WH_NULL;
+  WindowHandle handle = wm_get_active_window_handle();
+  if (prev[0] && strcmp(prev, id) != 0)
+    wm_focus_by_id(prev);
+  return handle;
 }
 
 bool wm_focus_window_handle(WindowHandle window) {
@@ -674,8 +689,22 @@ bool wm_focus_window_handle(WindowHandle window) {
   return x11_focus_window_xid(WH_TO_XID(window));
 }
 
+static void wm_save_active_id(char *out, size_t cap) {
+  if (!out || cap == 0)
+    return;
+  out[0] = '\0';
+  const char *active = wm_get_active_window_id();
+  if (active && active[0])
+    snprintf(out, cap, "%s", active);
+}
+
+static void wm_restore_active_id(const char *prev, const char *target) {
+  if (prev && prev[0] && (!target || strcmp(prev, target) != 0))
+    wm_focus_by_id(prev);
+}
+
 static bool wm_move_active_window_to_xy(int x, int y) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (move_active_window_to_xy_kwin(x, y))
       return true;
     if (move_active_window_to_xy_hyprland(x, y))
@@ -689,7 +718,7 @@ static bool wm_move_active_window_to_xy(int x, int y) {
 }
 
 static bool wm_set_active_window_size(int w, int h) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (set_active_window_size_kwin(w, h))
       return true;
     if (set_active_window_size_hyprland(w, h))
@@ -703,7 +732,7 @@ static bool wm_set_active_window_size(int w, int h) {
 }
 
 static bool wm_get_active_window_geometry(DrawRect *out) {
-  if (x11_env_is_wayland()) {
+  if (wm_is_wayland()) {
     if (get_active_window_geometry_kwin(out))
       return true;
     if (get_active_window_geometry_niri(out))
@@ -719,25 +748,37 @@ static bool wm_get_active_window_geometry(DrawRect *out) {
 bool wm_move_window(WindowHandle window, int x, int y) {
   if (!WH_HAS_ID(window) && WH_TO_XID(window))
     return x11_move_window_xid(WH_TO_XID(window), x, y);
+  char prev[1024];
+  wm_save_active_id(prev, sizeof(prev));
   if (!wm_focus_window_handle(window))
     return false;
-  return wm_move_active_window_to_xy(x, y);
+  bool ok = wm_move_active_window_to_xy(x, y);
+  wm_restore_active_id(prev, WH_HAS_ID(window) ? WH_TO_ID(window) : NULL);
+  return ok;
 }
 
 bool wm_set_window_size(WindowHandle window, int w, int h) {
   if (!WH_HAS_ID(window) && WH_TO_XID(window))
     return x11_set_window_size_xid(WH_TO_XID(window), w, h);
+  char prev[1024];
+  wm_save_active_id(prev, sizeof(prev));
   if (!wm_focus_window_handle(window))
     return false;
-  return wm_set_active_window_size(w, h);
+  bool ok = wm_set_active_window_size(w, h);
+  wm_restore_active_id(prev, WH_HAS_ID(window) ? WH_TO_ID(window) : NULL);
+  return ok;
 }
 
 bool wm_set_window_opacity_for(WindowHandle window, int percent) {
   if (!WH_HAS_ID(window) && WH_TO_XID(window))
     return x11_set_window_opacity_xid(WH_TO_XID(window), percent);
+  char prev[1024];
+  wm_save_active_id(prev, sizeof(prev));
   if (!wm_focus_window_handle(window))
     return false;
-  return wm_set_active_window_opacity(percent);
+  bool ok = wm_set_active_window_opacity(percent);
+  wm_restore_active_id(prev, WH_HAS_ID(window) ? WH_TO_ID(window) : NULL);
+  return ok;
 }
 
 DrawRect wm_get_window_geometry(WindowHandle window) {
@@ -746,9 +787,12 @@ DrawRect wm_get_window_geometry(WindowHandle window) {
     x11_get_window_geometry_xid(WH_TO_XID(window), &r);
     return r;
   }
+  char prev[1024];
+  wm_save_active_id(prev, sizeof(prev));
   if (!wm_focus_window_handle(window))
     return r;
   wm_get_active_window_geometry(&r);
+  wm_restore_active_id(prev, WH_HAS_ID(window) ? WH_TO_ID(window) : NULL);
   return r;
 }
 
@@ -757,11 +801,14 @@ bool wm_set_window_geometry(WindowHandle window, DrawRect rect) {
     return x11_set_window_geometry_xid(WH_TO_XID(window), rect);
   if (rect.w <= 0 || rect.h <= 0)
     return false;
+  char prev[1024];
+  wm_save_active_id(prev, sizeof(prev));
   if (!wm_focus_window_handle(window))
     return false;
-  if (!wm_move_active_window_to_xy(rect.x, rect.y))
-    return false;
-  return wm_set_active_window_size(rect.w, rect.h);
+  bool ok = wm_move_active_window_to_xy(rect.x, rect.y) &&
+            wm_set_active_window_size(rect.w, rect.h);
+  wm_restore_active_id(prev, WH_HAS_ID(window) ? WH_TO_ID(window) : NULL);
+  return ok;
 }
 
 WindowHandle wm_get_held_window(void) {

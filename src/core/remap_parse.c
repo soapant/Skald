@@ -1,113 +1,11 @@
 #include "core/remap_manager.h"
 
 #include "core/types/keys.h"
+#include "helpers/helpers_hotkey.h"
 #include "helpers/helpers_text.h"
 
 #include <ctype.h>
 #include <string.h>
-
-static int remap_vk_from_token(const char *tok) {
-  if (!tok || !tok[0])
-    return 0;
-  if (strlen(tok) == 1) {
-    char c = tok[0];
-    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
-      return toupper((unsigned char)c);
-    if (c >= '0' && c <= '9')
-      return c;
-    if (c == ' ')
-      return VK_SPACE;
-  }
-  if (strcasecmp(tok, "Space") == 0)
-    return VK_SPACE;
-  if (strcasecmp(tok, "Tab") == 0)
-    return VK_TAB;
-  if (strcasecmp(tok, "Enter") == 0 || strcasecmp(tok, "Return") == 0)
-    return VK_RETURN;
-  if (strcasecmp(tok, "Escape") == 0 || strcasecmp(tok, "Esc") == 0)
-    return VK_ESCAPE;
-  if (strcasecmp(tok, "Backspace") == 0 || strcasecmp(tok, "Back") == 0)
-    return VK_BACK;
-  if (strcasecmp(tok, "Delete") == 0 || strcasecmp(tok, "Del") == 0)
-    return VK_DELETE;
-  if (strcasecmp(tok, "Up") == 0 || strcasecmp(tok, "ArrowUp") == 0)
-    return VK_UP;
-  if (strcasecmp(tok, "Down") == 0 || strcasecmp(tok, "ArrowDown") == 0)
-    return VK_DOWN;
-  if (strcasecmp(tok, "Left") == 0 || strcasecmp(tok, "ArrowLeft") == 0)
-    return VK_LEFT;
-  if (strcasecmp(tok, "Right") == 0 || strcasecmp(tok, "ArrowRight") == 0)
-    return VK_RIGHT;
-  if (strcasecmp(tok, "Home") == 0)
-    return VK_HOME;
-  if (strcasecmp(tok, "End") == 0)
-    return VK_END;
-  if (strcasecmp(tok, "PageUp") == 0 || strcasecmp(tok, "Prior") == 0)
-    return VK_PRIOR;
-  if (strcasecmp(tok, "PageDown") == 0 || strcasecmp(tok, "Next") == 0)
-    return VK_NEXT;
-  if (strcasecmp(tok, "Grave") == 0 || strcasecmp(tok, "`") == 0 ||
-      strcasecmp(tok, "Tilde") == 0 || strcasecmp(tok, "~") == 0)
-    return VK_OEM_3;
-  if (strcasecmp(tok, "Minus") == 0 || strcasecmp(tok, "-") == 0 ||
-      strcasecmp(tok, "OEM_MINUS") == 0)
-    return VK_OEM_MINUS;
-  if (strcasecmp(tok, "Plus") == 0 || strcasecmp(tok, "=") == 0 ||
-      strcasecmp(tok, "+") == 0 || strcasecmp(tok, "OEM_PLUS") == 0)
-    return VK_OEM_PLUS;
-  if (strcasecmp(tok, "Semicolon") == 0 || strcasecmp(tok, ";") == 0 ||
-      strcasecmp(tok, ":") == 0 || strcasecmp(tok, "OEM_1") == 0)
-    return VK_OEM_1;
-  if (strcasecmp(tok, "Slash") == 0 || strcasecmp(tok, "/") == 0 ||
-      strcasecmp(tok, "?") == 0 || strcasecmp(tok, "OEM_2") == 0)
-    return VK_OEM_2;
-  if (strcasecmp(tok, "LeftBracket") == 0 || strcasecmp(tok, "[") == 0 ||
-      strcasecmp(tok, "{") == 0 || strcasecmp(tok, "OEM_4") == 0)
-    return VK_OEM_4;
-  if (strcasecmp(tok, "RightBracket") == 0 || strcasecmp(tok, "]") == 0 ||
-      strcasecmp(tok, "}") == 0 || strcasecmp(tok, "OEM_6") == 0)
-    return VK_OEM_6;
-  if (strcasecmp(tok, "Quote") == 0 || strcasecmp(tok, "'") == 0 ||
-      strcasecmp(tok, "\"") == 0 || strcasecmp(tok, "OEM_7") == 0)
-    return VK_OEM_7;
-  if (strcasecmp(tok, "Comma") == 0 || strcasecmp(tok, ",") == 0 ||
-      strcasecmp(tok, "<") == 0 || strcasecmp(tok, "OEM_COMMA") == 0)
-    return VK_OEM_COMMA;
-  if (strcasecmp(tok, "Period") == 0 || strcasecmp(tok, ".") == 0 ||
-      strcasecmp(tok, ">") == 0 || strcasecmp(tok, "OEM_PERIOD") == 0)
-    return VK_OEM_PERIOD;
-  if (strcasecmp(tok, "Backslash") == 0 || strcasecmp(tok, "\\") == 0 ||
-      strcasecmp(tok, "Pipe") == 0 || strcasecmp(tok, "|") == 0 ||
-      strcasecmp(tok, "OEM_5") == 0)
-    return 0xDC;
-  if (strcasecmp(tok, "F1") == 0)
-    return VK_F1;
-  if (strcasecmp(tok, "F2") == 0)
-    return VK_F1 + 1;
-  if (strcasecmp(tok, "F3") == 0)
-    return VK_F1 + 2;
-  if (strcasecmp(tok, "F4") == 0)
-    return VK_F1 + 3;
-  if (strcasecmp(tok, "F5") == 0)
-    return VK_F1 + 4;
-  if (strcasecmp(tok, "F6") == 0)
-    return VK_F1 + 5;
-  if (strcasecmp(tok, "F7") == 0)
-    return VK_F1 + 6;
-  if (strcasecmp(tok, "F8") == 0)
-    return VK_F1 + 7;
-  if (strcasecmp(tok, "F9") == 0)
-    return VK_F1 + 8;
-  if (strcasecmp(tok, "F10") == 0)
-    return VK_F1 + 9;
-  if (strcasecmp(tok, "F11") == 0)
-    return VK_F1 + 10;
-  if (strcasecmp(tok, "F12") == 0)
-    return VK_F1 + 11;
-  if (strlen(tok) == 1)
-    return toupper((unsigned char)tok[0]);
-  return 0;
-}
 
 bool remap_parse_triggers(const char *str, int *out_mods, int *out_vks,
                           int *out_count) {
@@ -284,10 +182,12 @@ bool remap_parse_triggers(const char *str, int *out_mods, int *out_vks,
         if (*out_count < REMAP_PARSE_MAX_VKS)
           out_vks[(*out_count)++] = vk;
       } else {
-        vk = remap_vk_from_token(token);
-        if (vk) {
-          if (*out_count < REMAP_PARSE_MAX_VKS)
-            out_vks[(*out_count)++] = vk;
+        KeyToken resolved = {0, 0};
+        if (key_token_resolve(token, &resolved)) {
+          if (resolved.mods)
+            *out_mods |= resolved.mods;
+          if (resolved.vk && *out_count < REMAP_PARSE_MAX_VKS)
+            out_vks[(*out_count)++] = resolved.vk;
         }
       }
     }
