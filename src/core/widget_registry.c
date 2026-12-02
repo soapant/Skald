@@ -740,8 +740,10 @@ Pos widget_get_pos(const char *name) {
 
 static void widget_apply_show(void *ud) {
   Widget *widget = (Widget *)ud;
-  if (widget)
+  if (widget) {
     Platform_Widget_Show(widget->win);
+    widget_invalidate(widget->win);
+  }
 }
 
 static void widget_apply_hide(void *ud) {
