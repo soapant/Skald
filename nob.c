@@ -9,9 +9,9 @@
 
 #define CC_COMMON_FLAGS                                                        \
   "-std=gnu17", "-DCOBJMACROS", "-I", "include", "-I", "include/deps/lua",     \
-      "-MMD", "-MP", "-Wall", "-Wextra", "-Wshadow", "-Wmissing-prototypes",   \
-      "-Wstrict-prototypes", "-Wformat=2", "-Wundef", "-Wvla",                 \
-      "-Wno-override-init"
+      "-I", "build", "-MMD", "-MP", "-Wall", "-Wextra", "-Wshadow",            \
+      "-Wmissing-prototypes", "-Wstrict-prototypes", "-Wformat=2", "-Wundef",  \
+      "-Wvla", "-Wno-override-init"
 
 #if defined(_WIN32)
 #define CC_FLAGS CC_COMMON_FLAGS
@@ -224,6 +224,198 @@ static void write_gen_stamp(const char *path) {
     fputc('\n', f);
     fclose(f);
   }
+}
+
+typedef struct {
+  char key[384];
+  char value[384];
+} SettingDefault;
+
+#define SETTING_DEFAULT_MAX 1024
+static SettingDefault g_setting_defaults[SETTING_DEFAULT_MAX];
+static size_t g_setting_default_count;
+
+static bool setting_default_extract(const char *p, const char *marker,
+                                    char *out, size_t cap) {
+  const char *at = strstr(p, marker);
+  if (!at)
+    return false;
+  at += strlen(marker);
+  while (*at == ' ' || *at == '\t' || *at == '\n' || *at == '\r')
+    at++;
+  if (*at == '=') {
+    at++;
+    while (*at == ' ' || *at == '\t' || *at == '\n' || *at == '\r')
+      at++;
+  }
+  if (*at != '"')
+    return false;
+  at++;
+  size_t n = 0;
+  while (*at && *at != '"') {
+    if (*at == '\\' && at[1]) {
+      at++;
+      char c = 0;
+      if (*at == 'n') c = '\n';
+      else if (*at == 't') c = '\t';
+      else if (*at == 'r') c = '\r';
+      else if (*at == '"') c = '"';
+      else if (*at == '\\') c = '\\';
+      else c = *at;
+      if (n + 1 >= cap)
+        return false;
+      out[n++] = c;
+      at++;
+      continue;
+    }
+    if (n + 1 >= cap)
+      return false;
+    out[n++] = *at;
+    at++;
+  }
+  if (*at != '"')
+    return false;
+  out[n] = '\0';
+  return n > 0;
+}
+
+static void setting_default_add(const char *key, const char *value) {
+  for (size_t i = 0; i < g_setting_default_count; i++)
+    if (strcmp(g_setting_defaults[i].key, key) == 0)
+      return;
+  if (g_setting_default_count >= SETTING_DEFAULT_MAX)
+    return;
+  SettingDefault *d = &g_setting_defaults[g_setting_default_count++];
+  snprintf(d->key, sizeof(d->key), "%s", key);
+  snprintf(d->value, sizeof(d->value), "%s", value);
+}
+
+static bool gen_defaults_walk(Nob_Walk_Entry entry) {
+  if (entry.type != NOB_FILE_REGULAR)
+    return true;
+  Nob_String_View path = nob_sv_from_cstr(entry.path);
+  if (!nob_sv_ends_with_cstr(path, ".c"))
+    return true;
+  char *data = NULL;
+  FILE *f = fopen(entry.path, "rb");
+  if (!f)
+    return true;
+  if (fseek(f, 0, SEEK_END) != 0) {
+    fclose(f);
+    return true;
+  }
+  long sz = ftell(f);
+  if (sz < 0) {
+    fclose(f);
+    return true;
+  }
+  rewind(f);
+  data = (char *)malloc((size_t)sz + 1);
+  if (!data) {
+    fclose(f);
+    return true;
+  }
+  size_t rd = fread(data, 1, (size_t)sz, f);
+  fclose(f);
+  data[rd] = '\0';
+  const char *p = data;
+  while ((p = strstr(p, ".key")) != NULL) {
+    char key[384] = {0};
+    char value[384] = {0};
+    if (!setting_default_extract(p, ".key", key, sizeof(key))) {
+      p += 4;
+      continue;
+    }
+    char window[2048];
+    snprintf(window, sizeof(window), "%s", p);
+    if (!setting_default_extract(window, ".default_value", value,
+                                 sizeof(value))) {
+      p += 4;
+      continue;
+    }
+    setting_default_add(key, value);
+    p += 4;
+  }
+  free(data);
+  return true;
+}
+
+static void c_quote(const char *src, char *out, size_t cap) {
+  size_t o = 0;
+  if (!cap)
+    return;
+  out[o++] = '"';
+  for (const char *p = src ? src : ""; *p && o + 2 < cap; p++) {
+    if (*p == '"' || *p == '\\') {
+      out[o++] = '\\';
+      out[o++] = *p;
+    } else if (*p == '\n') {
+      out[o++] = '\\';
+      out[o++] = 'n';
+    } else if (*p == '\t') {
+      out[o++] = '\\';
+      out[o++] = 't';
+    } else {
+      out[o++] = *p;
+    }
+  }
+  if (o + 1 < cap)
+    out[o++] = '"';
+  out[o] = '\0';
+}
+
+static bool generate_setting_defaults(void) {
+  g_setting_default_count = 0;
+  if (!nob_walk_dir("features", gen_defaults_walk))
+    return false;
+  const char *path = BUILD_FOLDER "/gen_setting_defaults.h";
+  const char *tmp = BUILD_FOLDER "/gen_setting_defaults.h.tmp";
+  FILE *f = fopen(tmp, "wb");
+  if (!f)
+    return false;
+  fprintf(f, "#ifndef GEN_SETTING_DEFAULTS_H\n#define GEN_SETTING_DEFAULTS_H\n\n");
+  fprintf(f, "typedef struct { const char *key; const char *value; } SettingDefault;\n\n");
+  fprintf(f, "static const SettingDefault SETTING_DEFAULTS[] = {\n");
+  for (size_t i = 0; i < g_setting_default_count; i++) {
+    char k[1024], v[1024];
+    c_quote(g_setting_defaults[i].key, k, sizeof(k));
+    c_quote(g_setting_defaults[i].value, v, sizeof(v));
+    fprintf(f, "  {%s, %s},\n", k, v);
+  }
+  fprintf(f, "};\n#define SETTING_DEFAULT_COUNT %zu\n\n#endif\n",
+          g_setting_default_count);
+  if (fclose(f) != 0) {
+    remove(tmp);
+    return false;
+  }
+  bool same = false;
+  FILE *a = fopen(path, "rb");
+  FILE *b = fopen(tmp, "rb");
+  if (a && b && fseek(a, 0, SEEK_END) == 0 && fseek(b, 0, SEEK_END) == 0) {
+    long asz = ftell(a), bsz = ftell(b);
+    if (asz == bsz) {
+      rewind(a);
+      rewind(b);
+      char *ab = (char *)malloc((size_t)asz ? (size_t)asz : 1);
+      char *bb = (char *)malloc((size_t)bsz ? (size_t)bsz : 1);
+      if (ab && bb && fread(ab, 1, (size_t)asz, a) == (size_t)asz &&
+          fread(bb, 1, (size_t)bsz, b) == (size_t)bsz)
+        same = memcmp(ab, bb, (size_t)asz) == 0;
+      free(ab);
+      free(bb);
+    }
+  }
+  if (a) fclose(a);
+  if (b) fclose(b);
+  if (same) {
+    remove(tmp);
+    return true;
+  }
+  if (rename(tmp, path) != 0) {
+    remove(tmp);
+    return false;
+  }
+  return true;
 }
 
 static bool collect_gen_header(Nob_Walk_Entry entry) {
@@ -2302,6 +2494,11 @@ int main(int argc, char **argv) {
 
   if (!nob_walk_dir("include", collect_gen_header)) {
     nob_log(NOB_ERROR, "Failed to walk include for generator headers");
+    return 1;
+  }
+
+  if (!generate_setting_defaults()) {
+    nob_log(NOB_ERROR, "Failed to generate setting defaults");
     return 1;
   }
 

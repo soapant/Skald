@@ -5,6 +5,7 @@
 #include <unistd.h>
 
 #include "core/config_section.h"
+#include "gen_setting_defaults.h"
 #include "core/context.h"
 #include "core/hotkey_manager.h"
 #include "core/cc_registry.h"
@@ -886,6 +887,13 @@ void config_init_locked(void) {
 
   for (size_t i = 0; i < alias_entry_count; i++)
     alias_register(alias_entries[i].alias, alias_entries[i].target);
+
+  for (size_t i = 0; i < SETTING_DEFAULT_COUNT; i++) {
+    const char *stored = config_setting_lookup_locked(SETTING_DEFAULTS[i].key);
+    if (!stored || !stored[0])
+      config_setting_entries_set(SETTING_DEFAULTS[i].key,
+                                 SETTING_DEFAULTS[i].value);
+  }
 }
 
 static void unregister_hotkey_string(const char *hotkey) {
