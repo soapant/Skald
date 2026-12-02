@@ -50,8 +50,6 @@ static int win32_key_hint(int vk, int mods) {
 }
 
 void win32_poll_global_keys(void) {
-  if (!IsDebuggerPresent())
-    return;
   static bool s_down[256];
   for (int vk = 0; vk < 256; vk++) {
     bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
