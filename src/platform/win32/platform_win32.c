@@ -491,34 +491,21 @@ void Platform_GetTextExtents(PlatformGetTextExtents *argspec) {
   HFONT hOldFont = (HFONT)SelectObject(hdc, FH_TO_HFONT(argspec->font));
   int width = 0;
   int height = 0;
-  int wide_len = MultiByteToWideChar(CP_UTF8, 0, argspec->text, -1, NULL, 0);
-  wchar_t *wide = NULL;
-  if (wide_len > 0) {
-    wide = (wchar_t *)malloc((size_t)wide_len * sizeof(wchar_t));
-    if (wide)
-      MultiByteToWideChar(CP_UTF8, 0, argspec->text, -1, wide, wide_len);
-  }
-  int n = wide ? wide_len - 1 : 0;
   if (argspec->max_width > 0) {
     RECT measure = {0, 0, 0, 0};
-    if (wide)
-      DrawTextW(hdc, wide, n, &measure, DT_CALCRECT | DT_NOPREFIX);
+    DrawTextA(hdc, argspec->text, -1, &measure, DT_CALCRECT);
     RECT wrapped = {0, 0, argspec->max_width, 0x7FFFFFFF};
-    if (wide)
-      DrawTextW(hdc, wide, n, &wrapped,
-                DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+    DrawTextA(hdc, argspec->text, -1, &wrapped, DT_CALCRECT | DT_WORDBREAK);
     height = wrapped.bottom - wrapped.top;
     width = measure.right - measure.left;
     if (width > argspec->max_width)
       width = argspec->max_width;
   } else {
     RECT measure = {0, 0, 0, 0};
-    if (wide)
-      DrawTextW(hdc, wide, n, &measure, DT_CALCRECT | DT_NOPREFIX);
+    DrawTextA(hdc, argspec->text, -1, &measure, DT_CALCRECT);
     width = measure.right - measure.left;
     height = measure.bottom - measure.top;
   }
-  free(wide);
   SelectObject(hdc, hOldFont);
   DeleteDC(hdc);
   *argspec->outWidth = width;

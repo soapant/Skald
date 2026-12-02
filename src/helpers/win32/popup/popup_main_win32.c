@@ -706,18 +706,8 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
       HFONT hOldMainFont =
           hMainFont ? (HFONT)SelectObject(pdis->hDC, hMainFont) : NULL;
       SetTextColor(pdis->hDC, rgb_to_hex(COLOR_TEXT));
-      int _wlen = MultiByteToWideChar(CP_UTF8, 0, textBuffer, -1, NULL, 0);
-      wchar_t *_wide = NULL;
-      if (_wlen > 0) {
-        _wide = (wchar_t *)malloc((size_t)_wlen * sizeof(wchar_t));
-        if (_wide)
-          MultiByteToWideChar(CP_UTF8, 0, textBuffer, -1, _wide, _wlen);
-      }
-      if (_wide) {
-        DrawTextW(pdis->hDC, _wide, _wlen - 1, &textRect,
-                  DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
-        free(_wide);
-      }
+      DrawTextA(pdis->hDC, textBuffer, -1, &textRect,
+                DT_SINGLELINE | DT_VCENTER);
       SelectObject(pdis->hDC, hOldMainFont);
       if (hMainFont)
         DeleteObject(hMainFont);
@@ -856,6 +846,8 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
           int row_height = prompt_row_height();
           int line_h = Platform_GetTextLineHeight(FontSize);
           int pad_top = (row_height - line_h) / 2;
+          if (pad_top < 0)
+            pad_top = 0;
           int count = estate->lb->item_count;
           int clip_bottom = rect.bottom - prompt_list_bottom_margin();
           int visible_count =

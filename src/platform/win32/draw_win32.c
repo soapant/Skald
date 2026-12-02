@@ -111,6 +111,11 @@ static bool win32_draw_text_raw_inner(DrawTextRaw spec) {
     old = (HFONT)SelectObject(g_draw_hdc, hfont);
 
   int y_draw = y + dy;
+  if (draw_state_get()->win32_widget_surface) {
+    TEXTMETRICW tm = {0};
+    if (GetTextMetricsW(g_draw_hdc, &tm))
+      y_draw -= (int)tm.tmInternalLeading - 1;
+  }
   SetBkMode(g_draw_hdc, TRANSPARENT);
   SetTextColor(g_draw_hdc, color);
   bool centered = string_contains_ci(a, "CENTER");
@@ -487,8 +492,7 @@ int Platform_GetTextLineHeight(int font_size) {
   if (old)
     SelectObject(g_draw_hdc, old);
   Platform_DestroyFont(font);
-  int line_height = (int)(tm.tmAscent + tm.tmDescent);
-  return line_height > 0 ? line_height : font_size;
+  return tm.tmHeight > 0 ? (int)tm.tmHeight : font_size;
 }
 
 bool Platform_DrawLineRaw(DrawLineRaw spec) {
@@ -548,6 +552,8 @@ bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec) {
     return false;
   argspec->x += draw_state_get()->off_x;
   argspec->y += draw_state_get()->off_y;
+  if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
+    argspec->y -= 2;
   if (argspec->w <= 0)
     argspec->w = argspec->image->w;
   if (argspec->h <= 0)
@@ -606,6 +612,8 @@ bool Platform_DrawImageAt(PlatformDrawImageAt *argspec) {
   int _offy = draw_state_get()->off_y;
   argspec->x += _offx;
   argspec->y += _offy;
+  if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
+    argspec->y -= 2;
   if (argspec->w <= 0)
     argspec->w = (IconSize > 0) ? IconSize : 16;
   if (argspec->h <= 0)

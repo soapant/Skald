@@ -1404,6 +1404,8 @@ bool ski_text_draw(const SkTextSpec *spec) {
   ColorRef col = spec->color == COLOR_AUTO ? COLOR_TEXT : spec->color;
   int draw_x = spec->x - (spec->no_hscroll ? 0 : listbox_get_row_h_scroll());
   int draw_y = spec->y;
+  if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
+    draw_y += 3;
   const char *align = spec->align && string_contains_ci(spec->align, "RIGHT")
                           ? "RIGHT"
                           : "LEFT";
@@ -1897,6 +1899,8 @@ SkRect ski_text_bounds(const SkTextBoundsSpec *spec) {
   else
     r.x = base - w / 2;
   r.y = spec->y;
+  if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
+    r.y += 3;
   r.w = w;
   r.h = h;
   return r;
@@ -2094,10 +2098,8 @@ bool ski_listbox_place(const SkList *spec) {
   }
   int line_h = Platform_GetTextLineHeight(0);
   int pad_top = (listbox_common_item_height() - line_h) / 2;
-#if !defined(_WIN32)
   if (pad_top < 0)
     pad_top = 0;
-#endif
   SkListItemCtx ctx;
   while (sk_listbox_next(&ctx)) {
     sk_text_draw(.x = ctx.x + 10, .y = ctx.y + pad_top, .text = ctx.text,
