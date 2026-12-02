@@ -713,8 +713,15 @@ static bool cc_open_shortcut_state(void) {
 static bool cc_hide_all_widgets(void) {
   SkWidgetList wlist = sk_widget_list();
   for (size_t i = 0;i < wlist.count; i ++) {
-    printf("hiding %s \n",wlist.widgets[i]->name);
     sk_widget_hide(wlist.widgets[i]);
+  }
+  return true;
+}
+
+static bool cc_show_all_widgets(void) {
+  SkWidgetList wlist = sk_widget_list();
+  for (size_t i = 0;i < wlist.count; i ++) {
+    sk_widget_show(wlist.widgets[i]);
   }
   return true;
 }
@@ -731,6 +738,12 @@ static void cc_fill_add_misc(void) {
       cc_entry_add("Hide All Widgets", "Command", NULL, "/widgets.png");
   if (we) {
     we->on_enter = cc_hide_all_widgets;
+  }
+
+  CcEntry *ws =
+      cc_entry_add("Show All Widgets", "Command", NULL, "/widgets.png");
+  if (ws) {
+    ws->on_enter = cc_show_all_widgets;
   }
 }
 

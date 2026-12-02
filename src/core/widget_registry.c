@@ -548,6 +548,8 @@ static void widget_attach_window(void *ud) {
     created = (win != NULL);
     W_LOCK();
     widget->win = win;
+    if (created)
+      widget->mapped = true;
     W_UNLOCK();
   } else {
     Platform_Widget_Move(win, x, y);
