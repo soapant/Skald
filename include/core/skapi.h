@@ -97,6 +97,11 @@ typedef struct {
 } SkMonitorInfo;
 
 typedef struct {
+  SkWidget **widgets;
+  size_t count;
+} SkWidgetList;
+
+typedef struct {
   const char *dir_path;
   char **allowed_extensions;
   char **names_to_ignore;
@@ -988,6 +993,8 @@ bool sk_listbox_next(SkListItemCtx *out);
 void sk_listbox_end(void);
 
 SkWidget *sk_widget_create(const SkWidgetSpec *spec);
+
+SkWidgetList sk_widget_list(void);
 
 int sk_monitor_count(void);
 

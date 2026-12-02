@@ -2770,13 +2770,21 @@ SkWidget *sk_widget_create(const SkWidgetSpec *spec) {
   return widget_create(&copy, __builtin_return_address(0));
 }
 
+SkWidgetList sk_widget_list(void) {
+  WidgetList w = widget_list_snapshot();
+  SkWidgetList out;
+  out.widgets = (SkWidget **)w.items;
+  out.count = w.count;
+  return out;
+}
+
 bool sk_widget_valid(SkWidget *widget) { return widget_valid(widget); }
 
 bool sk_widget_poll_key(SkWidget *widget, SkWidgetKey *out) {
   return widget_poll_key(widget, out);
 }
 
-SkPos sk_widget_pos(const char *name) { return Widget_GetPos(name); }
+SkPos sk_widget_pos(const char *name) { return widget_get_pos(name); }
 
 void sk_widget_show(SkWidget *widget) { widget_show(widget); }
 

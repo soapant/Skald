@@ -116,10 +116,16 @@ bool widget_owner_active(const char *path);
 unsigned widget_bump_generation(void);
 unsigned widget_current_generation(void);
 
+typedef struct {
+  Widget **items;
+  size_t count;
+} WidgetList;
+
 Widget *widget_create(const WidgetSpec *spec, void *owner_fn);
+WidgetList widget_list_snapshot(void);
 void widget_destroy(Widget *widget);
 bool widget_valid(const Widget *widget);
-Pos Widget_GetPos(const char *name);
+Pos widget_get_pos(const char *name);
 void widget_show(Widget *widget);
 void widget_hide(Widget *widget);
 void widget_hover_service(void);

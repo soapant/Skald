@@ -141,6 +141,21 @@ static Widget *widget_find_by_name_locked(const char *name) {
   return NULL;
 }
 
+WidgetList widget_list_snapshot(void) {
+  WidgetList out = {0};
+  W_LOCK();
+  if (widget_count > 0) {
+    out.items = (Widget **)malloc(sizeof(Widget *) * widget_count);
+    if (out.items) {
+      for (size_t i = 0; i < widget_count; i++)
+        out.items[i] = widgets[i];
+      out.count = widget_count;
+    }
+  }
+  W_UNLOCK();
+  return out;
+}
+
 static void widget_relayout(void);
 
 static Pos hover_pos = {0, 0};
@@ -709,7 +724,7 @@ Widget *widget_create(const WidgetSpec *spec, void *owner_fn) {
 
 bool widget_valid(const Widget *widget) { return widget != NULL; }
 
-Pos Widget_GetPos(const char *name) {
+Pos widget_get_pos(const char *name) {
   Pos r = {0, 0};
   W_LOCK();
   const Widget *w = widget_find_by_name_locked(name);

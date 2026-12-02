@@ -116,7 +116,7 @@ static void cc_fill_applications(int limit);
 static void cc_register_config_hotkeys(void);
 static void cc_fill_quicklinks(void);
 static void cc_quicklinks_clear(void);
-static void cc_fill_add_quicklink(void);
+static void cc_fill_add_misc(void);
 static void cc_fill_add_feature_shortcut(void);
 static void cc_fill_feature_shortcuts(void);
 static void cc_feature_shortcuts_clear(void);
@@ -195,7 +195,7 @@ static void cc_build(void) {
   cc_entries = sk_array_set_len(cc_entries, sizeof(*cc_entries), 0);
 
   cc_fill_feature_entries();
-  cc_fill_add_quicklink();
+  cc_fill_add_misc();
   cc_fill_add_feature_shortcut();
   cc_fill_quicklinks();
   cc_fill_feature_shortcuts();
@@ -710,12 +710,27 @@ static bool cc_open_shortcut_state(void) {
   return false;
 }
 
-static void cc_fill_add_quicklink(void) {
-  CcEntry *e =
+static bool cc_hide_all_widgets(void) {
+  SkWidgetList wlist = sk_widget_list();
+  for (size_t i = 0;i < wlist.count; i ++) {
+    printf("hiding %s \n",wlist.widgets[i]->name);
+    sk_widget_hide(wlist.widgets[i]);
+  }
+  return true;
+}
+
+static void cc_fill_add_misc(void) {
+  CcEntry *qe =
       cc_entry_add("Add Quicklink", "Quicklink", NULL, "/internet.svg");
-  if (e) {
-    e->on_enter = cc_open_quicklink_state;
-    e->keep_open = true;
+  if (qe) {
+    qe->on_enter = cc_open_quicklink_state;
+    qe->keep_open = true;
+  }
+
+  CcEntry *we =
+      cc_entry_add("Hide All Widgets", "Command", NULL, "/widgets.png");
+  if (we) {
+    we->on_enter = cc_hide_all_widgets;
   }
 }
 
