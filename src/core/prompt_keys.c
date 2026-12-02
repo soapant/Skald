@@ -293,6 +293,26 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
   }
   if (vk == VK_RIGHT) {
     if (!editbox_focused(state)) {
+      if (state->lb && state->lb->selected_index >= 0 &&
+          focus_kind() == FOCUS_KIND_LISTBOX) {
+        const char *text = listbox_info_row(state->lb, state->lb->selected_index);
+        if (text && text[0]) {
+          int tw = Platform_MeasureTextWidth((MeasureTextWidth){
+              .text = text, .len = (int)strlen(text), .font_size = FontSize});
+          int avail = state->width > 2 * PROMPT_ITEM_TEXT_X
+                          ? state->width - 2 * PROMPT_ITEM_TEXT_X
+                          : state->width;
+          int max_scroll = tw > avail ? tw - avail : 0;
+          if (state->lb->text_hscroll < max_scroll) {
+            state->lb->text_hscroll += 24;
+            if (state->lb->text_hscroll > max_scroll)
+              state->lb->text_hscroll = max_scroll;
+            prompt_refresh(state);
+          }
+        }
+        handled = true;
+        goto done;
+      }
       log_info("keys: right -> focus ring");
       prompt_focus_step(state, 1, FOCUS_RIGHT);
       handled = true;
@@ -305,6 +325,16 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
   }
   if (vk == VK_LEFT) {
     if (!editbox_focused(state)) {
+      if (focus_kind() == FOCUS_KIND_LISTBOX) {
+        if (state->lb && state->lb->text_hscroll > 0) {
+          state->lb->text_hscroll -= 24;
+          if (state->lb->text_hscroll < 0)
+            state->lb->text_hscroll = 0;
+          prompt_refresh(state);
+        }
+        handled = true;
+        goto done;
+      }
       log_info("keys: left -> focus ring");
       prompt_focus_step(state, -1, FOCUS_LEFT);
       handled = true;
