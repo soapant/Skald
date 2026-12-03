@@ -294,6 +294,8 @@ static MouseEvent gmice[GLOBAL_MOUSE_RING];
 static int gmouse_head = 0, gmouse_tail = 0;
 static unsigned long gmouse_dropped = 0;
 static bool mbtn_down[MOUSE_BTN_MAX] = {0};
+static bool mbtn_pressed[MOUSE_BTN_MAX] = {0};
+static bool mbtn_released[MOUSE_BTN_MAX] = {0};
 static void *gmouse_mutex = NULL;
 
 static void gmouse_lock_init(void) { lazy_mutex_get(&gmouse_mutex); }
@@ -370,7 +372,12 @@ void input_update_mouse_button(int button, bool down) {
   if (button < 0 || button >= (int)(sizeof(mbtn_down) / sizeof(mbtn_down[0])))
     return;
   GMOUSE_LOCK();
+  bool was = mbtn_down[button];
   mbtn_down[button] = down;
+  if (down && !was)
+    mbtn_pressed[button] = true;
+  if (!down && was)
+    mbtn_released[button] = true;
   GMOUSE_UNLOCK();
 }
 
@@ -381,6 +388,26 @@ bool input_mouse_state_down(int button) {
   bool d = mbtn_down[button];
   GMOUSE_UNLOCK();
   return d;
+}
+
+bool input_mouse_state_pressed(int button) {
+  if (button < 0 || button >= (int)(sizeof(mbtn_pressed) / sizeof(mbtn_pressed[0])))
+    return false;
+  GMOUSE_LOCK();
+  bool v = mbtn_pressed[button];
+  mbtn_pressed[button] = false;
+  GMOUSE_UNLOCK();
+  return v;
+}
+
+bool input_mouse_state_released(int button) {
+  if (button < 0 || button >= (int)(sizeof(mbtn_released) / sizeof(mbtn_released[0])))
+    return false;
+  GMOUSE_LOCK();
+  bool v = mbtn_released[button];
+  mbtn_released[button] = false;
+  GMOUSE_UNLOCK();
+  return v;
 }
 
 #define GLOBAL_SCROLL_RING 128

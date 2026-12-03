@@ -62,6 +62,8 @@ void global_mouse_clear(void);
 int global_mouse_pending(void);
 unsigned long global_mouse_dropped(void);
 bool input_mouse_state_down(int button);
+bool input_mouse_state_pressed(int button);
+bool input_mouse_state_released(int button);
 void input_update_mouse_button(int button, bool down);
 
 typedef struct {

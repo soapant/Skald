@@ -2551,7 +2551,13 @@ SkPos sk_mouse_pos_rel(void) {
   return SK_POS(x, y);
 }
 
-bool sk_mouse_pressed(int button) { return input_mouse_state_down(button); }
+bool sk_mouse_down(int button) { return input_mouse_state_down(button); }
+
+bool sk_mouse_pressed(int button) { return input_mouse_state_pressed(button); }
+
+bool sk_mouse_released(int button) { return input_mouse_state_released(button); }
+
+bool sk_mouse_held(int button) { return input_mouse_state_down(button); }
 
 int sk_key_queue_len(void) { return global_key_pending(); }
 

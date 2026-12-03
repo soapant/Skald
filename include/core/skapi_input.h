@@ -99,4 +99,14 @@
 #define SK_CTRL 0x04
 #define SK_SUPER 0x08
 
+#define SK_MOUSE_LEFT 0x01
+#define SK_MOUSE_RIGHT 0x02
+#define SK_MOUSE_MIDDLE 0x03
+#define SK_MOUSE_SIDE1 0x04
+#define SK_MOUSE_SIDE2 0x05
+#define SK_MOUSE_BACK 0x06
+#define SK_MOUSE_FORWARD 0x07
+#define SK_MOUSE_TASK 0x08
+#define SK_MOUSE_EXTRA1 0x09
+
 #endif

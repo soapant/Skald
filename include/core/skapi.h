@@ -1208,7 +1208,13 @@ SkPos sk_mouse_pos(void);
 
 SkPos sk_mouse_pos_rel(void);
 
+bool sk_mouse_down(int button);
+
 bool sk_mouse_pressed(int button);
+
+bool sk_mouse_released(int button);
+
+bool sk_mouse_held(int button);
 
 bool sk_key_poll(SkKeyEvent *out);
 
