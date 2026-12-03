@@ -1397,18 +1397,6 @@ static unsigned long cc_glyph_color(unsigned char c) {
   return sk_color_lerp(COLOR_BG, palette[index % 7], 0.72f);
 }
 
-static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
-  unsigned char ch = (unsigned char)text[0];
-  char glyph[2] = {(char)toupper(ch), '\0'};
-  SkRect box = SK_RECT(x, y, size, size);
-  box.filled = true;
-  box.color = cc_glyph_color(ch);
-  box.radius = 5;
-  box.border = true;
-  ski_rect_draw(&box);
-  sk_text_draw(.text = glyph, .x = x + 6, .y = y - 2, .font_size = 14);
-}
-
 static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
                         int type_x) {
   if (!ctx->selectable) {
