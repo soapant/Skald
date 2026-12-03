@@ -51,6 +51,7 @@
 #include "core/prompt_geometry.h"
 #include "core/draw_state.h"
 #include "core/feature_loader.h"
+#include "core/audio.h"
 #include "core/feature_path.h"
 #include "core/reload_lib.h"
 #include "core/cap_registry.h"
@@ -2797,6 +2798,31 @@ void sk_widget_show(SkWidget *widget) { widget_show(widget); }
 void sk_widget_hide(SkWidget *widget) { widget_hide(widget); }
 
 void sk_widget_destroy(SkWidget *widget) { widget_destroy(widget); }
+
+SkAudio *sk_audio_load(const char *path) { return (SkAudio *)audio_load(path); }
+void sk_audio_unload(SkAudio *audio) { audio_unload((Audio *)audio); }
+bool sk_audio_play(SkAudio *audio) { return audio_play((Audio *)audio); }
+bool sk_audio_stop(SkAudio *audio) { return audio_stop((Audio *)audio); }
+bool sk_audio_pause(SkAudio *audio) { return audio_pause((Audio *)audio); }
+bool sk_audio_resume(SkAudio *audio) { return audio_resume((Audio *)audio); }
+bool sk_audio_toggle(SkAudio *audio) { return audio_toggle((Audio *)audio); }
+bool sk_audio_is_playing(SkAudio *audio) { return audio_is_playing((Audio *)audio); }
+bool sk_audio_at_end(SkAudio *audio) { return audio_at_end((Audio *)audio); }
+bool sk_audio_seek(SkAudio *audio, double seconds) { return audio_seek((Audio *)audio, seconds); }
+double sk_audio_cursor(SkAudio *audio) { return audio_cursor((Audio *)audio); }
+double sk_audio_length(SkAudio *audio) { return audio_length((Audio *)audio); }
+bool sk_audio_set_volume(SkAudio *audio, float volume) { return audio_set_volume((Audio *)audio, volume); }
+float sk_audio_get_volume(SkAudio *audio) { return audio_get_volume((Audio *)audio); }
+bool sk_audio_set_pitch(SkAudio *audio, float pitch) { return audio_set_pitch((Audio *)audio, pitch); }
+float sk_audio_get_pitch(SkAudio *audio) { return audio_get_pitch((Audio *)audio); }
+bool sk_audio_set_pan(SkAudio *audio, float pan) { return audio_set_pan((Audio *)audio, pan); }
+float sk_audio_get_pan(SkAudio *audio) { return audio_get_pan((Audio *)audio); }
+bool sk_audio_set_looping(SkAudio *audio, bool looping) { return audio_set_looping((Audio *)audio, looping); }
+bool sk_audio_is_looping(SkAudio *audio) { return audio_is_looping((Audio *)audio); }
+bool sk_audio_play_file(const char *path) { return audio_play_file(path); }
+bool sk_audio_set_master_volume(float volume) { return audio_set_master_volume(volume); }
+float sk_audio_get_master_volume(void) { return audio_get_master_volume(); }
+void sk_audio_shutdown(void) { audio_shutdown(); }
 
 char *sk_string_format_bytes(unsigned long long bytes) {
   const char *units[] = {"B", "KB", "MB", "GB", "TB", "PB", "EB"};

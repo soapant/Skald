@@ -12,6 +12,7 @@
 #include "platform/platform.h"
 #include "core/feature_loader.h"
 #include "core/window_manager.h"
+#include "core/audio.h"
 
 int main(void) {
   srand((unsigned)time(NULL));
@@ -46,6 +47,7 @@ int main(void) {
   window_manager_destroy(wm);
 
   feature_loader_shutdown();
+  audio_shutdown();
   if (!config_save())
     log_warn("failed to save config on shutdown");
   config_unload();

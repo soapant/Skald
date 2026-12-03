@@ -101,6 +101,8 @@ typedef struct {
   size_t count;
 } SkWidgetList;
 
+typedef struct SkAudio SkAudio;
+
 typedef struct {
   const char *dir_path;
   char **allowed_extensions;
@@ -681,6 +683,31 @@ int sk_icon_size(const char *icon_path);
 void sk_string_list_free(SkStringList *list);
 
 void sk_file_list_free(ListOfFiles *list);
+
+SkAudio *sk_audio_load(const char *path);
+void sk_audio_unload(SkAudio *audio);
+bool sk_audio_play(SkAudio *audio);
+bool sk_audio_stop(SkAudio *audio);
+bool sk_audio_pause(SkAudio *audio);
+bool sk_audio_resume(SkAudio *audio);
+bool sk_audio_toggle(SkAudio *audio);
+bool sk_audio_is_playing(SkAudio *audio);
+bool sk_audio_at_end(SkAudio *audio);
+bool sk_audio_seek(SkAudio *audio, double seconds);
+double sk_audio_cursor(SkAudio *audio);
+double sk_audio_length(SkAudio *audio);
+bool sk_audio_set_volume(SkAudio *audio, float volume);
+float sk_audio_get_volume(SkAudio *audio);
+bool sk_audio_set_pitch(SkAudio *audio, float pitch);
+float sk_audio_get_pitch(SkAudio *audio);
+bool sk_audio_set_pan(SkAudio *audio, float pan);
+float sk_audio_get_pan(SkAudio *audio);
+bool sk_audio_set_looping(SkAudio *audio, bool looping);
+bool sk_audio_is_looping(SkAudio *audio);
+bool sk_audio_play_file(const char *path);
+bool sk_audio_set_master_volume(float volume);
+float sk_audio_get_master_volume(void);
+void sk_audio_shutdown(void);
 
 bool sk_list_free(const char *list[], int count);
 
