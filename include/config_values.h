@@ -1,7 +1,6 @@
 #ifndef CONFIG_VALUES_H
 #define CONFIG_VALUES_H
 
-#include <stddef.h>
 #include <stdbool.h>
 #include <stdatomic.h>
 #include "core/types/color.h"

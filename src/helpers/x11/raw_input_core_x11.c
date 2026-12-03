@@ -3,10 +3,6 @@
 #include "helpers/x11/raw_input_core_x11.h"
 #include "helpers/helpers_text.h"
 #include "helpers/helpers_input_state.h"
-#include "helpers/helpers_ui.h"
-#include "core/window_manager.h"
-#include "core/prompt_keys.h"
-#include "core/types/prompt.h"
 #include <stdlib.h>
 #include "core/widget_registry.h"
 
