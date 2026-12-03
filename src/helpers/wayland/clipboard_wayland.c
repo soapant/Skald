@@ -1,5 +1,3 @@
-#include "core/timer.h"
-#include "helpers/helpers_text.h"
 #if defined(SKALD_WAYLAND_SESSION)
 #include "helpers/wayland/clipboard_wayland.h"
 #include "helpers/x11/env_helpers_x11.h"

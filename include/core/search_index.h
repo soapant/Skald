@@ -2,7 +2,6 @@
 #define CORE_SEARCH_INDEX_H
 
 #include <stdbool.h>
-#include <stddef.h>
 
 typedef enum {
   SEARCH_KIND_TEXT = 0,

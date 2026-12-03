@@ -1,5 +1,4 @@
 #include "helpers/helpers_input_state.h"
-#include <stddef.h>
 #include <stdint.h>
 #include <limits.h>
 #include <string.h>
@@ -9,7 +8,6 @@
 #include "core/timer.h"
 #include "core/owner_registry.h"
 #include "core/widget_registry.h"
-#include "helpers/helpers_owner.h"
 #include "helpers/helpers_misc.h"
 #include "helpers/helpers_ui.h"
 #include "helpers/helpers_hotkey.h"

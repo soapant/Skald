@@ -8,7 +8,6 @@
 #include <string.h>
 #include <stdbool.h>
 #include "core/types/keys.h"
-#include "platform/platform.h"
 #include "helpers/helpers_input_state.h"
 
 static int hotkey_mouse_token_to_button(const char *token) {

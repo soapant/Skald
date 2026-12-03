@@ -1,7 +1,6 @@
 #include "core/cap_registry.h"
 #include <stdatomic.h>
 #include <string.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include "deps/log.h"
 #include "core/feature_loader.h"

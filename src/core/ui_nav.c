@@ -1,9 +1,6 @@
-#include <stdio.h>
 #include <stdbool.h>
-#include <stdint.h>
 #include "helpers/helpers_ui.h"
 #include "core/listbox_hover.h"
-#include "core/types.h"
 #include "core/types/prompt.h"
 
 static int ui_nav_next_selectable(const ListBox *lb, int index, int dir) {

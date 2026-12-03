@@ -5,7 +5,6 @@
 #include <stdbool.h>
 
 #include "core/types/window.h"
-#include "core/types.h"
 #include "platform/platform.h"
 #include "platform/draw.h"
 #include "core/hotkey_manager.h"

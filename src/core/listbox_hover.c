@@ -15,9 +15,7 @@
 #include "core/window_manager.h"
 #include "platform/draw.h"
 #include "helpers/helpers_ui.h"
-#include "helpers/helpers_input_state.h"
 #include "platform/platform.h"
-#include "deps/log.h"
 
 static bool mouse_valid = false;
 static int mouse_x = 0;

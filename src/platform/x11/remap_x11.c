@@ -1,7 +1,6 @@
 #include "platform/platform.h"
 #include "helpers/x11/input_x11.h"
 #include "helpers/x11/display_x11.h"
-#include "deps/log.h"
 #include "core/types/keys.h"
 #include <linux/input.h>
 #include <X11/X.h>

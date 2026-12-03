@@ -4,7 +4,6 @@
 
 #include "deps/lua/lauxlib.h"
 #include "deps/lua/lua.h"
-#include "deps/lua/lualib.h"
 
 #include "core/lua_host.h"
 

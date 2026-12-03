@@ -7,9 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "core/context.h"
 #include "core/focus.h"
-#include "core/window_manager.h"
 #include "helpers/helpers_input_state.h"
 #include "core/prompt_geometry.h"
 #include "core/listbox_hover.h"

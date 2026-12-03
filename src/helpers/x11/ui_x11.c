@@ -8,13 +8,8 @@
 #include "helpers/helpers_text.h"
 #include "core/window_manager.h"
 #include "core/draw_state.h"
-#include "core/context.h"
-#include "core/listbox_hover.h"
-#include "core/prompt_keys.h"
-#include "core/types.h"
 #include "core/types/window.h"
 #include <X11/Xlib.h>
-#include "platform/platform.h"
 
 static PromptState *ui_top_prompt(void) {
   WindowManager *wm = window_manager_get();

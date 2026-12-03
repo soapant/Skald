@@ -19,7 +19,6 @@
 #include "platform/platform.h"
 #include "platform/draw.h"
 #include "core/context.h"
-#include "core/types.h"
 #include "core/types/keys.h"
 #if __has_include(<X11/extensions/XTest.h>)
 #include <X11/extensions/XTest.h>

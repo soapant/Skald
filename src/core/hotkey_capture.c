@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
-#include <stddef.h>
 
 #include "core/hotkey_capture.h"
 #include "core/hotkey_manager.h"

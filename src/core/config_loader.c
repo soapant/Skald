@@ -13,7 +13,6 @@
 #include "config.h"
 #include "core/theme.h"
 #include "deps/log.h"
-#include "config_values.h"
 #include "core/types/color.h"
 #include "core/config_toml.h"
 #include "helpers/helpers_ui.h"

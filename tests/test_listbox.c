@@ -2,13 +2,9 @@
 #include <string.h>
 
 #include "test.h"
-#include "core/context.h"
 #include "core/types/prompt.h"
 #include "helpers/helpers_ui.h"
 #include "core/listbox_hover.h"
-#include "platform/draw.h"
-#include "config.h"
-#include "platform/platform.h"
 
 #define POPULATE(f_lb, f_filter, f_items, f_count, f_match)                    \
   populate_listbox(&(PopulateListbox){.lb = (f_lb),                            \

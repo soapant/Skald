@@ -3,7 +3,6 @@
 
 #include "core/types.h"
 #include <X11/Xlib.h>
-#include <X11/extensions/Xrender.h>
 #include <X11/Xft/Xft.h>
 
 typedef struct {

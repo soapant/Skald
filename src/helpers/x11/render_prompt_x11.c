@@ -6,19 +6,16 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "core/context.h"
 #include "core/editbox.h"
 #include "core/prompt_geometry.h"
 #include "core/checkbox.h"
 #include "core/focus.h"
 #include "core/slider.h"
-#include "platform/draw.h"
 #include "deps/log.h"
 #include "helpers/x11/drawing_x11.h"
 #include "helpers/x11/bg_image_x11.h"
 #include "helpers/x11/window_factory_x11.h"
 #include "helpers/x11/subclasses_x11.h"
-#include "core/types.h"
 #include "platform/platform.h"
 #include "core/draw_state.h"
 

@@ -1,10 +1,8 @@
 #ifndef WINDOW_FACTORY_X11_H
 #define WINDOW_FACTORY_X11_H
 
-#include "core/types.h"
 #include <X11/Xlib.h>
 #include <X11/Xft/Xft.h>
-#include <sys/types.h>
 
 typedef struct {
   Display *dpy;

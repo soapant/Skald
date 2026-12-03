@@ -2,7 +2,6 @@
 #define SNIPPET_MANAGER_H
 
 #include <stdbool.h>
-#include <stddef.h>
 #include "core/owner_registry.h"
 
 typedef void (*SnippetFireFn)(int binding_index, int delete_count);

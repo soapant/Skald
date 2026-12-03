@@ -1,24 +1,18 @@
 #include <stdio.h>
-#include <string.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/Xrandr.h>
 #include <malloc.h>
 #include <X11/X.h>
 #include <stdbool.h>
-#include <stddef.h>
 
 #include "platform/wm_platform.h"
 #include "helpers/helpers_monitor.h"
 #include "core/window_manager.h"
-#include "core/context.h"
-#include "platform/platform.h"
 #include "deps/log.h"
 #include "helpers/x11/input_x11.h"
 #include "helpers/helpers_input_state.h"
 #include "core/remap_manager.h"
 #include "helpers/x11/display_x11.h"
-#include "core/listbox_hover.h"
-#include "core/types.h"
 
 bool Platform_InitDisplay(WindowManager *wm) {
   if (!wm)

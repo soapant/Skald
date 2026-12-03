@@ -3,10 +3,8 @@
 #pragma GCC diagnostic ignored "-Wundef"
 #include "deps/stb_ds.h"
 #pragma GCC diagnostic pop
-#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <stddef.h>
 #include "deps/log.h"
 #include "config.h"
 #include "platform/platform.h"

@@ -2,8 +2,6 @@
 #define X11_WM_H
 #include <stdbool.h>
 
-#include "platform/platform.h"
-#include "core/types.h"
 #include "core/types/window.h"
 
 bool x11_get_title(char *buffer, int buffer_size);

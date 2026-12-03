@@ -2,7 +2,6 @@
 #define BG_IMAGE_X11_H
 
 #include <X11/Xlib.h>
-#include <X11/Xutil.h>
 #include <stdbool.h>
 #include <X11/X.h>
 

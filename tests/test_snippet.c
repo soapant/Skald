@@ -1,7 +1,5 @@
 #include "test.h"
 #include "core/snippet_manager.h"
-#include "platform/platform.h"
-#include <stdlib.h>
 
 static void dummy(void) {}
 

@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "helpers/helpers_render_thread.h"
-#include "helpers/helpers_monitor.h"
 #include "platform/platform.h"
 #include "deps/log.h"
 #include "deps/stb_ds.h"

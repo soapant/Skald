@@ -2,7 +2,6 @@
 #include "core/lua_host.h"
 #include "core/reload_lib.h"
 #include "core/manifest.h"
-#include "helpers/helpers_key.h"
 #include "helpers/helpers_text.h"
 
 #include <stdio.h>
@@ -17,23 +16,15 @@
 #include "platform/lib.h"
 #include "platform/platform.h"
 #include "core/window_manager.h"
-#include "core/checkbox.h"
-#include "core/slider.h"
 #include "config_values.h"
-#include "helpers/helpers_hotkey.h"
 #include "core/thread_registry.h"
 #include "core/owner_purge.h"
 #include "core/owner_registry.h"
 #include "helpers/helpers_ui.h"
 #include "helpers/helpers_render_thread.h"
 
-#include "core/cc_registry.h"
 #include "core/widget_registry.h"
-#include "core/hover_widget.h"
-#include "core/cap_registry.h"
-#include "core/snippet_manager.h"
 #include "helpers/helpers_fs.h"
-#include "helpers/helpers_input_state.h"
 #include "deps/stb_ds.h"
 #include "helpers/helpers_misc.h"
 

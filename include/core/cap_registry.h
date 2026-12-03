@@ -1,8 +1,6 @@
 #ifndef CAP_REGISTRY_H
 #define CAP_REGISTRY_H
 
-#include <stdbool.h>
-#include <stdint.h>
 #include "helpers/helpers_owner.h"
 
 #define CAP_ABI_V1 1u

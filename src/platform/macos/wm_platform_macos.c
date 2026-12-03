@@ -1,6 +1,5 @@
 #include <stdbool.h>
 #include "platform/wm_platform.h"
-#include "core/types/window.h"
 
 bool Platform_InitDisplay(WindowManager *wm) {
   (void)wm;

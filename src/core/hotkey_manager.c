@@ -10,13 +10,10 @@
 #endif
 #if !defined(_WIN32)
 #include <unistd.h>
-#include <fcntl.h>
 #endif
 
-#include "core/types/window.h"
 #include "platform/platform.h"
 #include "core/feature_loader.h"
-#include "core/window_manager.h"
 #include "core/hotkey_manager.h"
 #include "core/remap_manager.h"
 #include "core/owner_registry.h"

@@ -2,7 +2,6 @@
 #define RELOAD_LIB_H
 
 #include <stdbool.h>
-#include <stddef.h>
 
 bool reload_lib_is_fresh(const char *src, const char *out);
 bool reload_lib_content_hash(const char *path, unsigned long long *out);

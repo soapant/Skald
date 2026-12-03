@@ -1,5 +1,4 @@
 #include <stdbool.h>
-#include <stdlib.h>
 #include "platform/widget.h"
 #include "core/types/color.h"
 

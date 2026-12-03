@@ -1,6 +1,5 @@
 #include "test.h"
 #include "test_tmp.h"
-#include <sys/stat.h>
 #include <stdio.h>
 #include "core/context.h"
 #include "core/feature_path.h"

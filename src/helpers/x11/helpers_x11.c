@@ -11,26 +11,21 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 #include <fontconfig/fontconfig.h>
-#include <fontconfig/fcfreetype.h>
 #include <X11/extensions/shape.h>
 #include <unistd.h>
 #include <sys/wait.h>
 #include "helpers/x11/env_helpers_x11.h"
 #include "helpers/x11/helpers_x11.h"
 #include "helpers/x11/window_factory_x11.h"
-#include "core/window_manager.h"
 #include "helpers/x11/bg_image_x11.h"
 #include "core/prompt_geometry.h"
-#include "core/listbox_hover.h"
 #include "platform/platform.h"
 #include "platform/draw.h"
 #include "helpers/x11/drawing_x11.h"
 #include "helpers/helpers_ui.h"
 #include "wm/niri_wm.h"
 #include "config_values.h"
-#include "core/types.h"
 #include "core/types/window.h"
-#include "freetype/freetype.h"
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wshadow"
 #pragma GCC diagnostic ignored "-Wmissing-prototypes"

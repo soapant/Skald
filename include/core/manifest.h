@@ -2,7 +2,6 @@
 #define MANIFEST_H
 
 #include <stdbool.h>
-#include <stddef.h>
 
 #include "core/config_toml.h"
 

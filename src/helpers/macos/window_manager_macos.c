@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include "core/window_manager.h"
 
 int window_manager_run(WindowManager *wm) {

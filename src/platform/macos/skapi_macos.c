@@ -1,9 +1,6 @@
 #include <unistd.h>
 #include <stdbool.h>
-#include <time.h>
 #include "core/types/skapi_types.h"
-#include "helpers/helpers_owner.h"
-#include "platform/platform.h"
 
 bool sk_timer_after_arm_platform(SkRunAfterPayload *payload) {
   (void)payload;

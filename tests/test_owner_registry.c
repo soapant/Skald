@@ -1,5 +1,4 @@
 #include <stdlib.h>
-#include <string.h>
 
 #include "test.h"
 #include "core/owner_registry.h"

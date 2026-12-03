@@ -1,5 +1,4 @@
 #include "wm/i3_wm.h"
-#include "wm/wm.h"
 
 #include <X11/Xlib.h>
 #include <glob.h>

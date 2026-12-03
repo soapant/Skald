@@ -10,7 +10,6 @@
 #include "deps/log.h"
 #include "helpers/helpers_owner.h"
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "deps/stb_ds.h"

@@ -10,7 +10,6 @@
 #include <ctype.h>
 #include <strings.h>
 #include <string.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <X11/X.h>
@@ -18,7 +17,6 @@
 
 #include "helpers/x11/display_x11.h"
 #include "deps/log.h"
-#include "platform/platform.h"
 #include "helpers/helpers_text.h"
 
 static int _x11_err = 0;

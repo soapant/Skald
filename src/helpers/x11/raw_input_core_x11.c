@@ -7,6 +7,7 @@
 #include "core/window_manager.h"
 #include "core/prompt_keys.h"
 #include "core/types/prompt.h"
+#include <stdlib.h>
 #include "core/widget_registry.h"
 
 struct WindowManager;

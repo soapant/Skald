@@ -4,7 +4,6 @@
 #include "deps/miniaudio.h"
 
 #include <stdlib.h>
-#include <string.h>
 
 struct Audio {
   ma_sound sound;

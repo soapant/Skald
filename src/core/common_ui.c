@@ -14,11 +14,8 @@
 #include "helpers/helpers_ui.h"
 #include "core/listbox_hover.h"
 #include "config_values.h"
-#include "core/types.h"
-#include "core/types/color.h"
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wundef"
-#include "deps/stb_ds.h"
 #pragma GCC diagnostic pop
 #include "core/window_manager.h"
 #include "core/prompt_geometry.h"

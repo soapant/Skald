@@ -1,7 +1,6 @@
 #if defined(__linux__)
 
 #include <stdlib.h>
-#include <string.h>
 
 #include "test.h"
 

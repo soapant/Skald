@@ -3,7 +3,6 @@
 
 #include <ctype.h>
 #include <limits.h>
-#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,7 +15,6 @@
 #include "core/skapi_lua_generated.h"
 #include "core/cap_registry.h"
 #include "core/owner_purge.h"
-#include "core/window_manager.h"
 #include "deps/log.h"
 #include "deps/stb_ds.h"
 #include "helpers/helpers_owner.h"

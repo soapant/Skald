@@ -1,6 +1,5 @@
 #include <stdbool.h>
 #include <stddef.h>
-#include "core/types.h"
 #include "helpers/helpers_ui.h"
 
 bool is_popup_active(WindowHandle hPopupWnd) {

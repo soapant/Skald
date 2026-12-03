@@ -2,8 +2,6 @@
 #define NIRI_WM_H
 #include <stdbool.h>
 
-#include "platform/platform.h"
-#include "core/types.h"
 #include "core/types/window.h"
 
 bool niri_is_active(void);

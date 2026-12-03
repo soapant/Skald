@@ -1,7 +1,5 @@
 #include "core/skapi.h"
-#include <limits.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define SETTINGS_SIDEBAR_W 170

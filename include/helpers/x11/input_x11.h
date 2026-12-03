@@ -2,13 +2,8 @@
 #define INPUT_X11_H
 
 #include <stdbool.h>
-#include <linux/input-event-codes.h>
-#include <linux/input.h>
-#include <X11/keysym.h>
 #include <X11/X.h>
-#include <X11/Xlib.h>
 
-#include "core/types.h"
 
 int x11_keyboard_count_get(void);
 int x11_mouse_count_get(void);

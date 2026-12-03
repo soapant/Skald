@@ -1,7 +1,6 @@
 #ifndef EDIT_STATE_H
 #define EDIT_STATE_H
 #include <stdbool.h>
-#include "core/types.h"
 
 typedef struct {
   bool active;

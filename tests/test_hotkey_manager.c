@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -6,7 +5,6 @@
 
 #include "core/hotkey_manager.h"
 #include "core/skapi.h"
-#include "core/types.h"
 #include "helpers/helpers_hotkey.h"
 #include "helpers/helpers_key.h"
 

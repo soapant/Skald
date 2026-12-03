@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>
 
 #include "test.h"
 #include "test_tmp.h"
@@ -10,7 +9,6 @@
 #include "core/skapi.h"
 #include "platform/lib.h"
 #include "platform/platform.h"
-#include "config_values.h"
 
 extern _Atomic(const char *) FeaturePath;
 

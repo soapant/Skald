@@ -4,8 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
 
 #include "core/context.h"
 #include "core/window_manager.h"
@@ -13,16 +11,13 @@
 #include "core/scroll_area.h"
 #include "core/search_index.h"
 #include "core/draw_state.h"
-#include "core/prompt_geometry.h"
 #include "core/checkbox.h"
 #include "core/slider.h"
 #include "core/editbox.h"
 #include "core/feature_path.h"
 #include "core/types/file.h"
-#include "core/listbox_hover.h"
 #include "core/config_section.h"
 #include "core/owner_purge.h"
-#include "core/config_toml.h"
 #include "config_values.h"
 #include "deps/log.h"
 #include "helpers/helpers_ui.h"

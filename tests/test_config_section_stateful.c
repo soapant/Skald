@@ -1,11 +1,9 @@
 #include <stdlib.h>
-#include <string.h>
 
 #include "test.h"
 #include "test_tmp.h"
 
 #include "core/config_section.h"
-#include "core/hotkey_manager.h"
 #include "helpers/helpers_fs.h"
 
 static char STATEFUL_TMP[512];

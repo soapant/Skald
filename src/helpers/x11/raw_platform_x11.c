@@ -1,4 +1,3 @@
-#include <X11/extensions/XTest.h>
 #include <stdatomic.h>
 #include <string.h>
 #include <strings.h>

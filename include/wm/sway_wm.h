@@ -2,8 +2,6 @@
 #define SWAY_WM_H
 #include <stdbool.h>
 
-#include "platform/platform.h"
-#include "core/types.h"
 #include "core/types/window.h"
 
 bool get_title_sway(char *buffer, int buffer_size);

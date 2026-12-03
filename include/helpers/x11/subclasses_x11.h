@@ -1,8 +1,6 @@
 #ifndef SUBCLASSES_X11_H
 #define SUBCLASSES_X11_H
 
-#include "core/types.h"
-#include "core/window_manager.h"
 #include <X11/Xlib.h>
 #include <X11/Xft/Xft.h>
 

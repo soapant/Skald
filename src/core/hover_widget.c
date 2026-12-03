@@ -3,11 +3,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "core/types/window.h"
-#include "core/draw_state.h"
-#include "core/context.h"
-#include "core/window_manager.h"
-#include "config_values.h"
 #include "helpers/helpers_misc.h"
 #include "platform/platform.h"
 #include "platform/widget.h"

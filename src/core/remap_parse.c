@@ -4,7 +4,6 @@
 #include "helpers/helpers_hotkey.h"
 #include "helpers/helpers_text.h"
 
-#include <ctype.h>
 #include <string.h>
 
 bool remap_parse_triggers(const char *str, int *out_mods, int *out_vks,

@@ -1,17 +1,12 @@
-#include <string.h>
-#include <stdio.h>
 #include <stdbool.h>
-#include <stdlib.h>
 
 #include <X11/X.h>
 #include <X11/Xft/Xft.h>
 #include <X11/Xlib.h>
 
 #include "platform/platform.h"
-#include "platform/draw.h"
 #include "helpers/x11/drawing_x11.h"
 #include "core/prompt_geometry.h"
-#include "core/types.h"
 #include "core/types/window.h"
 #include "core/window_manager.h"
 #include "helpers/helpers_ui.h"

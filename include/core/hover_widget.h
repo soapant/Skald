@@ -1,7 +1,6 @@
 #ifndef HOVER_WIDGET_H
 #define HOVER_WIDGET_H
 
-#include "core/types.h"
 
 typedef struct {
   const char *key;

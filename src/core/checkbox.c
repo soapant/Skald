@@ -5,14 +5,10 @@
 #include "deps/log.h"
 #include "core/focus.h"
 #include "core/types/color.h"
-#include "core/types/window.h"
-#include "core/window_manager.h"
 #include "helpers/helpers_ui.h"
 #include "platform/draw.h"
-#include "helpers/helpers_input_state.h"
 #include "platform/platform.h"
 #include "config_values.h"
-#include "core/context.h"
 #include "deps/stb_ds.h"
 
 #define CHECKBOX_BASE 16

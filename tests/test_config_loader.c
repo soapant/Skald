@@ -1,7 +1,6 @@
 #include <math.h>
 #include <stdatomic.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "test.h"
 #include "test_tmp.h"

@@ -5,7 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "core/types/window.h"
 #include "core/owner_registry.h"
 #include "core/owner_purge.h"
 #include "platform/platform.h"

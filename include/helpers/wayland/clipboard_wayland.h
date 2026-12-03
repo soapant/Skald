@@ -1,7 +1,6 @@
 #ifndef HELPERS_WAYLAND_CLIPBOARD_H
 #define HELPERS_WAYLAND_CLIPBOARD_H
 
-#include <stdbool.h>
 #include <stddef.h>
 
 int wayland_clipboard_set_text(const char *text);

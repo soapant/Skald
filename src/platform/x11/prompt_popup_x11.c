@@ -7,8 +7,6 @@
 #include "core/context.h"
 #include "core/draw_state.h"
 #include "wm/wm.h"
-#include "platform/draw.h"
-#include "config.h"
 #include "platform/wm_platform.h"
 #include "helpers/x11/subclasses_x11.h"
 #include "helpers/x11/drawing_x11.h"
@@ -20,7 +18,6 @@
 #include "helpers/x11/window_factory_x11.h"
 #include "deps/log.h"
 #include "config_values.h"
-#include "core/types.h"
 
 bool Platform_PromptPopupShowWindow(PlatformPromptPopupShowWindow *argspec) {
   WindowManager *wm = (WindowManager *)argspec->self->manager;

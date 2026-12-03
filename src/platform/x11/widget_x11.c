@@ -5,7 +5,6 @@
 #include <X11/Xft/Xft.h>
 #include <X11/X.h>
 #include <stdbool.h>
-#include <stdio.h>
 
 #include "platform/widget.h"
 #include "core/widget_registry.h"

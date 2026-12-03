@@ -7,7 +7,6 @@
 #include "core/thread_registry.h"
 #include "deps/log.h"
 #include "helpers/helpers_owner.h"
-#include "helpers/helpers_ui.h"
 #include "platform/platform.h"
 
 static HttpTransport http_transport = {

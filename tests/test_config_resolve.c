@@ -1,6 +1,5 @@
 #include "test.h"
 #include "config.h"
-#include "platform/platform.h"
 
 static void set_all_apps(const char *v) {
   UsedBrowser = v;

@@ -1,7 +1,6 @@
 #include "test.h"
 #include "core/skapi.h"
 #include "core/scroll_area.h"
-#include "core/window_manager.h"
 #include "helpers/helpers_input_state.h"
 
 TEST(scroll_event_queue_roundtrip) {

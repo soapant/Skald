@@ -1,7 +1,6 @@
 #ifndef LUA_STRUCT_H
 #define LUA_STRUCT_H
 
-#include <stdbool.h>
 #include <stddef.h>
 
 typedef enum {

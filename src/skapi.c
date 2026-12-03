@@ -3,14 +3,10 @@
 #include <stdatomic.h>
 #include "helpers/helpers_fs.h"
 #include <stdlib.h>
-#include <dirent.h>
-#include <sys/stat.h>
-#include <utime.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
-#include <unistd.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -25,7 +21,6 @@
 #include "deps/log.h"
 #include "deps/sqlite3.h"
 #include "config.h"
-#include "core/config_toml.h"
 #include "platform/platform.h"
 #include "helpers/helpers_hotkey.h"
 #include "helpers/helpers_ui.h"
@@ -37,9 +32,7 @@
 #include "core/theme.h"
 #include "core/thread_registry.h"
 #include "core/http.h"
-#include "core/owner_purge.h"
 #include "core/scroll_area.h"
-#include "core/lua_host.h"
 
 #include "platform/lib.h"
 #include "core/clipboard_history.h"
@@ -48,18 +41,15 @@
 #include "core/config_section.h"
 #include "core/listbox_hover.h"
 #include "helpers/helpers_key.h"
-#include "core/prompt_geometry.h"
 #include "core/draw_state.h"
 #include "core/feature_loader.h"
 #include "core/audio.h"
 #include "core/feature_path.h"
 #include "core/reload_lib.h"
 #include "core/cap_registry.h"
-#include "core/owner_registry.h"
 #include "helpers/helpers_owner.h"
 #include "helpers/helpers_misc.h"
 
-#include "platform/widget.h"
 #include "core/hover_widget.h"
 #include "platform/wm_platform.h"
 #include "platform/draw.h"
@@ -67,7 +57,6 @@
 #include "core/hotkey_capture.h"
 #include "core/remap_manager.h"
 #include "core/snippet_manager.h"
-#include "helpers/helpers_render_thread.h"
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wundef"
 #include "deps/stb_ds.h"
@@ -76,7 +65,6 @@
 #include "core/cc_registry.h"
 #include "core/settings_registry.h"
 #include "core/skapi_input.h"
-#include "core/types.h"
 #include "core/types/color.h"
 #include "core/types/skapi_types.h"
 #include "core/types/keys.h"

@@ -1,4 +1,3 @@
-#include <string.h>
 #include "platform/draw.h"
 #include "core/types/prompt.h"
 #include "helpers/helpers_misc.h"
