@@ -696,6 +696,9 @@ bool sk_window_list_free(SkWindowList *list);
 
 char *sk_string_format_bytes(unsigned long long bytes);
 
+char *sk_format(const char *fmt, ...);
+#define SK_FORMAT(...) sk_format(__VA_ARGS__)
+
 bool sk_process_launch(const char *path, const char *args);
 
 bool sk_process_launch_as_admin(const char *path, const char *args);

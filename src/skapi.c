@@ -2813,6 +2813,17 @@ char *sk_string_format_bytes(unsigned long long bytes) {
   return strdup(buf);
 }
 
+char *sk_format(const char *fmt, ...) {
+  static _Thread_local char bufs[8][1024];
+  static _Thread_local int idx;
+  char *buf = bufs[idx++ & 7];
+  va_list args;
+  va_start(args, fmt);
+  vsnprintf(buf, sizeof(bufs[0]), fmt ? fmt : "", args);
+  va_end(args);
+  return buf;
+}
+
 SkNetStatus sk_net_status(void) { return sk_net_status_platform(); }
 
 unsigned long long sk_net_rx_bytes(void) { return sk_net_rx_bytes_platform(); }
