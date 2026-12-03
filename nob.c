@@ -676,6 +676,20 @@ static void append_dep_cflags(Nob_Cmd *cmd) {
     nob_cmd_append(cmd, dep_cflags.items[i]);
 }
 
+static void append_bundled_sqlite_ldflags(Nob_Cmd *cmd) {
+#if defined(_WIN32)
+  (void)cmd;
+#elif defined(__APPLE__)
+  nob_cmd_append(cmd, "-Llibs/macos", "-lsqlite3");
+#else
+  if (target_win32) {
+    nob_cmd_append(cmd, "libs/win64/sqlite3.dll");
+  } else {
+    nob_cmd_append(cmd, "-Llibs/linux-x86_64", "-Wl,-rpath,$ORIGIN/../libs/linux-x86_64", "-lsqlite3");
+  }
+#endif
+}
+
 static void append_dep_ldflags(Nob_Cmd *cmd) {
 #if defined(__APPLE__)
   (void)cmd;
@@ -693,6 +707,7 @@ static void append_dep_ldflags(Nob_Cmd *cmd) {
   }
   if (static_deps)
     nob_cmd_append(cmd, "-Wl,-Bdynamic");
+  append_bundled_sqlite_ldflags(cmd);
 }
 #else
 static void append_dep_cflags(Nob_Cmd *cmd) { (void)cmd; }
@@ -1356,7 +1371,7 @@ static bool run_tests(void) {
         nob_cmd_append(&cmd, CROSS_CC, test_obj);
         for (size_t i = 0; i < link_deps.count; ++i)
           nob_cmd_append(&cmd, link_deps.items[i]);
-        nob_cmd_append(&cmd, WIN_LINK_FLAGS, "-o", out);
+        nob_cmd_append(&cmd, WIN_LINK_FLAGS, "libs/win64/sqlite3.dll", "-o", out);
         nob_log(NOB_INFO, "Linking test %s", out);
         if (!nob_cmd_run(&cmd)) {
           nob_log(NOB_ERROR, "Failed to build test %s", src);
@@ -2684,7 +2699,7 @@ int main(int argc, char **argv) {
     }
     nob_cmd_append(&cmd, "-Wl,--export-all-symbols",
                    nob_temp_sprintf("-Wl,--out-implib,%s", main_implib));
-    nob_cmd_append(&cmd, WIN_LINK_FLAGS);
+    nob_cmd_append(&cmd, WIN_LINK_FLAGS, "libs/win64/sqlite3.dll");
   } else {
     append_cc(&cmd);
     nob_cmd_append(&cmd, "-o", output);
