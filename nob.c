@@ -41,9 +41,9 @@
 
 #define WIN_CC_FLAGS                                                           \
   "-std=gnu17", "-DCOBJMACROS", "-DWINVER=0x0601", "-D_WIN32_WINNT=0x0601",    \
-      "-I", "include", "-I", "include/deps/lua", "-MMD", "-MP", "-Wall",       \
-      "-Wextra", "-Wno-sign-compare", "-Wno-unused-parameter",                 \
-      "-Wno-override-init"
+      "-I", "include", "-I", "include/deps/lua", "-I", "build", "-MMD",        \
+      "-MP", "-Wall", "-Wextra", "-Wno-sign-compare",                          \
+      "-Wno-unused-parameter", "-Wno-override-init"
 
 #define WIN_LINK_FLAGS                                                         \
   "-static", "-lcomctl32", "-lgdiplus", "-lgdi32", "-lshlwapi", "-lshell32",   \
@@ -58,7 +58,7 @@
       "-Wno-unused-parameter", "-Wno-override-init"
 #define WIN_SDK_FLAGS                                                          \
   "-std=gnu17", "-DCOBJMACROS", "-DWINVER=0x0601", "-D_WIN32_WINNT=0x0601",    \
-      "-MMD", "-MP", "-Wall", "-Wextra", "-Wno-sign-compare",                  \
+      "-I", "build", "-MMD", "-MP", "-Wall", "-Wextra", "-Wno-sign-compare",   \
       "-Wno-unused-parameter", "-Wno-override-init"
 
 #define WIN_FEATURE_LINK_FLAGS                                                 \
@@ -949,8 +949,33 @@ static bool emit_sdk(const char *dst_sdk) {
     char src[512], dst[512];
     snprintf(src, sizeof(src), "include/%s", sdk_files[i]);
     snprintf(dst, sizeof(dst), "%s/%s", dst_sdk, sdk_files[i]);
-    if (!nob_file_exists(dst) || nob_needs_rebuild1(dst, src) != 0) {
-      if (!nob_copy_file(src, dst))
+    {
+      bool need_copy = !nob_file_exists(dst);
+      if (!need_copy) {
+        FILE *fs = fopen(src, "rb");
+        FILE *fd = fopen(dst, "rb");
+        if (!fs || !fd) {
+          need_copy = true;
+        } else {
+          if (fseek(fs, 0, SEEK_END) == 0 && fseek(fd, 0, SEEK_END) == 0) {
+            long ss = ftell(fs), sd = ftell(fd);
+            if (ss != sd) need_copy = true;
+            else {
+              rewind(fs); rewind(fd);
+              char *bs = (char *)malloc((size_t)ss ? (size_t)ss : 1);
+              char *bd = (char *)malloc((size_t)sd ? (size_t)sd : 1);
+              if (!bs || !bd) need_copy = true;
+              else if (fread(bs,1,(size_t)ss,fs)==(size_t)ss && fread(bd,1,(size_t)sd,fd)==(size_t)sd)
+                need_copy = memcmp(bs,bd,(size_t)ss)!=0;
+              else need_copy = true;
+              free(bs); free(bd);
+            }
+          } else need_copy = true;
+        }
+        if (fs) fclose(fs);
+        if (fd) fclose(fd);
+      }
+      if (need_copy && !nob_copy_file(src, dst))
         ok = false;
     }
   }
@@ -2436,6 +2461,8 @@ int main(int argc, char **argv) {
         return 1;
     }
     if (!nob_copy_directory_recursively("resources", "release/resources"))
+      return 1;
+    if (!nob_mkdir_if_not_exists("release/sdk"))
       return 1;
     if (!nob_mkdir_if_not_exists("release/sdk/core"))
       return 1;

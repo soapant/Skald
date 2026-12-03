@@ -466,14 +466,6 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
   ski_scroll_area_begin(&(SkScrollSpec){__VA_ARGS__})
 #define sk_text_draw_scrolled(...)                                             \
   ski_text_draw_scrolled(&(SkScrollTextSpec){__VA_ARGS__})
-#define SK_MOUSE_LEFT 1
-#define SK_MOUSE_RIGHT 2
-#define SK_MOUSE_MIDDLE 3
-#define SK_MOUSE_SIDE1 4
-#define SK_MOUSE_SIDE2 5
-#define SK_MOUSE_BACK 6
-#define SK_MOUSE_FORWARD 7
-#define SK_MOUSE_WHEEL 8
 #define sk_cc_entry_add(...) ski_cc_entry_add(&(SkCcEntrySpec){__VA_ARGS__})
 #define sk_feature_add(...) sk_cc_entry_add(.type = "Feature", __VA_ARGS__)
 #define sk_settings_entry_add_spec(...)                                        \
