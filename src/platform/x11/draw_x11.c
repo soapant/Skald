@@ -533,7 +533,7 @@ make_rect_border_corner_argb(int corner, int rect_w, int rect_h, float radius,
       float sd = sqrtf(qx * qx + qy * qy) + fminf(fmaxf(ax, ay), 0.0f) - radius;
       if (sd > 0.0f)
         continue;
-      float cov = thickness + sd;
+      float cov = thickness + 0.4f + sd;
       if (cov <= 0.0f)
         continue;
       if (cov > 1.0f)
@@ -764,21 +764,13 @@ bool Platform_DrawRectRaw(DrawRectRawSpec spec) {
                          (unsigned short)(clip_h > 65535 ? 65535 : clip_h)};
       XftDrawSetClipRectangles(g_draw_xd, 0, 0, &clip, 1);
     }
-    int top_h = r;
     int bottom_y = y + h - r;
-    int bottom_h = y + h + t - bottom_y;
-    if (top_h > h)
-      top_h = h;
-    if (bottom_y < y)
-      bottom_y = y;
-    if (bottom_h > y + h + t - bottom_y)
-      bottom_h = y + h + t - bottom_y;
-    int mid_y = y + top_h;
-    int mid_h = bottom_y - mid_y;
-    int hw = w - 2 * r;
+    int mid_y = y + r + 1;
+    int mid_h = bottom_y - mid_y - 1;
+    int hw = w - 2 * r - 2;
     if (hw > 0) {
-      XftDrawRect(g_draw_xd, &col, x + r, y - t, hw, t);
-      XftDrawRect(g_draw_xd, &col, x + r, y + h, hw, t);
+      XftDrawRect(g_draw_xd, &col, x + r + 1, y - t, hw, t);
+      XftDrawRect(g_draw_xd, &col, x + r + 1, y + h, hw, t);
     }
     if (mid_h > 0) {
       XftDrawRect(g_draw_xd, &col, x - t, mid_y, t, mid_h);
