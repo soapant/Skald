@@ -2517,6 +2517,8 @@ x11_create_display_message_window_ex(X11CreateDisplayMessageWindowEx *argspec) {
     if (!bg)
       bg = rgb_to_hex(COLOR_BG);
   }
+  Display *prev_dpy = NULL; XftDraw *prev_xd = NULL; Visual *prev_vis = NULL; Colormap prev_cmap = 0;
+  x11_get_draw_context(&prev_dpy, &prev_xd, &prev_vis, &prev_cmap);
   x11_set_draw_context(argspec->dpy, NULL, NULL, 0);
   long mask = ExposureMask | (argspec->clickable ? ButtonPressMask : 0L);
   Window win = x11_create_window_ex_or(argspec->dpy, argspec->x, argspec->y,
@@ -2525,7 +2527,7 @@ x11_create_display_message_window_ex(X11CreateDisplayMessageWindowEx *argspec) {
   if (win != None && !argspec->clickable)
     x11_apply_click_through(argspec->dpy, win);
 
-  x11_set_draw_context(NULL, NULL, NULL, 0);
+  x11_set_draw_context(prev_dpy, prev_xd, prev_vis, prev_cmap);
   if (win != None) {
     bool want_rounded = argspec->rounded ? argspec->rounded : RoundedCorners;
     x11_apply_shape(&(X11ApplyShape){

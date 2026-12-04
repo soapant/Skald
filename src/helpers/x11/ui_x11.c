@@ -50,7 +50,15 @@ void ui_flush_popup_repaint(void) {
   if (!top || !top->vtable || !top->vtable->on_render)
     return;
   ui_flushing_repaint = true;
-  top->vtable->on_render(top);
+  for (int i = 0; i < 4; i++) {
+    top->vtable->on_render(top);
+    if (!atomic_exchange_explicit(&ui_repaint_pending, false,
+                                  memory_order_relaxed))
+      break;
+    top = window_manager_get_top_popup(wm);
+    if (!top || !top->vtable || !top->vtable->on_render)
+      break;
+  }
   ui_flushing_repaint = false;
   Display *dpy = wm->display;
   if (dpy)

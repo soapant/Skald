@@ -296,11 +296,13 @@ static void x11_display_message_draw(Display *dpy, Window win,
   }
 
   if (render != NULL) {
+    Display *prev_dpy = NULL; XftDraw *prev_xd = NULL; Visual *prev_vis = NULL; Colormap prev_cmap = 0;
+    x11_get_draw_context(&prev_dpy, &prev_xd, &prev_vis, &prev_cmap);
     x11_set_draw_context(dpy, xd, attrs.visual, attrs.colormap);
     g_msg_draw.drawing_win = win;
     render(render_data);
     g_msg_draw.drawing_win = None;
-    x11_set_draw_context(NULL, NULL, NULL, 0);
+    x11_set_draw_context(prev_dpy, prev_xd, prev_vis, prev_cmap);
     if (g_msg_draw.pending && g_msg_draw.pending_win == win) {
       owned_pending = g_msg_draw.pending_text;
       g_msg_draw.pending_text = NULL;
@@ -352,10 +354,13 @@ static void x11_display_message_draw(Display *dpy, Window win,
   }
   Platform_DestroyFont(font);
 
+  Display *prev_dpy2 = NULL; XftDraw *prev_xd2 = NULL; Visual *prev_vis2 = NULL; Colormap prev_cmap2 = 0;
+  x11_get_draw_context(&prev_dpy2, &prev_xd2, &prev_vis2, &prev_cmap2);
   x11_set_draw_context(NULL, NULL, NULL, 0);
   XftDrawDestroy(xd);
   x11_draw_window_border(&(X11DrawWindowBorder){
       .dpy = dpy, .drw = win, .vis = NULL, .w = w, .h = h, .no_bg = no_bg});
+  x11_set_draw_context(prev_dpy2, prev_xd2, prev_vis2, prev_cmap2);
   free(owned_pending);
   XFlush(dpy);
 }
@@ -455,6 +460,7 @@ void x11_msg_present(X11MsgPresent *argspec) {
       }
     }
   }
+  ui_request_popup_repaint();
 }
 
 bool x11_msg_set_text(Display *dpy, const char *name, const char *text) {
