@@ -1417,6 +1417,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     sk_image_draw(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
                   .y = ctx->y + (ctx->h - FontSize) / 2 - 1, .w = FontSize,
                   .h = FontSize);
+
   else if (glyph_icon)
     cc_draw_glyph_icon(ctx->text, ctx->x + CC_ITEM_TEXT_X,
                        ctx->y + (ctx->h - FontSize) / 2 - 1, FontSize);
@@ -1490,8 +1491,14 @@ static SkRect cc_keycap_box(const char *key, float x, int y, float font_size,
   SkRect box = sk_text_bounds(.text = key, .font_size = font_size, .x = x,
                               .y = y, .align = "LEFT");
   box.radius = 6;
+  //hardcoded adjustments untill i fix internally
+#if defined(__linux__)
   box.h -= 10.f;
   box.y -= 0.5f;
+#else
+  box.y += 1.5f;
+  box.h -= 5.f;
+#endif
   if (box.w < 15.0f) {
     box.w = 15.0f;
     box.radius = narrow_radius;
