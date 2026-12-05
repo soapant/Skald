@@ -581,14 +581,18 @@ bool Platform_TempDirPath(char *out, size_t out_len) {
 }
 
 bool Platform_GetExecutableDir(char *out, size_t cap) {
-  if (!out || cap == 0) return false;
+  if (!out || cap == 0)
+    return false;
   char buf[4096];
   uint32_t size = (uint32_t)sizeof(buf);
-  if (_NSGetExecutablePath(buf, &size) != 0) return false;
+  if (_NSGetExecutablePath(buf, &size) != 0)
+    return false;
   char *slash = strrchr(buf, '/');
-  if (!slash) return false;
+  if (!slash)
+    return false;
   *slash = '\0';
-  if (strlen(buf) + 1 > cap) return false;
+  if (strlen(buf) + 1 > cap)
+    return false;
   snprintf(out, cap, "%s", buf);
   return true;
 }

@@ -20,13 +20,9 @@ bool owner_purge_register(OwnerPurgeHook hook);
     (void)g;                                                                   \
     fn(a, b);                                                                  \
   }                                                                            \
-  CONSTRUCTOR static void opreg_##fn(void) {                  \
-    owner_purge_register(op2_##fn);                                            \
-  }
+  CONSTRUCTOR static void opreg_##fn(void) { owner_purge_register(op2_##fn); }
 
 #define OWNER_PURGE_REGISTER3(fn)                                              \
-  CONSTRUCTOR static void opreg_##fn(void) {                  \
-    owner_purge_register(fn);                                                  \
-  }
+  CONSTRUCTOR static void opreg_##fn(void) { owner_purge_register(fn); }
 
 #endif

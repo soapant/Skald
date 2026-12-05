@@ -1115,7 +1115,8 @@ float sk_pos_distance(SkPos a, SkPos b);
 SkPos sk_pos_lerp(SkPos a, SkPos b, float t);
 float sk_clamp(float value, float min, float max);
 float sk_lerp(float a, float b, float t);
-float sk_remap(float value, float in_min, float in_max, float out_min, float out_max);
+float sk_remap(float value, float in_min, float in_max, float out_min,
+               float out_max);
 
 bool ski_scroll_area_begin(const SkScrollSpec *spec);
 

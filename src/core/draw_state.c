@@ -1,6 +1,5 @@
 #include "core/draw_state.h"
 
-
 static _Thread_local DrawCanvas draw_state = {
     .clip_x0 = -1, .clip_x1 = -1, .clip_y0 = -1, .clip_y1 = -1};
 

@@ -14,5 +14,4 @@
 #include <X11/keysym.h>
 #include <signal.h>
 
-
 #endif

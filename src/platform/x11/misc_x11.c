@@ -126,16 +126,20 @@ bool Platform_TempDirPath(char *out, size_t out_len) {
 }
 
 bool Platform_GetExecutableDir(char *out, size_t cap) {
-  if (!out || cap == 0) return false;
+  if (!out || cap == 0)
+    return false;
   char buf[4096];
   ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-  if (n <= 0 || (size_t)n >= sizeof(buf)) return false;
+  if (n <= 0 || (size_t)n >= sizeof(buf))
+    return false;
   buf[n] = '\0';
   char *slash = strrchr(buf, '/');
-  if (!slash) return false;
+  if (!slash)
+    return false;
   *slash = '\0';
   size_t len = strlen(buf);
-  if (len + 1 > cap) return false;
+  if (len + 1 > cap)
+    return false;
   memcpy(out, buf, len + 1);
   return true;
 }

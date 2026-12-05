@@ -465,6 +465,7 @@ static void widget_destroy_internal(Widget *widget) {
 }
 
 void widget_destroy(Widget *widget) { widget_destroy_internal(widget); }
+
 void widget_purge_owner(const char *path_a, const char *path_b,
                         unsigned generation) {
   if (owner_purge_inactive(path_a, path_b))

@@ -476,69 +476,93 @@ bool sk_file_remove_line_containing(const char *path, const char *substr) {
 }
 
 bool sk_file_copy(const char *src, const char *dst) {
-  if (!src || !dst) return false;
+  if (!src || !dst)
+    return false;
   char s[MAX_PATH], d[MAX_PATH];
-  if (!expand_path(src, s, sizeof(s))) safe_copy(s, sizeof(s), src);
-  if (!expand_path(dst, d, sizeof(d))) safe_copy(d, sizeof(d), dst);
+  if (!expand_path(src, s, sizeof(s)))
+    safe_copy(s, sizeof(s), src);
+  if (!expand_path(dst, d, sizeof(d)))
+    safe_copy(d, sizeof(d), dst);
   return file_copy_path(s, d);
 }
 
 bool sk_file_move(const char *src, const char *dst) {
-  if (!src || !dst) return false;
+  if (!src || !dst)
+    return false;
   char s[MAX_PATH], d[MAX_PATH];
-  if (!expand_path(src, s, sizeof(s))) safe_copy(s, sizeof(s), src);
-  if (!expand_path(dst, d, sizeof(d))) safe_copy(d, sizeof(d), dst);
-  if (rename(s, d) == 0) return true;
-  if (!file_copy_path(s, d)) return false;
+  if (!expand_path(src, s, sizeof(s)))
+    safe_copy(s, sizeof(s), src);
+  if (!expand_path(dst, d, sizeof(d)))
+    safe_copy(d, sizeof(d), dst);
+  if (rename(s, d) == 0)
+    return true;
+  if (!file_copy_path(s, d))
+    return false;
   return file_remove_path(s);
 }
 
 bool sk_file_rename(const char *src, const char *dst) {
-  if (!src || !dst) return false;
+  if (!src || !dst)
+    return false;
   char s[MAX_PATH], d[MAX_PATH];
-  if (!expand_path(src, s, sizeof(s))) safe_copy(s, sizeof(s), src);
-  if (!expand_path(dst, d, sizeof(d))) safe_copy(d, sizeof(d), dst);
+  if (!expand_path(src, s, sizeof(s)))
+    safe_copy(s, sizeof(s), src);
+  if (!expand_path(dst, d, sizeof(d)))
+    safe_copy(d, sizeof(d), dst);
   return rename(s, d) == 0;
 }
 
 bool sk_file_remove(const char *path) {
-  if (!path) return false;
+  if (!path)
+    return false;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
   return file_remove_path(p);
 }
 
 long long sk_file_size(const char *path) {
-  if (!path) return -1;
+  if (!path)
+    return -1;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
   long long size = -1;
-  if (!Platform_FileInfo(p, NULL, &size)) return -1;
+  if (!Platform_FileInfo(p, NULL, &size))
+    return -1;
   return size;
 }
 
 long long sk_file_mtime(const char *path) {
-  if (!path) return -1;
+  if (!path)
+    return -1;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
   long long mtime = -1;
-  if (!Platform_FileInfo(p, &mtime, NULL)) return -1;
+  if (!Platform_FileInfo(p, &mtime, NULL))
+    return -1;
   return mtime;
 }
 
 bool sk_file_has_extension(const char *path, const char *ext) {
-  if (!path || !ext) return false;
+  if (!path || !ext)
+    return false;
   const char *dot = strrchr(path, '.');
-  if (!dot) return false;
-  if (ext[0] == '.') ext++;
+  if (!dot)
+    return false;
+  if (ext[0] == '.')
+    ext++;
   return string_equals_ci(dot + 1, ext);
 }
 
 bool sk_file_is_hidden(const char *path) {
-  if (!path || !path[0]) return false;
+  if (!path || !path[0])
+    return false;
   const char *base = path;
   for (const char *p = path; *p; p++) {
-    if (*p == '/' || *p == '\\') base = p + 1;
+    if (*p == '/' || *p == '\\')
+      base = p + 1;
   }
   return base[0] == '.';
 }
@@ -858,64 +882,95 @@ bool sk_string_contains_ci(const char *haystack, const char *needle) {
 
 SkStringList sk_string_lines(const char *text) {
   SkStringList out = {0};
-  if (!text) return out;
+  if (!text)
+    return out;
   const char *p = text;
   while (1) {
     const char *e = p;
-    while (*e && *e != '\n' && *e != '\r') e++;
+    while (*e && *e != '\n' && *e != '\r')
+      e++;
     char *line = xstrdup_n(p, (size_t)(e - p));
-    if (!line) { sk_string_list_free(&out); out.items=NULL; out.count=0; return out; }
+    if (!line) {
+      sk_string_list_free(&out);
+      out.items = NULL;
+      out.count = 0;
+      return out;
+    }
     char **next = (char **)realloc(out.items, sizeof(char *) * (out.count + 1));
-    if (!next) { free(line); sk_string_list_free(&out); out.items=NULL; out.count=0; return out; }
+    if (!next) {
+      free(line);
+      sk_string_list_free(&out);
+      out.items = NULL;
+      out.count = 0;
+      return out;
+    }
     out.items = next;
     out.items[out.count++] = line;
-    if (*e == '\0') break;
-    if (*e == '\r') e++;
-    if (*e == '\n') e++;
+    if (*e == '\0')
+      break;
+    if (*e == '\r')
+      e++;
+    if (*e == '\n')
+      e++;
     p = e;
   }
   return out;
 }
 
 char *sk_string_join(const char *const items[], int count, const char *sep) {
-  if (count < 0) count = 0;
-  if (!sep) sep = "";
+  if (count < 0)
+    count = 0;
+  if (!sep)
+    sep = "";
   size_t sep_len = strlen(sep);
   size_t total = 1;
   for (int i = 0; i < count; i++) {
     total += items && items[i] ? strlen(items[i]) : 0;
-    if (i + 1 < count) total += sep_len;
+    if (i + 1 < count)
+      total += sep_len;
   }
   char *out = (char *)malloc(total);
-  if (!out) return NULL;
+  if (!out)
+    return NULL;
   out[0] = '\0';
   size_t off = 0;
   for (int i = 0; i < count; i++) {
     const char *it = (items && items[i]) ? items[i] : "";
     size_t n = strlen(it);
-    memcpy(out + off, it, n); off += n;
-    if (i + 1 < count && sep_len) { memcpy(out + off, sep, sep_len); off += sep_len; }
+    memcpy(out + off, it, n);
+    off += n;
+    if (i + 1 < count && sep_len) {
+      memcpy(out + off, sep, sep_len);
+      off += sep_len;
+    }
   }
   out[off] = '\0';
   return out;
 }
 
 int sk_string_find(const char *haystack, const char *needle) {
-  if (!haystack || !needle || !needle[0]) return -1;
+  if (!haystack || !needle || !needle[0])
+    return -1;
   const char *p = strstr(haystack, needle);
-  if (!p) return -1;
+  if (!p)
+    return -1;
   return (int)(p - haystack);
 }
 
 char *sk_string_insert(const char *text, int index, const char *insert) {
-  if (!text) text = "";
-  if (!insert) insert = "";
+  if (!text)
+    text = "";
+  if (!insert)
+    insert = "";
   int len = (int)strlen(text);
-  if (index < 0) index = 0;
-  if (index > len) index = len;
+  if (index < 0)
+    index = 0;
+  if (index > len)
+    index = len;
   size_t ins = strlen(insert);
   char *out = (char *)malloc((size_t)len + ins + 1);
-  if (!out) return NULL;
+  if (!out)
+    return NULL;
   memcpy(out, text, (size_t)index);
   memcpy(out + index, insert, ins);
   memcpy(out + index + ins, text + index, (size_t)len - (size_t)index + 1);
@@ -923,21 +978,28 @@ char *sk_string_insert(const char *text, int index, const char *insert) {
 }
 
 char *sk_string_remove_spaces(const char *text) {
-  if (!text) return NULL;
+  if (!text)
+    return NULL;
   size_t n = strlen(text);
   char *out = (char *)malloc(n + 1);
-  if (!out) return NULL;
+  if (!out)
+    return NULL;
   size_t j = 0;
   for (size_t i = 0; i < n; i++) {
     unsigned char c = (unsigned char)text[i];
-    if (!isspace(c)) out[j++] = text[i];
+    if (!isspace(c))
+      out[j++] = text[i];
   }
   out[j] = '\0';
   return out;
 }
 
 char *sk_string_to_snake(const char *text) { return string_case_conv(text, 0); }
-char *sk_string_to_pascal(const char *text) { return string_case_conv(text, 1); }
+
+char *sk_string_to_pascal(const char *text) {
+  return string_case_conv(text, 1);
+}
+
 char *sk_string_to_camel(const char *text) { return string_case_conv(text, 2); }
 
 char *sk_string_cut_at(const char *str, char delim) {
@@ -1909,139 +1971,229 @@ SkImage sk_image_from_window_id(const char *id) {
 void sk_image_free(SkImage image) { Platform_FreeImage(&image); }
 
 SkImage sk_image_copy(SkImage image) {
-  if (!image_buf_valid(image)) return (SkImage){0};
+  if (!image_buf_valid(image))
+    return (SkImage){0};
   SkImage out = image_buf_alloc(image.w, image.h);
-  if (!image_buf_valid(out)) return out;
+  if (!image_buf_valid(out))
+    return out;
   memcpy(out.pixels, image.pixels, (size_t)image.w * (size_t)image.h * 4);
   return out;
 }
 
 SkImage sk_image_crop(SkImage image, SkRect rect) {
-  if (!image_buf_valid(image)) return (SkImage){0};
+  if (!image_buf_valid(image))
+    return (SkImage){0};
   int x = rect.x, y = rect.y, w = rect.w, h = rect.h;
-  if (x < 0) { w += x; x = 0; }
-  if (y < 0) { h += y; y = 0; }
-  if (x + w > image.w) w = image.w - x;
-  if (y + h > image.h) h = image.h - y;
-  if (w <= 0 || h <= 0) return (SkImage){0};
+  if (x < 0) {
+    w += x;
+    x = 0;
+  }
+  if (y < 0) {
+    h += y;
+    y = 0;
+  }
+  if (x + w > image.w)
+    w = image.w - x;
+  if (y + h > image.h)
+    h = image.h - y;
+  if (w <= 0 || h <= 0)
+    return (SkImage){0};
   SkImage out = image_buf_alloc(w, h);
-  if (!image_buf_valid(out)) return out;
-  for (int row=0; row<h; row++)
-    memcpy(out.pixels + (size_t)row*w*4, image.pixels + ((size_t)(y+row)*image.w + (size_t)x)*4, (size_t)w*4);
+  if (!image_buf_valid(out))
+    return out;
+  for (int row = 0; row < h; row++)
+    memcpy(out.pixels + (size_t)row * w * 4,
+           image.pixels + ((size_t)(y + row) * image.w + (size_t)x) * 4,
+           (size_t)w * 4);
   return out;
 }
 
 SkImage sk_image_resize(SkImage image, int w, int h) {
-  if (!image_buf_valid(image) || w <= 0 || h <= 0) return (SkImage){0};
+  if (!image_buf_valid(image) || w <= 0 || h <= 0)
+    return (SkImage){0};
   SkImage out = image_buf_alloc(w, h);
-  if (!image_buf_valid(out)) return out;
-  for (int y=0;y<h;y++) {
+  if (!image_buf_valid(out))
+    return out;
+  for (int y = 0; y < h; y++) {
     int sy = (y * image.h) / h;
-    for (int x=0;x<w;x++) {
+    for (int x = 0; x < w; x++) {
       int sx = (x * image.w) / w;
-      image_buf_set(out,x,y,image_buf_px(image,sx,sy));
+      image_buf_set(out, x, y, image_buf_px(image, sx, sy));
     }
   }
   return out;
 }
 
 SkImage sk_image_flip(SkImage image, bool horizontal, bool vertical) {
-  if (!image_buf_valid(image)) return (SkImage){0};
+  if (!image_buf_valid(image))
+    return (SkImage){0};
   SkImage out = image_buf_alloc(image.w, image.h);
-  if (!image_buf_valid(out)) return out;
-  for (int y=0;y<image.h;y++) for (int x=0;x<image.w;x++) {
-    int sx = horizontal ? (image.w-1-x) : x;
-    int sy = vertical ? (image.h-1-y) : y;
-    image_buf_set(out,x,y,image_buf_px(image,sx,sy));
-  }
+  if (!image_buf_valid(out))
+    return out;
+  for (int y = 0; y < image.h; y++)
+    for (int x = 0; x < image.w; x++) {
+      int sx = horizontal ? (image.w - 1 - x) : x;
+      int sy = vertical ? (image.h - 1 - y) : y;
+      image_buf_set(out, x, y, image_buf_px(image, sx, sy));
+    }
   return out;
 }
 
 SkImage sk_image_rotate(SkImage image, int degrees) {
-  if (!image_buf_valid(image)) return (SkImage){0};
+  if (!image_buf_valid(image))
+    return (SkImage){0};
   int d = ((degrees % 360) + 360) % 360;
-  if (d == 0) return sk_image_copy(image);
-  int out_w = (d==90||d==270) ? image.h : image.w;
-  int out_h = (d==90||d==270) ? image.w : image.h;
+  if (d == 0)
+    return sk_image_copy(image);
+  int out_w = (d == 90 || d == 270) ? image.h : image.w;
+  int out_h = (d == 90 || d == 270) ? image.w : image.h;
   SkImage out = image_buf_alloc(out_w, out_h);
-  if (!image_buf_valid(out)) return out;
-  for (int y=0;y<image.h;y++) for (int x=0;x<image.w;x++) {
-    uint32_t px = image_buf_px(image,x,y);
-    int dx=x, dy=y;
-    if (d==90) { dx=image.h-1-y; dy=x; }
-    else if (d==180) { dx=image.w-1-x; dy=image.h-1-y; }
-    else if (d==270) { dx=y; dy=image.w-1-x; }
-    else { dx=x; dy=y; }
-    image_buf_set(out,dx,dy,px);
-  }
+  if (!image_buf_valid(out))
+    return out;
+  for (int y = 0; y < image.h; y++)
+    for (int x = 0; x < image.w; x++) {
+      uint32_t px = image_buf_px(image, x, y);
+      int dx = x, dy = y;
+      if (d == 90) {
+        dx = image.h - 1 - y;
+        dy = x;
+      } else if (d == 180) {
+        dx = image.w - 1 - x;
+        dy = image.h - 1 - y;
+      } else if (d == 270) {
+        dx = y;
+        dy = image.w - 1 - x;
+      } else {
+        dx = x;
+        dy = y;
+      }
+      image_buf_set(out, dx, dy, px);
+    }
   return out;
 }
 
 SkImage sk_image_grayscale(SkImage image) {
-  SkImage out = sk_image_copy(image); if (!image_buf_valid(out)) return out;
-  for (int i=0;i<out.w*out.h;i++) {
-    unsigned char *p = out.pixels + i*4;
-    unsigned char g = (unsigned char)((p[2]*30 + p[1]*59 + p[0]*11) / 100);
-    p[0]=g; p[1]=g; p[2]=g;
+  SkImage out = sk_image_copy(image);
+  if (!image_buf_valid(out))
+    return out;
+  for (int i = 0; i < out.w * out.h; i++) {
+    unsigned char *p = out.pixels + i * 4;
+    unsigned char g =
+        (unsigned char)((p[2] * 30 + p[1] * 59 + p[0] * 11) / 100);
+    p[0] = g;
+    p[1] = g;
+    p[2] = g;
   }
   return out;
 }
 
 SkImage sk_image_invert(SkImage image) {
-  SkImage out = sk_image_copy(image); if (!image_buf_valid(out)) return out;
-  for (int i=0;i<out.w*out.h;i++) { unsigned char *p=out.pixels+i*4; p[0]=255-p[0]; p[1]=255-p[1]; p[2]=255-p[2]; }
+  SkImage out = sk_image_copy(image);
+  if (!image_buf_valid(out))
+    return out;
+  for (int i = 0; i < out.w * out.h; i++) {
+    unsigned char *p = out.pixels + i * 4;
+    p[0] = 255 - p[0];
+    p[1] = 255 - p[1];
+    p[2] = 255 - p[2];
+  }
   return out;
 }
 
 SkImage sk_image_tint(SkImage image, ColorRef color) {
-  SkImage out = sk_image_copy(image); if (!image_buf_valid(out)) return out;
-  unsigned char tr=(unsigned char)(color&0xFF), tg=(unsigned char)((color>>8)&0xFF), tb=(unsigned char)((color>>16)&0xFF);
-  for (int i=0;i<out.w*out.h;i++) { unsigned char *p=out.pixels+i*4; p[2]=(unsigned char)((p[2]*tr)/255); p[1]=(unsigned char)((p[1]*tg)/255); p[0]=(unsigned char)((p[0]*tb)/255); }
+  SkImage out = sk_image_copy(image);
+  if (!image_buf_valid(out))
+    return out;
+  unsigned char tr = (unsigned char)(color & 0xFF),
+                tg = (unsigned char)((color >> 8) & 0xFF),
+                tb = (unsigned char)((color >> 16) & 0xFF);
+  for (int i = 0; i < out.w * out.h; i++) {
+    unsigned char *p = out.pixels + i * 4;
+    p[2] = (unsigned char)((p[2] * tr) / 255);
+    p[1] = (unsigned char)((p[1] * tg) / 255);
+    p[0] = (unsigned char)((p[0] * tb) / 255);
+  }
   return out;
 }
 
 SkImage sk_image_brightness(SkImage image, int amount) {
-  SkImage out = sk_image_copy(image); if (!image_buf_valid(out)) return out;
-  for (int i=0;i<out.w*out.h;i++) { unsigned char *p=out.pixels+i*4;
-    int r=p[2]+amount,g=p[1]+amount,b=p[0]+amount;
-    p[2]=clamp_u8((float)r); p[1]=clamp_u8((float)g); p[0]=clamp_u8((float)b); }
+  SkImage out = sk_image_copy(image);
+  if (!image_buf_valid(out))
+    return out;
+  for (int i = 0; i < out.w * out.h; i++) {
+    unsigned char *p = out.pixels + i * 4;
+    int r = p[2] + amount, g = p[1] + amount, b = p[0] + amount;
+    p[2] = clamp_u8((float)r);
+    p[1] = clamp_u8((float)g);
+    p[0] = clamp_u8((float)b);
+  }
   return out;
 }
 
 SkImage sk_image_contrast(SkImage image, float amount) {
-  SkImage out = sk_image_copy(image); if (!image_buf_valid(out)) return out;
-  for (int i=0;i<out.w*out.h;i++) { unsigned char *p=out.pixels+i*4;
-    p[2]=clamp_u8((p[2]-128.0f)*amount+128.0f); p[1]=clamp_u8((p[1]-128.0f)*amount+128.0f); p[0]=clamp_u8((p[0]-128.0f)*amount+128.0f); }
+  SkImage out = sk_image_copy(image);
+  if (!image_buf_valid(out))
+    return out;
+  for (int i = 0; i < out.w * out.h; i++) {
+    unsigned char *p = out.pixels + i * 4;
+    p[2] = clamp_u8((p[2] - 128.0f) * amount + 128.0f);
+    p[1] = clamp_u8((p[1] - 128.0f) * amount + 128.0f);
+    p[0] = clamp_u8((p[0] - 128.0f) * amount + 128.0f);
+  }
   return out;
 }
 
 SkImage sk_image_blur(SkImage image, int radius) {
-  if (!image_buf_valid(image) || radius <= 0) return sk_image_copy(image);
-  SkImage out = image_buf_alloc(image.w, image.h); if (!image_buf_valid(out)) return out;
-  for (int y=0;y<image.h;y++) for (int x=0;x<image.w;x++) {
-    int sr=0,sg=0,sb=0,sa=0,c=0;
-    for (int dy=-radius; dy<=radius; dy++) for (int dx=-radius; dx<=radius; dx++) {
-      int sx=x+dx, sy=y+dy; if (sx<0||sy<0||sx>=image.w||sy>=image.h) continue;
-      uint32_t px=image_buf_px(image,sx,sy); sr+=(px>>16)&0xFF; sg+=(px>>8)&0xFF; sb+=px&0xFF; sa+=(px>>24)&0xFF; c++; }
-    if (!c) c=1;
-    image_buf_set(out,x,y,((uint32_t)(sa/c)<<24)|((uint32_t)(sr/c)<<16)|((uint32_t)(sg/c)<<8)|(uint32_t)(sb/c));
-  }
+  if (!image_buf_valid(image) || radius <= 0)
+    return sk_image_copy(image);
+  SkImage out = image_buf_alloc(image.w, image.h);
+  if (!image_buf_valid(out))
+    return out;
+  for (int y = 0; y < image.h; y++)
+    for (int x = 0; x < image.w; x++) {
+      int sr = 0, sg = 0, sb = 0, sa = 0, c = 0;
+      for (int dy = -radius; dy <= radius; dy++)
+        for (int dx = -radius; dx <= radius; dx++) {
+          int sx = x + dx, sy = y + dy;
+          if (sx < 0 || sy < 0 || sx >= image.w || sy >= image.h)
+            continue;
+          uint32_t px = image_buf_px(image, sx, sy);
+          sr += (px >> 16) & 0xFF;
+          sg += (px >> 8) & 0xFF;
+          sb += px & 0xFF;
+          sa += (px >> 24) & 0xFF;
+          c++;
+        }
+      if (!c)
+        c = 1;
+      image_buf_set(out, x, y,
+                    ((uint32_t)(sa / c) << 24) | ((uint32_t)(sr / c) << 16) |
+                        ((uint32_t)(sg / c) << 8) | (uint32_t)(sb / c));
+    }
   return out;
 }
 
 SkColor sk_image_pixel(SkImage image, SkPos pos) {
   uint32_t px = image_buf_px(image, pos.x, pos.y);
-  return SK_COLOR((px>>16)&0xFF,(px>>8)&0xFF,px&0xFF);
+  return SK_COLOR((px >> 16) & 0xFF, (px >> 8) & 0xFF, px & 0xFF);
 }
 
 SkColor *sk_image_pixels(SkImage image, int *out_count) {
-  if (out_count) *out_count = 0;
-  if (!image_buf_valid(image)) return NULL;
-  int n = image.w*image.h;
-  SkColor *out = (SkColor*)malloc(sizeof(SkColor)*(size_t)n);
-  if (!out) return NULL;
-  for (int i=0;i<n;i++) { uint32_t px=0; memcpy(&px,image.pixels+i*4,4); out[i]=SK_COLOR((px>>16)&0xFF,(px>>8)&0xFF,px&0xFF); }
-  if (out_count) *out_count = n;
+  if (out_count)
+    *out_count = 0;
+  if (!image_buf_valid(image))
+    return NULL;
+  int n = image.w * image.h;
+  SkColor *out = (SkColor *)malloc(sizeof(SkColor) * (size_t)n);
+  if (!out)
+    return NULL;
+  for (int i = 0; i < n; i++) {
+    uint32_t px = 0;
+    memcpy(&px, image.pixels + i * 4, 4);
+    out[i] = SK_COLOR((px >> 16) & 0xFF, (px >> 8) & 0xFF, px & 0xFF);
+  }
+  if (out_count)
+    *out_count = n;
   return out;
 }
 
@@ -2049,93 +2201,174 @@ void sk_image_pixels_free(SkColor *pixels) { free(pixels); }
 
 SkRect sk_image_alpha_border(SkImage image, float threshold) {
   SkRect r = {0};
-  if (!image_buf_valid(image)) return r;
-  int minx=image.w,miny=image.h,maxx=-1,maxy=-1;
-  int thr = (int)(threshold*255.0f);
-  for (int y=0;y<image.h;y++) for (int x=0;x<image.w;x++) {
-    uint32_t px=image_buf_px(image,x,y); int a=(px>>24)&0xFF; if (a>thr){ if(x<minx)minx=x; if(y<miny)miny=y; if(x>maxx)maxx=x; if(y>maxy)maxy=y; }
+  if (!image_buf_valid(image))
+    return r;
+  int minx = image.w, miny = image.h, maxx = -1, maxy = -1;
+  int thr = (int)(threshold * 255.0f);
+  for (int y = 0; y < image.h; y++)
+    for (int x = 0; x < image.w; x++) {
+      uint32_t px = image_buf_px(image, x, y);
+      int a = (px >> 24) & 0xFF;
+      if (a > thr) {
+        if (x < minx)
+          minx = x;
+        if (y < miny)
+          miny = y;
+        if (x > maxx)
+          maxx = x;
+        if (y > maxy)
+          maxy = y;
+      }
+    }
+  if (maxx >= minx && maxy >= miny) {
+    r.x = minx;
+    r.y = miny;
+    r.w = maxx - minx + 1;
+    r.h = maxy - miny + 1;
   }
-  if (maxx>=minx && maxy>=miny) { r.x=minx; r.y=miny; r.w=maxx-minx+1; r.h=maxy-miny+1; }
   return r;
 }
 
 SkImage sk_image_alpha_crop(SkImage image, float threshold) {
   SkRect r = sk_image_alpha_border(image, threshold);
-  if (r.w<=0||r.h<=0) return (SkImage){0};
+  if (r.w <= 0 || r.h <= 0)
+    return (SkImage){0};
   return sk_image_crop(image, r);
 }
 
 SkImage sk_image_gen_color(int w, int h, ColorRef color) {
-  SkImage out = image_buf_alloc(w,h); if (!image_buf_valid(out)) return out;
-  uint32_t px = (0xFFu<<24) | ((uint32_t)((color>>16)&0xFF)<<16) | ((uint32_t)((color>>8)&0xFF)<<8) | (uint32_t)(color&0xFF);
-  unsigned char r=(unsigned char)(color&0xFF), g=(unsigned char)((color>>8)&0xFF), b=(unsigned char)((color>>16)&0xFF);
-  px = (0xFFu<<24) | ((uint32_t)r<<16) | ((uint32_t)g<<8) | (uint32_t)b;
-  for (int i=0;i<w*h;i++) memcpy(out.pixels+i*4,&px,4);
+  SkImage out = image_buf_alloc(w, h);
+  if (!image_buf_valid(out))
+    return out;
+  uint32_t px = (0xFFu << 24) | ((uint32_t)((color >> 16) & 0xFF) << 16) |
+                ((uint32_t)((color >> 8) & 0xFF) << 8) |
+                (uint32_t)(color & 0xFF);
+  unsigned char r = (unsigned char)(color & 0xFF),
+                g = (unsigned char)((color >> 8) & 0xFF),
+                b = (unsigned char)((color >> 16) & 0xFF);
+  px = (0xFFu << 24) | ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+  for (int i = 0; i < w * h; i++)
+    memcpy(out.pixels + i * 4, &px, 4);
   return out;
 }
 
 SkImage sk_image_gen_gradient(int w, int h, ColorRef top, ColorRef bottom) {
-  SkImage out = image_buf_alloc(w,h); if (!image_buf_valid(out)) return out;
-  for (int y=0;y<h;y++) {
-    float t = (h<=1)?0.0f:(float)y/(float)(h-1);
-    ColorRef c = sk_color_blend(top,bottom,t);
-    unsigned char r=(unsigned char)(c&0xFF), g=(unsigned char)((c>>8)&0xFF), b=(unsigned char)((c>>16)&0xFF);
-    uint32_t px=(0xFFu<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;
-    for (int x=0;x<w;x++) memcpy(out.pixels+((size_t)y*w+x)*4,&px,4);
+  SkImage out = image_buf_alloc(w, h);
+  if (!image_buf_valid(out))
+    return out;
+  for (int y = 0; y < h; y++) {
+    float t = (h <= 1) ? 0.0f : (float)y / (float)(h - 1);
+    ColorRef c = sk_color_blend(top, bottom, t);
+    unsigned char r = (unsigned char)(c & 0xFF),
+                  g = (unsigned char)((c >> 8) & 0xFF),
+                  b = (unsigned char)((c >> 16) & 0xFF);
+    uint32_t px =
+        (0xFFu << 24) | ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+    for (int x = 0; x < w; x++)
+      memcpy(out.pixels + ((size_t)y * w + x) * 4, &px, 4);
   }
   return out;
 }
 
 bool sk_image_draw_into(SkImage dst, SkImage src, SkRect dst_rect) {
-  if (!image_buf_valid(dst) || !image_buf_valid(src)) return false;
-  int dw = dst_rect.w>0?dst_rect.w:src.w;
-  int dh = dst_rect.h>0?dst_rect.h:src.h;
-  for (int y=0;y<dh;y++) for (int x=0;x<dw;x++) {
-    int sx=(x*src.w)/dw, sy=(y*src.h)/dh;
-    int dx=dst_rect.x+x, dy=dst_rect.y+y;
-    if (dx<0||dy<0||dx>=dst.w||dy>=dst.h) continue;
-    image_buf_set(dst,dx,dy,image_buf_px(src,sx,sy));
-  }
+  if (!image_buf_valid(dst) || !image_buf_valid(src))
+    return false;
+  int dw = dst_rect.w > 0 ? dst_rect.w : src.w;
+  int dh = dst_rect.h > 0 ? dst_rect.h : src.h;
+  for (int y = 0; y < dh; y++)
+    for (int x = 0; x < dw; x++) {
+      int sx = (x * src.w) / dw, sy = (y * src.h) / dh;
+      int dx = dst_rect.x + x, dy = dst_rect.y + y;
+      if (dx < 0 || dy < 0 || dx >= dst.w || dy >= dst.h)
+        continue;
+      image_buf_set(dst, dx, dy, image_buf_px(src, sx, sy));
+    }
   return true;
 }
 
 bool sk_image_save(SkImage image, const char *path) {
-  if (!image_buf_valid(image) || !path) return false;
-  char *ext = lower_ext(path); if (!ext) return false;
-  unsigned char *rgba = (unsigned char*)malloc((size_t)image.w*image.h*4);
-  if (!rgba) { free(ext); return false; }
-  for (int i=0;i<image.w*image.h;i++) {
-    unsigned char *p=image.pixels+i*4; rgba[i*4]=p[2]; rgba[i*4+1]=p[1]; rgba[i*4+2]=p[0]; rgba[i*4+3]=p[3];
+  if (!image_buf_valid(image) || !path)
+    return false;
+  char *ext = lower_ext(path);
+  if (!ext)
+    return false;
+  unsigned char *rgba = (unsigned char *)malloc((size_t)image.w * image.h * 4);
+  if (!rgba) {
+    free(ext);
+    return false;
+  }
+  for (int i = 0; i < image.w * image.h; i++) {
+    unsigned char *p = image.pixels + i * 4;
+    rgba[i * 4] = p[2];
+    rgba[i * 4 + 1] = p[1];
+    rgba[i * 4 + 2] = p[0];
+    rgba[i * 4 + 3] = p[3];
   }
   int ok = 0;
-  if (strcmp(ext,"png")==0) ok = stbi_write_png(path,image.w,image.h,4,rgba,image.w*4);
-  else if (strcmp(ext,"jpg")==0||strcmp(ext,"jpeg")==0) ok = stbi_write_jpg(path,image.w,image.h,4,rgba,90);
-  else if (strcmp(ext,"bmp")==0) ok = stbi_write_bmp(path,image.w,image.h,4,rgba);
-  else if (strcmp(ext,"tga")==0) ok = stbi_write_tga(path,image.w,image.h,4,rgba);
-  else ok = stbi_write_png(path,image.w,image.h,4,rgba,image.w*4);
-  free(rgba); free(ext); return ok != 0;
+  if (strcmp(ext, "png") == 0)
+    ok = stbi_write_png(path, image.w, image.h, 4, rgba, image.w * 4);
+  else if (strcmp(ext, "jpg") == 0 || strcmp(ext, "jpeg") == 0)
+    ok = stbi_write_jpg(path, image.w, image.h, 4, rgba, 90);
+  else if (strcmp(ext, "bmp") == 0)
+    ok = stbi_write_bmp(path, image.w, image.h, 4, rgba);
+  else if (strcmp(ext, "tga") == 0)
+    ok = stbi_write_tga(path, image.w, image.h, 4, rgba);
+  else
+    ok = stbi_write_png(path, image.w, image.h, 4, rgba, image.w * 4);
+  free(rgba);
+  free(ext);
+  return ok != 0;
 }
 
-unsigned char *sk_image_encode(SkImage image, const char *format, int *out_len) {
-  if (out_len) *out_len = 0;
-  if (!image_buf_valid(image)) return NULL;
-  unsigned char *rgba = (unsigned char*)malloc((size_t)image.w*image.h*4);
-  if (!rgba) return NULL;
-  for (int i=0;i<image.w*image.h;i++) { unsigned char *p=image.pixels+i*4; rgba[i*4]=p[2]; rgba[i*4+1]=p[1]; rgba[i*4+2]=p[0]; rgba[i*4+3]=p[3]; }
-  struct { unsigned char *buf; int len; int cap; } ctx = {0};
+unsigned char *sk_image_encode(SkImage image, const char *format,
+                               int *out_len) {
+  if (out_len)
+    *out_len = 0;
+  if (!image_buf_valid(image))
+    return NULL;
+  unsigned char *rgba = (unsigned char *)malloc((size_t)image.w * image.h * 4);
+  if (!rgba)
+    return NULL;
+  for (int i = 0; i < image.w * image.h; i++) {
+    unsigned char *p = image.pixels + i * 4;
+    rgba[i * 4] = p[2];
+    rgba[i * 4 + 1] = p[1];
+    rgba[i * 4 + 2] = p[0];
+    rgba[i * 4 + 3] = p[3];
+  }
+
+  struct {
+    unsigned char *buf;
+    int len;
+    int cap;
+  } ctx = {0};
+
   const char *fmt = format ? format : "png";
   int ok = 0;
-  if (strcmp(fmt,"jpg")==0||strcmp(fmt,"jpeg")==0) ok = stbi_write_jpg_to_func(stbi_write_to_mem_cb,&ctx,image.w,image.h,4,rgba,90);
-  else if (strcmp(fmt,"bmp")==0) ok = stbi_write_bmp_to_func(stbi_write_to_mem_cb,&ctx,image.w,image.h,4,rgba);
-  else if (strcmp(fmt,"tga")==0) ok = stbi_write_tga_to_func(stbi_write_to_mem_cb,&ctx,image.w,image.h,4,rgba);
-  else ok = stbi_write_png_to_func(stbi_write_to_mem_cb,&ctx,image.w,image.h,4,rgba,image.w*4);
+  if (strcmp(fmt, "jpg") == 0 || strcmp(fmt, "jpeg") == 0)
+    ok = stbi_write_jpg_to_func(stbi_write_to_mem_cb, &ctx, image.w, image.h, 4,
+                                rgba, 90);
+  else if (strcmp(fmt, "bmp") == 0)
+    ok = stbi_write_bmp_to_func(stbi_write_to_mem_cb, &ctx, image.w, image.h, 4,
+                                rgba);
+  else if (strcmp(fmt, "tga") == 0)
+    ok = stbi_write_tga_to_func(stbi_write_to_mem_cb, &ctx, image.w, image.h, 4,
+                                rgba);
+  else
+    ok = stbi_write_png_to_func(stbi_write_to_mem_cb, &ctx, image.w, image.h, 4,
+                                rgba, image.w * 4);
   free(rgba);
-  if (!ok || !ctx.buf) { free(ctx.buf); return NULL; }
-  if (out_len) *out_len = ctx.len;
+  if (!ok || !ctx.buf) {
+    free(ctx.buf);
+    return NULL;
+  }
+  if (out_len)
+    *out_len = ctx.len;
   return ctx.buf;
 }
 
 void sk_image_cache_drop(const char *path) { (void)path; }
+
 void sk_image_cache_clear(void) {}
 
 bool ski_image_draw(const SkImageSpec *spec) {
@@ -2143,12 +2376,29 @@ bool ski_image_draw(const SkImageSpec *spec) {
     return false;
   if (search_index_current())
     return true;
-  int w = spec->w > 0 ? spec->w : (spec->image.w > 0 ? (int)(spec->image.w * (spec->scale > 0 ? spec->scale : 1.0f)) : 0);
-  int h = spec->h > 0 ? spec->h : (spec->image.h > 0 ? (int)(spec->image.h * (spec->scale > 0 ? spec->scale : 1.0f)) : 0);
+  int w =
+      spec->w > 0
+          ? spec->w
+          : (spec->image.w > 0
+                 ? (int)(spec->image.w * (spec->scale > 0 ? spec->scale : 1.0f))
+                 : 0);
+  int h =
+      spec->h > 0
+          ? spec->h
+          : (spec->image.h > 0
+                 ? (int)(spec->image.h * (spec->scale > 0 ? spec->scale : 1.0f))
+                 : 0);
   if (spec->image.pixels && spec->image.w > 0 && spec->image.h > 0)
-    return Platform_DrawImageBuffer(&(PlatformDrawImageBuffer){
-        .image = &spec->image, .x = spec->x, .y = spec->y, .w = w, .h = h,
-        .rotation = spec->rotation, .tint = spec->tint, .flip_x = spec->flip_x, .flip_y = spec->flip_y});
+    return Platform_DrawImageBuffer(
+        &(PlatformDrawImageBuffer){.image = &spec->image,
+                                   .x = spec->x,
+                                   .y = spec->y,
+                                   .w = w,
+                                   .h = h,
+                                   .rotation = spec->rotation,
+                                   .tint = spec->tint,
+                                   .flip_x = spec->flip_x,
+                                   .flip_y = spec->flip_y});
   if (!spec->path || !spec->path[0])
     return false;
   char asset[MAX_PATH];
@@ -2298,7 +2548,8 @@ int sk_text_height(int font_size) {
 
 SkSize sk_text_size(const char *text, int font_size) {
   SkSize s = {0, 0};
-  if (!text) return s;
+  if (!text)
+    return s;
   s.w = sk_text_width(text, font_size);
   s.h = sk_text_height(font_size);
   return s;
@@ -2308,68 +2559,122 @@ ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t) {
   return color_lerp_bgr(a, b, t);
 }
 
-
 ColorRef sk_color_from_hsv(float h, float s, float v) {
-  while (h < 0) h += 360.0f;
-  while (h >= 360.0f) h -= 360.0f;
-  if (s < 0) s = 0;
-  if (s > 1) s = 1;
-  if (v < 0) v = 0;
-  if (v > 1) v = 1;
+  while (h < 0)
+    h += 360.0f;
+  while (h >= 360.0f)
+    h -= 360.0f;
+  if (s < 0)
+    s = 0;
+  if (s > 1)
+    s = 1;
+  if (v < 0)
+    v = 0;
+  if (v > 1)
+    v = 1;
   float c = v * s;
   float x = c * (1.0f - fabsf(fmodf(h / 60.0f, 2.0f) - 1.0f));
   float m = v - c;
-  float r=0,g=0,b=0;
-  if (h < 60) { r=c; g=x; }
-  else if (h < 120) { r=x; g=c; }
-  else if (h < 180) { g=c; b=x; }
-  else if (h < 240) { g=x; b=c; }
-  else if (h < 300) { r=x; b=c; }
-  else { r=c; b=x; }
-  return (ColorRef)RGB(clamp_u8((r+m)*255.0f), clamp_u8((g+m)*255.0f), clamp_u8((b+m)*255.0f));
+  float r = 0, g = 0, b = 0;
+  if (h < 60) {
+    r = c;
+    g = x;
+  } else if (h < 120) {
+    r = x;
+    g = c;
+  } else if (h < 180) {
+    g = c;
+    b = x;
+  } else if (h < 240) {
+    g = x;
+    b = c;
+  } else if (h < 300) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+  return (ColorRef)RGB(clamp_u8((r + m) * 255.0f), clamp_u8((g + m) * 255.0f),
+                       clamp_u8((b + m) * 255.0f));
 }
 
 void sk_color_to_hsv(ColorRef color, float *out_h, float *out_s, float *out_v) {
   float r = (float)(color & 0xFF) / 255.0f;
   float g = (float)((color >> 8) & 0xFF) / 255.0f;
   float b = (float)((color >> 16) & 0xFF) / 255.0f;
-  float max = r; if (g > max) max = g; if (b > max) max = b;
-  float min = r; if (g < min) min = g; if (b < min) min = b;
+  float max = r;
+  if (g > max)
+    max = g;
+  if (b > max)
+    max = b;
+  float min = r;
+  if (g < min)
+    min = g;
+  if (b < min)
+    min = b;
   float d = max - min;
   float h = 0.0f;
   if (d != 0.0f) {
-    if (max == r) h = 60.0f * fmodf((g - b) / d, 6.0f);
-    else if (max == g) h = 60.0f * (((b - r) / d) + 2.0f);
-    else h = 60.0f * (((r - g) / d) + 4.0f);
+    if (max == r)
+      h = 60.0f * fmodf((g - b) / d, 6.0f);
+    else if (max == g)
+      h = 60.0f * (((b - r) / d) + 2.0f);
+    else
+      h = 60.0f * (((r - g) / d) + 4.0f);
   }
-  if (h < 0) h += 360.0f;
-  if (out_h) *out_h = h;
-  if (out_s) *out_s = max == 0 ? 0 : d / max;
-  if (out_v) *out_v = max;
+  if (h < 0)
+    h += 360.0f;
+  if (out_h)
+    *out_h = h;
+  if (out_s)
+    *out_s = max == 0 ? 0 : d / max;
+  if (out_v)
+    *out_v = max;
 }
 
 ColorRef sk_color_brightness(ColorRef color, float factor) {
-  unsigned char r=(unsigned char)(color&0xFF), g=(unsigned char)((color>>8)&0xFF), b=(unsigned char)((color>>16)&0xFF);
-  return (ColorRef)RGB(clamp_u8(r*factor), clamp_u8(g*factor), clamp_u8(b*factor));
+  unsigned char r = (unsigned char)(color & 0xFF),
+                g = (unsigned char)((color >> 8) & 0xFF),
+                b = (unsigned char)((color >> 16) & 0xFF);
+  return (ColorRef)RGB(clamp_u8(r * factor), clamp_u8(g * factor),
+                       clamp_u8(b * factor));
 }
 
 ColorRef sk_color_contrast(ColorRef color, float contrast) {
-  unsigned char r=(unsigned char)(color&0xFF), g=(unsigned char)((color>>8)&0xFF), b=(unsigned char)((color>>16)&0xFF);
-  return (ColorRef)RGB(clamp_u8((r-128.0f)*contrast+128.0f), clamp_u8((g-128.0f)*contrast+128.0f), clamp_u8((b-128.0f)*contrast+128.0f));
+  unsigned char r = (unsigned char)(color & 0xFF),
+                g = (unsigned char)((color >> 8) & 0xFF),
+                b = (unsigned char)((color >> 16) & 0xFF);
+  return (ColorRef)RGB(clamp_u8((r - 128.0f) * contrast + 128.0f),
+                       clamp_u8((g - 128.0f) * contrast + 128.0f),
+                       clamp_u8((b - 128.0f) * contrast + 128.0f));
 }
 
 ColorRef sk_color_tint(ColorRef color, ColorRef tint) {
-  unsigned char r=(unsigned char)(color&0xFF), g=(unsigned char)((color>>8)&0xFF), b=(unsigned char)((color>>16)&0xFF);
-  unsigned char tr=(unsigned char)(tint&0xFF), tg=(unsigned char)((tint>>8)&0xFF), tb=(unsigned char)((tint>>16)&0xFF);
-  return (ColorRef)RGB((unsigned char)((r*tr)/255), (unsigned char)((g*tg)/255), (unsigned char)((b*tb)/255));
+  unsigned char r = (unsigned char)(color & 0xFF),
+                g = (unsigned char)((color >> 8) & 0xFF),
+                b = (unsigned char)((color >> 16) & 0xFF);
+  unsigned char tr = (unsigned char)(tint & 0xFF),
+                tg = (unsigned char)((tint >> 8) & 0xFF),
+                tb = (unsigned char)((tint >> 16) & 0xFF);
+  return (ColorRef)RGB((unsigned char)((r * tr) / 255),
+                       (unsigned char)((g * tg) / 255),
+                       (unsigned char)((b * tb) / 255));
 }
 
 ColorRef sk_color_blend(ColorRef dst, ColorRef src, float alpha) {
-  if (alpha < 0) alpha = 0;
-  if (alpha > 1) alpha = 1;
-  unsigned char dr=(unsigned char)(dst&0xFF), dg=(unsigned char)((dst>>8)&0xFF), db=(unsigned char)((dst>>16)&0xFF);
-  unsigned char sr=(unsigned char)(src&0xFF), sg=(unsigned char)((src>>8)&0xFF), sb=(unsigned char)((src>>16)&0xFF);
-  return (ColorRef)RGB(lerp_u8(dr,sr,alpha), lerp_u8(dg,sg,alpha), lerp_u8(db,sb,alpha));
+  if (alpha < 0)
+    alpha = 0;
+  if (alpha > 1)
+    alpha = 1;
+  unsigned char dr = (unsigned char)(dst & 0xFF),
+                dg = (unsigned char)((dst >> 8) & 0xFF),
+                db = (unsigned char)((dst >> 16) & 0xFF);
+  unsigned char sr = (unsigned char)(src & 0xFF),
+                sg = (unsigned char)((src >> 8) & 0xFF),
+                sb = (unsigned char)((src >> 16) & 0xFF);
+  return (ColorRef)RGB(lerp_u8(dr, sr, alpha), lerp_u8(dg, sg, alpha),
+                       lerp_u8(db, sb, alpha));
 }
 
 bool sk_color_equal(ColorRef a, ColorRef b) { return a == b; }
@@ -2382,11 +2687,13 @@ unsigned long sk_color_to_hex(ColorRef color) {
 }
 
 bool sk_rect_contains(SkRect rect, SkPos point) {
-  return point.x >= rect.x && point.y >= rect.y && point.x < rect.x + rect.w && point.y < rect.y + rect.h;
+  return point.x >= rect.x && point.y >= rect.y && point.x < rect.x + rect.w &&
+         point.y < rect.y + rect.h;
 }
 
 bool sk_rect_overlaps(SkRect a, SkRect b) {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h &&
+         a.y + a.h > b.y;
 }
 
 SkRect sk_rect_intersection(SkRect a, SkRect b) {
@@ -2395,19 +2702,40 @@ SkRect sk_rect_intersection(SkRect a, SkRect b) {
   int r = (a.x + a.w < b.x + b.w) ? (a.x + a.w) : (b.x + b.w);
   int bot = (a.y + a.h < b.y + b.h) ? (a.y + a.h) : (b.y + b.h);
   SkRect out = {0};
-  if (r > x && bot > y) { out.x = x; out.y = y; out.w = r-x; out.h = bot-y; }
+  if (r > x && bot > y) {
+    out.x = x;
+    out.y = y;
+    out.w = r - x;
+    out.h = bot - y;
+  }
   return out;
 }
 
 bool sk_circle_contains(SkPos center, int radius, SkPos point) {
-  int dx = point.x - center.x; int dy = point.y - center.y;
-  return (dx*dx + dy*dy) <= radius*radius;
+  int dx = point.x - center.x;
+  int dy = point.y - center.y;
+  return (dx * dx + dy * dy) <= radius * radius;
 }
 
 bool sk_triangle_contains(SkPos a, SkPos b, SkPos c, SkPos point) {
-  float d1 = sign_area_pos(&(SignAreaPos){.ax=point.x,.ay=point.y,.bx=a.x,.by=a.y,.cx=b.x,.cy=b.y});
-  float d2 = sign_area_pos(&(SignAreaPos){.ax=point.x,.ay=point.y,.bx=b.x,.by=b.y,.cx=c.x,.cy=c.y});
-  float d3 = sign_area_pos(&(SignAreaPos){.ax=point.x,.ay=point.y,.bx=c.x,.by=c.y,.cx=a.x,.cy=a.y});
+  float d1 = sign_area_pos(&(SignAreaPos){.ax = point.x,
+                                          .ay = point.y,
+                                          .bx = a.x,
+                                          .by = a.y,
+                                          .cx = b.x,
+                                          .cy = b.y});
+  float d2 = sign_area_pos(&(SignAreaPos){.ax = point.x,
+                                          .ay = point.y,
+                                          .bx = b.x,
+                                          .by = b.y,
+                                          .cx = c.x,
+                                          .cy = c.y});
+  float d3 = sign_area_pos(&(SignAreaPos){.ax = point.x,
+                                          .ay = point.y,
+                                          .bx = c.x,
+                                          .by = c.y,
+                                          .cx = a.x,
+                                          .cy = a.y});
   bool has_neg = (d1 < 0) || (d2 < 0) || (d3 < 0);
   bool has_pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
   return !(has_neg && has_pos);
@@ -2415,26 +2743,59 @@ bool sk_triangle_contains(SkPos a, SkPos b, SkPos c, SkPos point) {
 
 bool sk_polygon_contains(const SkPos *points, int count, SkPos point) {
   bool inside = false;
-  if (!points || count < 3) return false;
-  for (int i=0, j=count-1; i<count; j=i++) {
-    float xi=(float)points[i].x, yi=(float)points[i].y;
-    float xj=(float)points[j].x, yj=(float)points[j].y;
-    bool intersect = ((yi > (float)point.y) != (yj > (float)point.y)) &&
-      ((float)point.x < (xj-xi) * ((float)point.y - yi) / ((yj-yi) != 0 ? (yj-yi) : 1e-9f) + xi);
-    if (intersect) inside = !inside;
+  if (!points || count < 3)
+    return false;
+  for (int i = 0, j = count - 1; i < count; j = i++) {
+    float xi = (float)points[i].x, yi = (float)points[i].y;
+    float xj = (float)points[j].x, yj = (float)points[j].y;
+    bool intersect =
+        ((yi > (float)point.y) != (yj > (float)point.y)) &&
+        ((float)point.x < (xj - xi) * ((float)point.y - yi) /
+                                  ((yj - yi) != 0 ? (yj - yi) : 1e-9f) +
+                              xi);
+    if (intersect)
+      inside = !inside;
   }
   return inside;
 }
 
-SkPos sk_pos_add(SkPos a, SkPos b) { return SK_POS(a.x+b.x, a.y+b.y); }
-SkPos sk_pos_sub(SkPos a, SkPos b) { return SK_POS(a.x-b.x, a.y-b.y); }
-SkPos sk_pos_scale(SkPos v, float scale) { return SK_POS((int)((float)v.x*scale + 0.5f), (int)((float)v.y*scale + 0.5f)); }
-float sk_pos_distance(SkPos a, SkPos b) { float dx=(float)(a.x-b.x), dy=(float)(a.y-b.y); return sqrtf(dx*dx+dy*dy); }
-SkPos sk_pos_lerp(SkPos a, SkPos b, float t) { if(t<0)t=0; if(t>1)t=1; return SK_POS((int)(a.x+(b.x-a.x)*t+0.5f),(int)(a.y+(b.y-a.y)*t+0.5f)); }
-float sk_clamp(float value, float min, float max) { if (value < min) return min; if (value > max) return max; return value; }
-float sk_lerp(float a, float b, float t) { return a + (b-a)*t; }
-float sk_remap(float value, float in_min, float in_max, float out_min, float out_max) {
-  if (in_max == in_min) return out_min;
+SkPos sk_pos_add(SkPos a, SkPos b) { return SK_POS(a.x + b.x, a.y + b.y); }
+
+SkPos sk_pos_sub(SkPos a, SkPos b) { return SK_POS(a.x - b.x, a.y - b.y); }
+
+SkPos sk_pos_scale(SkPos v, float scale) {
+  return SK_POS((int)((float)v.x * scale + 0.5f),
+                (int)((float)v.y * scale + 0.5f));
+}
+
+float sk_pos_distance(SkPos a, SkPos b) {
+  float dx = (float)(a.x - b.x), dy = (float)(a.y - b.y);
+  return sqrtf(dx * dx + dy * dy);
+}
+
+SkPos sk_pos_lerp(SkPos a, SkPos b, float t) {
+  if (t < 0)
+    t = 0;
+  if (t > 1)
+    t = 1;
+  return SK_POS((int)(a.x + (b.x - a.x) * t + 0.5f),
+                (int)(a.y + (b.y - a.y) * t + 0.5f));
+}
+
+float sk_clamp(float value, float min, float max) {
+  if (value < min)
+    return min;
+  if (value > max)
+    return max;
+  return value;
+}
+
+float sk_lerp(float a, float b, float t) { return a + (b - a) * t; }
+
+float sk_remap(float value, float in_min, float in_max, float out_min,
+               float out_max) {
+  if (in_max == in_min)
+    return out_min;
   float t = (value - in_min) / (in_max - in_min);
   return out_min + (out_max - out_min) * t;
 }
@@ -2589,10 +2950,15 @@ bool ski_circle_draw(const Circle *spec) {
 }
 
 bool sk_pixel_draw(SkPos pos, ColorRef color) {
-  if (search_index_current()) return true;
-  return Platform_DrawRectRaw((DrawRectRawSpec){.x = pos.x, .y = pos.y, .w = 1, .h = 1,
+  if (search_index_current())
+    return true;
+  return Platform_DrawRectRaw((DrawRectRawSpec){.x = pos.x,
+                                                .y = pos.y,
+                                                .w = 1,
+                                                .h = 1,
                                                 .color = draw_color(color),
-                                                .thickness = 1, .filled = true});
+                                                .thickness = 1,
+                                                .filled = true});
 }
 
 void sk_listbox_end(void) { listbox_common_end(); }
@@ -2983,7 +3349,8 @@ bool sk_key_super_down(void) { return key_is_super_pressed(); }
 static void (*g_key_event_cb)(SkKeyEvent ev) = NULL;
 
 static void key_event_bridge(KeyEvent ev) {
-  if (!g_key_event_cb) return;
+  if (!g_key_event_cb)
+    return;
   SkKeyEvent out = {0};
   out.vk = ev.vk;
   out.scancode = ev.scancode;
@@ -3090,7 +3457,9 @@ bool sk_mouse_down(int button) { return input_mouse_state_down(button); }
 
 bool sk_mouse_pressed(int button) { return input_mouse_state_pressed(button); }
 
-bool sk_mouse_released(int button) { return input_mouse_state_released(button); }
+bool sk_mouse_released(int button) {
+  return input_mouse_state_released(button);
+}
 
 bool sk_mouse_up(int button) { return !input_mouse_state_down(button); }
 
@@ -3127,6 +3496,7 @@ void sk_timer_after(double seconds, void (*callback)(void)) {
 SkTimer sk_timer_start(void) { return Platform_StartTimer(); }
 
 double sk_timer_elapsed(SkTimer t) { return Platform_EndTimer(t); }
+
 double sk_time(void) { return (double)Platform_GetWallClockMs() / 1000.0; }
 
 char *sk_active_title(void) {
@@ -3174,38 +3544,49 @@ char *sk_path_feature(const char *name) {
 const char *sk_path_user(void) { return Platform_GetRealHome(); }
 
 bool sk_dir_create(const char *path) {
-  if (!path) return false;
+  if (!path)
+    return false;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
   return Platform_MkdirIfNotExists(p);
 }
 
 bool sk_dir_exists(const char *path) {
-  if (!path) return false;
+  if (!path)
+    return false;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
   return Platform_DirExists(p);
 }
 
 bool sk_dir_remove(const char *path) {
-  if (!path) return false;
+  if (!path)
+    return false;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
-  if (!Platform_DirExists(p)) return false;
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
+  if (!Platform_DirExists(p))
+    return false;
   return dir_remove_recursive(p);
 }
 
 int sk_dir_count(const char *path) {
-  if (!path) return 0;
+  if (!path)
+    return 0;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
   DirIter *it = Platform_DirOpen(p);
-  if (!it) return 0;
+  if (!it)
+    return 0;
   char name[512];
   bool is_dir = false;
   int count = 0;
   while (Platform_DirNext(it, name, sizeof(name), &is_dir)) {
-    if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+    if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0)
+      continue;
     count++;
   }
   Platform_DirClose(it);
@@ -3213,86 +3594,114 @@ int sk_dir_count(const char *path) {
 }
 
 bool sk_path_is_file(const char *path) {
-  if (!path) return false;
+  if (!path)
+    return false;
   char p[MAX_PATH];
-  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  if (!expand_path(path, p, sizeof(p)))
+    safe_copy(p, sizeof(p), path);
   long long size = 0;
-  if (!Platform_FileInfo(p, NULL, &size)) return false;
+  if (!Platform_FileInfo(p, NULL, &size))
+    return false;
   return !Platform_DirExists(p);
 }
 
 bool sk_path_is_dir(const char *path) { return sk_dir_exists(path); }
 
 bool sk_path_is_absolute(const char *path) {
-  if (!path || !path[0]) return false;
+  if (!path || !path[0])
+    return false;
 #if defined(_WIN32)
-  return (path[0] == '\\' || path[0] == '/' || (isalpha((unsigned char)path[0]) && path[1] == ':'));
+  return (path[0] == '\\' || path[0] == '/' ||
+          (isalpha((unsigned char)path[0]) && path[1] == ':'));
 #else
   return path[0] == '/';
 #endif
 }
 
 bool sk_path_name_valid(const char *name) {
-  if (!name || !name[0]) return false;
-  if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) return false;
+  if (!name || !name[0])
+    return false;
+  if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0)
+    return false;
   for (const char *p = name; *p; p++) {
     unsigned char c = (unsigned char)*p;
-    if (c < 32 || c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|')
+    if (c < 32 || c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' ||
+        c == '"' || c == '<' || c == '>' || c == '|')
       return false;
   }
   return true;
 }
 
 char *sk_path_basename(const char *path) {
-  if (!path) return NULL;
+  if (!path)
+    return NULL;
   const char *base = path;
-  for (const char *p = path; *p; p++) if (*p == '/' || *p == '\\') base = p + 1;
+  for (const char *p = path; *p; p++)
+    if (*p == '/' || *p == '\\')
+      base = p + 1;
   return strdup(base);
 }
 
 char *sk_path_stem(const char *path) {
   char *base = sk_path_basename(path);
-  if (!base) return NULL;
+  if (!base)
+    return NULL;
   char *dot = strrchr(base, '.');
-  if (dot && dot != base) *dot = '\0';
+  if (dot && dot != base)
+    *dot = '\0';
   return base;
 }
 
 char *sk_path_extension(const char *path) {
-  if (!path) return NULL;
+  if (!path)
+    return NULL;
   const char *base = path;
-  for (const char *p = path; *p; p++) if (*p == '/' || *p == '\\') base = p + 1;
+  for (const char *p = path; *p; p++)
+    if (*p == '/' || *p == '\\')
+      base = p + 1;
   const char *dot = strrchr(base, '.');
-  if (!dot || dot == base) return strdup("");
+  if (!dot || dot == base)
+    return strdup("");
   return strdup(dot + 1);
 }
 
 char *sk_path_dirname(const char *path) {
-  if (!path) return NULL;
+  if (!path)
+    return NULL;
   size_t len = strlen(path);
-  while (len > 0 && (path[len-1] == '/' || path[len-1] == '\\')) len--;
-  if (len == 0) return strdup(path[0] ? "/" : ".");
+  while (len > 0 && (path[len - 1] == '/' || path[len - 1] == '\\'))
+    len--;
+  if (len == 0)
+    return strdup(path[0] ? "/" : ".");
   size_t i = len;
-  while (i > 0 && path[i-1] != '/' && path[i-1] != '\\') i--;
-  if (i == 0) return strdup(".");
-  while (i > 1 && (path[i-1] == '/' || path[i-1] == '\\')) i--;
+  while (i > 0 && path[i - 1] != '/' && path[i - 1] != '\\')
+    i--;
+  if (i == 0)
+    return strdup(".");
+  while (i > 1 && (path[i - 1] == '/' || path[i - 1] == '\\'))
+    i--;
   return xstrdup_n(path, i);
 }
 
 char *sk_path_parent(const char *path) { return sk_path_dirname(path); }
 
 char *sk_path_join(const char *a, const char *b) {
-  if (!a || !a[0]) return b ? strdup(b) : NULL;
-  if (!b || !b[0]) return strdup(a);
-  if (sk_path_is_absolute(b)) return strdup(b);
+  if (!a || !a[0])
+    return b ? strdup(b) : NULL;
+  if (!b || !b[0])
+    return strdup(a);
+  if (sk_path_is_absolute(b))
+    return strdup(b);
   size_t al = strlen(a);
-  bool sep = (a[al-1] == '/' || a[al-1] == '\\');
+  bool sep = (a[al - 1] == '/' || a[al - 1] == '\\');
   size_t bl = strlen(b);
   char *out = (char *)malloc(al + (sep ? 0 : 1) + bl + 1);
-  if (!out) return NULL;
+  if (!out)
+    return NULL;
   memcpy(out, a, al);
   size_t off = al;
-  if (!sep) out[off++] = '/';
+  if (!sep)
+    out[off++] = '/';
   memcpy(out + off, b, bl);
   out[off + bl] = '\0';
   return out;
@@ -3300,7 +3709,8 @@ char *sk_path_join(const char *a, const char *b) {
 
 char *sk_path_exe_dir(void) {
   char buf[4096];
-  if (!Platform_GetExecutableDir(buf, sizeof(buf))) return NULL;
+  if (!Platform_GetExecutableDir(buf, sizeof(buf)))
+    return NULL;
   return strdup(buf);
 }
 
@@ -3468,28 +3878,71 @@ void sk_widget_hide(SkWidget *widget) { widget_hide(widget); }
 void sk_widget_destroy(SkWidget *widget) { widget_destroy(widget); }
 
 SkAudio *sk_audio_load(const char *path) { return (SkAudio *)audio_load(path); }
+
 void sk_audio_unload(SkAudio *audio) { audio_unload((Audio *)audio); }
+
 bool sk_audio_play(SkAudio *audio) { return audio_play((Audio *)audio); }
+
 bool sk_audio_stop(SkAudio *audio) { return audio_stop((Audio *)audio); }
+
 bool sk_audio_pause(SkAudio *audio) { return audio_pause((Audio *)audio); }
+
 bool sk_audio_resume(SkAudio *audio) { return audio_resume((Audio *)audio); }
+
 bool sk_audio_toggle(SkAudio *audio) { return audio_toggle((Audio *)audio); }
-bool sk_audio_is_playing(SkAudio *audio) { return audio_is_playing((Audio *)audio); }
+
+bool sk_audio_is_playing(SkAudio *audio) {
+  return audio_is_playing((Audio *)audio);
+}
+
 bool sk_audio_at_end(SkAudio *audio) { return audio_at_end((Audio *)audio); }
-bool sk_audio_seek(SkAudio *audio, double seconds) { return audio_seek((Audio *)audio, seconds); }
+
+bool sk_audio_seek(SkAudio *audio, double seconds) {
+  return audio_seek((Audio *)audio, seconds);
+}
+
 double sk_audio_cursor(SkAudio *audio) { return audio_cursor((Audio *)audio); }
+
 double sk_audio_length(SkAudio *audio) { return audio_length((Audio *)audio); }
-bool sk_audio_set_volume(SkAudio *audio, float volume) { return audio_set_volume((Audio *)audio, volume); }
-float sk_audio_get_volume(SkAudio *audio) { return audio_get_volume((Audio *)audio); }
-bool sk_audio_set_pitch(SkAudio *audio, float pitch) { return audio_set_pitch((Audio *)audio, pitch); }
-float sk_audio_get_pitch(SkAudio *audio) { return audio_get_pitch((Audio *)audio); }
-bool sk_audio_set_pan(SkAudio *audio, float pan) { return audio_set_pan((Audio *)audio, pan); }
+
+bool sk_audio_set_volume(SkAudio *audio, float volume) {
+  return audio_set_volume((Audio *)audio, volume);
+}
+
+float sk_audio_get_volume(SkAudio *audio) {
+  return audio_get_volume((Audio *)audio);
+}
+
+bool sk_audio_set_pitch(SkAudio *audio, float pitch) {
+  return audio_set_pitch((Audio *)audio, pitch);
+}
+
+float sk_audio_get_pitch(SkAudio *audio) {
+  return audio_get_pitch((Audio *)audio);
+}
+
+bool sk_audio_set_pan(SkAudio *audio, float pan) {
+  return audio_set_pan((Audio *)audio, pan);
+}
+
 float sk_audio_get_pan(SkAudio *audio) { return audio_get_pan((Audio *)audio); }
-bool sk_audio_set_looping(SkAudio *audio, bool looping) { return audio_set_looping((Audio *)audio, looping); }
-bool sk_audio_is_looping(SkAudio *audio) { return audio_is_looping((Audio *)audio); }
+
+bool sk_audio_set_looping(SkAudio *audio, bool looping) {
+  return audio_set_looping((Audio *)audio, looping);
+}
+
+bool sk_audio_is_looping(SkAudio *audio) {
+  return audio_is_looping((Audio *)audio);
+}
+
 bool sk_audio_play_file(const char *path) { return audio_play_file(path); }
-bool sk_audio_set_master_volume(float volume) { return audio_set_master_volume(volume); }
+
+bool sk_audio_set_master_volume(float volume) {
+  return audio_set_master_volume(volume);
+}
+
 float sk_audio_get_master_volume(void) { return audio_get_master_volume(); }
+
 void sk_audio_shutdown(void) { audio_shutdown(); }
 
 char *sk_string_format_bytes(unsigned long long bytes) {
@@ -3531,13 +3984,15 @@ unsigned long long sk_net_rx_bytes(void) { return sk_net_rx_bytes_platform(); }
 int sk_monitor_count(void) { return monitor_count(); }
 
 int sk_monitor_current(void) {
-  if (search_index_current()) return 0;
-  int mx=0,my=0,mw=0,mh=0;
-  Platform_GetMonitorGeometry(&mx,&my,&mw,&mh);
+  if (search_index_current())
+    return 0;
+  int mx = 0, my = 0, mw = 0, mh = 0;
+  Platform_GetMonitorGeometry(&mx, &my, &mw, &mh);
   int n = monitor_count();
-  for (int i=0;i<n;i++) {
+  for (int i = 0; i < n; i++) {
     SkMonitorInfo info;
-    if (sk_monitor_at(i, &info) && info.x==mx && info.y==my && info.w==mw && info.h==mh)
+    if (sk_monitor_at(i, &info) && info.x == mx && info.y == my &&
+        info.w == mw && info.h == mh)
       return i;
   }
   return 0;
@@ -3546,16 +4001,16 @@ int sk_monitor_current(void) {
 const char *sk_monitor_name(int index) {
   static _Thread_local char name[128];
   name[0] = '\0';
-  if (search_index_current()) return name;
+  if (search_index_current())
+    return name;
   SkMonitorInfo info;
-  if (!sk_monitor_at(index, &info)) return name;
+  if (!sk_monitor_at(index, &info))
+    return name;
   snprintf(name, sizeof(name), "%s", info.name);
   return name;
 }
 
-float sk_screen_dpi_scale(void) {
-  return 1.0f;
-}
+float sk_screen_dpi_scale(void) { return 1.0f; }
 
 bool sk_monitor_at(int index, SkMonitorInfo *out) {
   if (!out)
@@ -4154,17 +4609,23 @@ void *sk_sqlite3_malloc(int n) { return sqlite3_malloc(n); }
 void sk_sqlite3_free(void *p) { sqlite3_free(p); }
 
 int sk_utf8_count(const char *text) {
-  if (!text) return 0;
+  if (!text)
+    return 0;
   int n = 0;
   const unsigned char *p = (const unsigned char *)text;
   while (*p) {
     unsigned char c = *p;
     size_t adv = 1;
-    if ((c & 0x80) == 0) adv = 1;
-    else if ((c & 0xE0) == 0xC0) adv = 2;
-    else if ((c & 0xF0) == 0xE0) adv = 3;
-    else if ((c & 0xF8) == 0xF0) adv = 4;
-    for (size_t i = 0; i < adv && p[i]; i++) {}
+    if ((c & 0x80) == 0)
+      adv = 1;
+    else if ((c & 0xE0) == 0xC0)
+      adv = 2;
+    else if ((c & 0xF0) == 0xE0)
+      adv = 3;
+    else if ((c & 0xF8) == 0xF0)
+      adv = 4;
+    for (size_t i = 0; i < adv && p[i]; i++) {
+    }
     p += adv;
     n++;
   }
@@ -4172,57 +4633,112 @@ int sk_utf8_count(const char *text) {
 }
 
 unsigned int sk_utf8_decode(const char *text, int *out_advance) {
-  if (out_advance) *out_advance = 0;
-  if (!text || !text[0]) return 0;
+  if (out_advance)
+    *out_advance = 0;
+  if (!text || !text[0])
+    return 0;
   const unsigned char *s = (const unsigned char *)text;
   unsigned char c = s[0];
-  unsigned int cp = 0; int adv = 1;
-  if ((c & 0x80) == 0) { cp = c; adv = 1; }
-  else if ((c & 0xE0) == 0xC0 && s[1]) { cp = ((unsigned int)(c & 0x1F) << 6) | (unsigned int)(s[1] & 0x3F); adv = 2; }
-  else if ((c & 0xF0) == 0xE0 && s[1] && s[2]) { cp = ((unsigned int)(c & 0x0F) << 12) | ((unsigned int)(s[1] & 0x3F) << 6) | (unsigned int)(s[2] & 0x3F); adv = 3; }
-  else if ((c & 0xF8) == 0xF0 && s[1] && s[2] && s[3]) { cp = ((unsigned int)(c & 0x07) << 18) | ((unsigned int)(s[1] & 0x3F) << 12) | ((unsigned int)(s[2] & 0x3F) << 6) | (unsigned int)(s[3] & 0x3F); adv = 4; }
-  else { cp = c; adv = 1; }
-  if (out_advance) *out_advance = adv;
+  unsigned int cp = 0;
+  int adv = 1;
+  if ((c & 0x80) == 0) {
+    cp = c;
+    adv = 1;
+  } else if ((c & 0xE0) == 0xC0 && s[1]) {
+    cp = ((unsigned int)(c & 0x1F) << 6) | (unsigned int)(s[1] & 0x3F);
+    adv = 2;
+  } else if ((c & 0xF0) == 0xE0 && s[1] && s[2]) {
+    cp = ((unsigned int)(c & 0x0F) << 12) | ((unsigned int)(s[1] & 0x3F) << 6) |
+         (unsigned int)(s[2] & 0x3F);
+    adv = 3;
+  } else if ((c & 0xF8) == 0xF0 && s[1] && s[2] && s[3]) {
+    cp = ((unsigned int)(c & 0x07) << 18) |
+         ((unsigned int)(s[1] & 0x3F) << 12) |
+         ((unsigned int)(s[2] & 0x3F) << 6) | (unsigned int)(s[3] & 0x3F);
+    adv = 4;
+  } else {
+    cp = c;
+    adv = 1;
+  }
+  if (out_advance)
+    *out_advance = adv;
   return cp;
 }
 
 unsigned int sk_utf8_prev(const char *text, int index) {
-  if (!text || index <= 0) return 0;
+  if (!text || index <= 0)
+    return 0;
   int i = index - 1;
-  while (i > 0 && (((unsigned char)text[i] & 0xC0) == 0x80)) i--;
+  while (i > 0 && (((unsigned char)text[i] & 0xC0) == 0x80))
+    i--;
   int adv = 0;
   return sk_utf8_decode(text + i, &adv);
 }
 
 int sk_utf8_encode(unsigned int codepoint, char out[5]) {
-  if (!out) return 0;
-  if (codepoint <= 0x7F) { out[0] = (char)codepoint; out[1] = '\0'; return 1; }
-  if (codepoint <= 0x7FF) { out[0] = (char)(0xC0 | (codepoint >> 6)); out[1] = (char)(0x80 | (codepoint & 0x3F)); out[2] = '\0'; return 2; }
-  if (codepoint <= 0xFFFF) { out[0] = (char)(0xE0 | (codepoint >> 12)); out[1] = (char)(0x80 | ((codepoint >> 6) & 0x3F)); out[2] = (char)(0x80 | (codepoint & 0x3F)); out[3] = '\0'; return 3; }
-  out[0] = (char)(0xF0 | (codepoint >> 18)); out[1] = (char)(0x80 | ((codepoint >> 12) & 0x3F)); out[2] = (char)(0x80 | ((codepoint >> 6) & 0x3F)); out[3] = (char)(0x80 | (codepoint & 0x3F)); out[4] = '\0'; return 4;
+  if (!out)
+    return 0;
+  if (codepoint <= 0x7F) {
+    out[0] = (char)codepoint;
+    out[1] = '\0';
+    return 1;
+  }
+  if (codepoint <= 0x7FF) {
+    out[0] = (char)(0xC0 | (codepoint >> 6));
+    out[1] = (char)(0x80 | (codepoint & 0x3F));
+    out[2] = '\0';
+    return 2;
+  }
+  if (codepoint <= 0xFFFF) {
+    out[0] = (char)(0xE0 | (codepoint >> 12));
+    out[1] = (char)(0x80 | ((codepoint >> 6) & 0x3F));
+    out[2] = (char)(0x80 | (codepoint & 0x3F));
+    out[3] = '\0';
+    return 3;
+  }
+  out[0] = (char)(0xF0 | (codepoint >> 18));
+  out[1] = (char)(0x80 | ((codepoint >> 12) & 0x3F));
+  out[2] = (char)(0x80 | ((codepoint >> 6) & 0x3F));
+  out[3] = (char)(0x80 | (codepoint & 0x3F));
+  out[4] = '\0';
+  return 4;
 }
 
 unsigned int *sk_utf8_to_codepoints(const char *text, int *out_count) {
-  if (out_count) *out_count = 0;
-  if (!text) return NULL;
+  if (out_count)
+    *out_count = 0;
+  if (!text)
+    return NULL;
   int n = sk_utf8_count(text);
-  unsigned int *out = (unsigned int *)malloc(sizeof(unsigned int) * (size_t)(n > 0 ? n : 1));
-  if (!out) return NULL;
-  const char *p = text; int i = 0;
-  while (*p && i < n) { int adv = 0; out[i++] = sk_utf8_decode(p, &adv); p += adv > 0 ? adv : 1; }
-  if (out_count) *out_count = i;
+  unsigned int *out =
+      (unsigned int *)malloc(sizeof(unsigned int) * (size_t)(n > 0 ? n : 1));
+  if (!out)
+    return NULL;
+  const char *p = text;
+  int i = 0;
+  while (*p && i < n) {
+    int adv = 0;
+    out[i++] = sk_utf8_decode(p, &adv);
+    p += adv > 0 ? adv : 1;
+  }
+  if (out_count)
+    *out_count = i;
   return out;
 }
 
 char *sk_codepoints_to_utf8(const unsigned int *codepoints, int count) {
-  if (!codepoints || count < 0) count = 0;
+  if (!codepoints || count < 0)
+    count = 0;
   size_t cap = (size_t)count * 4 + 1;
   char *out = (char *)malloc(cap);
-  if (!out) return NULL;
+  if (!out)
+    return NULL;
   size_t off = 0;
   for (int i = 0; i < count; i++) {
-    char tmp[5]; int n = sk_utf8_encode(codepoints[i], tmp);
-    memcpy(out + off, tmp, (size_t)n); off += (size_t)n;
+    char tmp[5];
+    int n = sk_utf8_encode(codepoints[i], tmp);
+    memcpy(out + off, tmp, (size_t)n);
+    off += (size_t)n;
   }
   out[off] = '\0';
   return out;
@@ -4230,12 +4746,17 @@ char *sk_codepoints_to_utf8(const unsigned int *codepoints, int count) {
 
 char *sk_hash_sha256(const void *data, size_t len) {
   unsigned char dig[32];
-  sha256_bytes((const unsigned char *)(data ? data : (const void*)""), data ? len : 0, dig);
+  sha256_bytes((const unsigned char *)(data ? data : (const void *)""),
+               data ? len : 0, dig);
   char *out = (char *)malloc(65);
-  if (!out) return NULL;
+  if (!out)
+    return NULL;
   static const char hex[] = "0123456789abcdef";
-  for (int i=0;i<32;i++) { out[i*2]=hex[(dig[i]>>4)&0xF]; out[i*2+1]=hex[dig[i]&0xF]; }
-  out[64]='\0';
+  for (int i = 0; i < 32; i++) {
+    out[i * 2] = hex[(dig[i] >> 4) & 0xF];
+    out[i * 2 + 1] = hex[dig[i] & 0xF];
+  }
+  out[64] = '\0';
   return out;
 }
 
@@ -4244,21 +4765,25 @@ uint32_t sk_hash_crc32(const void *data, size_t len) {
   uint32_t crc = 0xFFFFFFFFu;
   for (size_t i = 0; i < len; i++) {
     crc ^= p[i];
-    for (int j = 0; j < 8; j++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+    for (int j = 0; j < 8; j++)
+      crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
   }
   return ~crc;
 }
 
-
 char *sk_base64_encode(const void *data, size_t len) {
   const unsigned char *in = (const unsigned char *)data;
-  if (!in && len > 0) return NULL;
+  if (!in && len > 0)
+    return NULL;
   size_t out_len = ((len + 2) / 3) * 4;
   char *out = (char *)malloc(out_len + 1);
-  if (!out) return NULL;
+  if (!out)
+    return NULL;
   size_t o = 0;
   for (size_t i = 0; i < len; i += 3) {
-    unsigned int n = ((unsigned int)in[i] << 16) | ((i + 1 < len ? (unsigned int)in[i + 1] : 0) << 8) | (i + 2 < len ? (unsigned int)in[i + 2] : 0);
+    unsigned int n = ((unsigned int)in[i] << 16) |
+                     ((i + 1 < len ? (unsigned int)in[i + 1] : 0) << 8) |
+                     (i + 2 < len ? (unsigned int)in[i + 2] : 0);
     out[o++] = b64_table[(n >> 18) & 63];
     out[o++] = b64_table[(n >> 12) & 63];
     out[o++] = (i + 1 < len) ? b64_table[(n >> 6) & 63] : '=';
@@ -4269,27 +4794,53 @@ char *sk_base64_encode(const void *data, size_t len) {
 }
 
 unsigned char *sk_base64_decode(const char *text, size_t *out_len) {
-  if (out_len) *out_len = 0;
-  if (!text) return NULL;
+  if (out_len)
+    *out_len = 0;
+  if (!text)
+    return NULL;
   size_t n = strlen(text);
   unsigned char *out = (unsigned char *)malloc((n / 4) * 3 + 4);
-  if (!out) return NULL;
-  int val[4]; int vcount = 0; size_t o = 0;
+  if (!out)
+    return NULL;
+  int val[4];
+  int vcount = 0;
+  size_t o = 0;
   for (size_t i = 0; i < n; i++) {
     unsigned char c = (unsigned char)text[i];
-    if (isspace(c)) continue;
-    if (c == '=') { val[vcount++] = -2; }
-    else { int v = b64_val(c); if (v < 0) { free(out); return NULL; } val[vcount++] = v; }
+    if (isspace(c))
+      continue;
+    if (c == '=') {
+      val[vcount++] = -2;
+    } else {
+      int v = b64_val(c);
+      if (v < 0) {
+        free(out);
+        return NULL;
+      }
+      val[vcount++] = v;
+    }
     if (vcount == 4) {
-      if (val[0] < 0 || val[1] < 0) { free(out); return NULL; }
-      unsigned int n24 = ((unsigned int)val[0] << 18) | ((unsigned int)val[1] << 12) | ((unsigned int)(val[2] < 0 ? 0 : val[2]) << 6) | (unsigned int)(val[3] < 0 ? 0 : val[3]);
+      if (val[0] < 0 || val[1] < 0) {
+        free(out);
+        return NULL;
+      }
+      unsigned int n24 = ((unsigned int)val[0] << 18) |
+                         ((unsigned int)val[1] << 12) |
+                         ((unsigned int)(val[2] < 0 ? 0 : val[2]) << 6) |
+                         (unsigned int)(val[3] < 0 ? 0 : val[3]);
       out[o++] = (unsigned char)((n24 >> 16) & 0xFF);
-      if (val[2] != -2) out[o++] = (unsigned char)((n24 >> 8) & 0xFF);
-      if (val[3] != -2) out[o++] = (unsigned char)(n24 & 0xFF);
+      if (val[2] != -2)
+        out[o++] = (unsigned char)((n24 >> 8) & 0xFF);
+      if (val[3] != -2)
+        out[o++] = (unsigned char)(n24 & 0xFF);
       vcount = 0;
     }
   }
-  if (vcount != 0) { free(out); return NULL; }
-  if (out_len) *out_len = o;
+  if (vcount != 0) {
+    free(out);
+    return NULL;
+  }
+  if (out_len)
+    *out_len = o;
   return out;
 }

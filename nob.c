@@ -41,9 +41,9 @@
 
 #define WIN_CC_FLAGS                                                           \
   "-std=gnu17", "-DCOBJMACROS", "-DWINVER=0x0601", "-D_WIN32_WINNT=0x0601",    \
-      "-I", "include", "-I", "include/deps/lua", "-I", "build", "-MMD",        \
-      "-MP", "-Wall", "-Wextra", "-Wno-sign-compare",                          \
-      "-Wno-unused-parameter", "-Wno-override-init"
+      "-I", "include", "-I", "include/deps/lua", "-I", "build", "-MMD", "-MP", \
+      "-Wall", "-Wextra", "-Wno-sign-compare", "-Wno-unused-parameter",        \
+      "-Wno-override-init"
 
 #define WIN_LINK_FLAGS                                                         \
   "-static", "-lcomctl32", "-lgdiplus", "-lgdi32", "-lshlwapi", "-lshell32",   \
@@ -256,12 +256,18 @@ static bool setting_default_extract(const char *p, const char *marker,
     if (*at == '\\' && at[1]) {
       at++;
       char c = 0;
-      if (*at == 'n') c = '\n';
-      else if (*at == 't') c = '\t';
-      else if (*at == 'r') c = '\r';
-      else if (*at == '"') c = '"';
-      else if (*at == '\\') c = '\\';
-      else c = *at;
+      if (*at == 'n')
+        c = '\n';
+      else if (*at == 't')
+        c = '\t';
+      else if (*at == 'r')
+        c = '\r';
+      else if (*at == '"')
+        c = '"';
+      else if (*at == '\\')
+        c = '\\';
+      else
+        c = *at;
       if (n + 1 >= cap)
         return false;
       out[n++] = c;
@@ -373,8 +379,10 @@ static bool generate_setting_defaults(void) {
   FILE *f = fopen(tmp, "wb");
   if (!f)
     return false;
-  fprintf(f, "#ifndef GEN_SETTING_DEFAULTS_H\n#define GEN_SETTING_DEFAULTS_H\n\n");
-  fprintf(f, "typedef struct { const char *key; const char *value; } SettingDefault;\n\n");
+  fprintf(f,
+          "#ifndef GEN_SETTING_DEFAULTS_H\n#define GEN_SETTING_DEFAULTS_H\n\n");
+  fprintf(f, "typedef struct { const char *key; const char *value; } "
+             "SettingDefault;\n\n");
   fprintf(f, "static const SettingDefault SETTING_DEFAULTS[] = {\n");
   for (size_t i = 0; i < g_setting_default_count; i++) {
     char k[1024], v[1024];
@@ -405,8 +413,10 @@ static bool generate_setting_defaults(void) {
       free(bb);
     }
   }
-  if (a) fclose(a);
-  if (b) fclose(b);
+  if (a)
+    fclose(a);
+  if (b)
+    fclose(b);
   if (same) {
     remove(tmp);
     return true;
@@ -685,7 +695,8 @@ static void append_bundled_sqlite_ldflags(Nob_Cmd *cmd) {
   if (target_win32) {
     nob_cmd_append(cmd, "libs/win64/sqlite3.dll");
   } else {
-    nob_cmd_append(cmd, "-Llibs/linux-x86_64", "-Wl,-rpath,$ORIGIN/../libs/linux-x86_64", "-lsqlite3");
+    nob_cmd_append(cmd, "-Llibs/linux-x86_64",
+                   "-Wl,-rpath,$ORIGIN/../libs/linux-x86_64", "-lsqlite3");
   }
 #endif
 }
@@ -974,21 +985,30 @@ static bool emit_sdk(const char *dst_sdk) {
         } else {
           if (fseek(fs, 0, SEEK_END) == 0 && fseek(fd, 0, SEEK_END) == 0) {
             long ss = ftell(fs), sd = ftell(fd);
-            if (ss != sd) need_copy = true;
+            if (ss != sd)
+              need_copy = true;
             else {
-              rewind(fs); rewind(fd);
+              rewind(fs);
+              rewind(fd);
               char *bs = (char *)malloc((size_t)ss ? (size_t)ss : 1);
               char *bd = (char *)malloc((size_t)sd ? (size_t)sd : 1);
-              if (!bs || !bd) need_copy = true;
-              else if (fread(bs,1,(size_t)ss,fs)==(size_t)ss && fread(bd,1,(size_t)sd,fd)==(size_t)sd)
-                need_copy = memcmp(bs,bd,(size_t)ss)!=0;
-              else need_copy = true;
-              free(bs); free(bd);
+              if (!bs || !bd)
+                need_copy = true;
+              else if (fread(bs, 1, (size_t)ss, fs) == (size_t)ss &&
+                       fread(bd, 1, (size_t)sd, fd) == (size_t)sd)
+                need_copy = memcmp(bs, bd, (size_t)ss) != 0;
+              else
+                need_copy = true;
+              free(bs);
+              free(bd);
             }
-          } else need_copy = true;
+          } else
+            need_copy = true;
         }
-        if (fs) fclose(fs);
-        if (fd) fclose(fd);
+        if (fs)
+          fclose(fs);
+        if (fd)
+          fclose(fd);
       }
       if (need_copy && !nob_copy_file(src, dst))
         ok = false;
@@ -1371,7 +1391,8 @@ static bool run_tests(void) {
         nob_cmd_append(&cmd, CROSS_CC, test_obj);
         for (size_t i = 0; i < link_deps.count; ++i)
           nob_cmd_append(&cmd, link_deps.items[i]);
-        nob_cmd_append(&cmd, WIN_LINK_FLAGS, "libs/win64/sqlite3.dll", "-o", out);
+        nob_cmd_append(&cmd, WIN_LINK_FLAGS, "libs/win64/sqlite3.dll", "-o",
+                       out);
         nob_log(NOB_INFO, "Linking test %s", out);
         if (!nob_cmd_run(&cmd)) {
           nob_log(NOB_ERROR, "Failed to build test %s", src);

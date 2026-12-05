@@ -389,7 +389,8 @@ bool input_mouse_state_down(int button) {
 }
 
 bool input_mouse_state_pressed(int button) {
-  if (button < 0 || button >= (int)(sizeof(mbtn_pressed) / sizeof(mbtn_pressed[0])))
+  if (button < 0 ||
+      button >= (int)(sizeof(mbtn_pressed) / sizeof(mbtn_pressed[0])))
     return false;
   GMOUSE_LOCK();
   bool v = mbtn_pressed[button];
@@ -399,7 +400,8 @@ bool input_mouse_state_pressed(int button) {
 }
 
 bool input_mouse_state_released(int button) {
-  if (button < 0 || button >= (int)(sizeof(mbtn_released) / sizeof(mbtn_released[0])))
+  if (button < 0 ||
+      button >= (int)(sizeof(mbtn_released) / sizeof(mbtn_released[0])))
     return false;
   GMOUSE_LOCK();
   bool v = mbtn_released[button];

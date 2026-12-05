@@ -1303,7 +1303,7 @@ void Platform_InitUI(void) {
     log_warn("WH_KEYBOARD_LL hook FAILED to install err=%lu", GetLastError());
   } else {
     log_warn("WH_KEYBOARD_LL hook installed handle=%p",
-           (void *)s_win32_keyboard_hook);
+             (void *)s_win32_keyboard_hook);
   }
 
   win32_register_raw_mouse(WH_TO_HWND(s_tray_wnd));

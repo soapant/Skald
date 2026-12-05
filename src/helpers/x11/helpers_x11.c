@@ -2517,7 +2517,10 @@ x11_create_display_message_window_ex(X11CreateDisplayMessageWindowEx *argspec) {
     if (!bg)
       bg = rgb_to_hex(COLOR_BG);
   }
-  Display *prev_dpy = NULL; XftDraw *prev_xd = NULL; Visual *prev_vis = NULL; Colormap prev_cmap = 0;
+  Display *prev_dpy = NULL;
+  XftDraw *prev_xd = NULL;
+  Visual *prev_vis = NULL;
+  Colormap prev_cmap = 0;
   x11_get_draw_context(&prev_dpy, &prev_xd, &prev_vis, &prev_cmap);
   x11_set_draw_context(argspec->dpy, NULL, NULL, 0);
   long mask = ExposureMask | (argspec->clickable ? ButtonPressMask : 0L);

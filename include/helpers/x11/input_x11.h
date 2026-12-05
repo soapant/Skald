@@ -4,7 +4,6 @@
 #include <stdbool.h>
 #include <X11/X.h>
 
-
 int x11_keyboard_count_get(void);
 int x11_mouse_count_get(void);
 int x11_keyboard_fd(int i);

@@ -711,7 +711,7 @@ static bool cc_open_shortcut_state(void) {
 
 static bool cc_hide_all_widgets(void) {
   SkWidgetList wlist = sk_widget_list();
-  for (size_t i = 0;i < wlist.count; i ++) {
+  for (size_t i = 0; i < wlist.count; i++) {
     sk_widget_hide(wlist.widgets[i]);
   }
   return true;
@@ -719,7 +719,7 @@ static bool cc_hide_all_widgets(void) {
 
 static bool cc_show_all_widgets(void) {
   SkWidgetList wlist = sk_widget_list();
-  for (size_t i = 0;i < wlist.count; i ++) {
+  for (size_t i = 0; i < wlist.count; i++) {
     sk_widget_show(wlist.widgets[i]);
   }
   return true;
@@ -1398,15 +1398,17 @@ static unsigned long cc_glyph_color(unsigned char c) {
 }
 
 static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
-  unsigned char ch = (text && text[0]) ? (unsigned char)text[0] : (unsigned char)'?';
-  unsigned char upper = (ch >= 'a' && ch <= 'z') ? (unsigned char)(ch - ('a' - 'A')) : ch;
+  unsigned char ch =
+      (text && text[0]) ? (unsigned char)text[0] : (unsigned char)'?';
+  unsigned char upper =
+      (ch >= 'a' && ch <= 'z') ? (unsigned char)(ch - ('a' - 'A')) : ch;
   char glyph[2] = {(char)upper, '\0'};
 
   int box_y = y;
   int font_size = 19;
   int text_x = 0;
   int text_y = 0;
-//hardcoded
+// hardcoded
 #if defined(__linux__)
   box_y = y - 1;
   text_x = x + 4;
@@ -1459,15 +1461,15 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
       ctx->x + CC_ITEM_TEXT_X + (has_icon ? FontSize + CC_ICON_GAP : 0);
   int name_w = sk_text_width(ctx->text, FontSize);
   // same hardcode
-#if defined (__linux__)
+#if defined(__linux__)
   int yoffset = 3;
 #else
   int yoffset = 1;
 #endif
   if (icon)
     sk_image_draw(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
-                  .y = ctx->y + (ctx->h - FontSize) / 2 - yoffset, .w = FontSize,
-                  .h = FontSize);
+                  .y = ctx->y + (ctx->h - FontSize) / 2 - yoffset,
+                  .w = FontSize, .h = FontSize);
 
   else if (glyph_icon)
     cc_draw_glyph_icon(ctx->text, ctx->x + CC_ITEM_TEXT_X,
@@ -1542,7 +1544,7 @@ static SkRect cc_keycap_box(const char *key, float x, int y, float font_size,
   SkRect box = sk_text_bounds(.text = key, .font_size = font_size, .x = x,
                               .y = y, .align = "LEFT");
   box.radius = 6;
-  //hardcoded adjustments untill i fix internally
+  // hardcoded adjustments untill i fix internally
 #if defined(__linux__)
   box.h -= 10.f;
   box.y -= 0.5f;

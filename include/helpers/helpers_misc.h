@@ -75,6 +75,7 @@ bool write_lines_from(void *caller, const char *filepath, const char *lines[],
 bool filter_lines_from(void *caller, const char *path, const char *needle,
                        bool match_substr);
 bool type_text_common(const char *s);
+
 typedef struct {
   const unsigned char *src;
   int w;
@@ -87,7 +88,8 @@ typedef struct {
   bool flip_y;
 } ImageTransformTintFlipArgb;
 
-unsigned char *image_transform_tint_flip_argb(const ImageTransformTintFlipArgb *argspec);
+unsigned char *
+image_transform_tint_flip_argb(const ImageTransformTintFlipArgb *argspec);
 ImageBuffer image_take(ImageBuffer *img);
 
 typedef struct {

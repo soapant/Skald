@@ -35,8 +35,8 @@ Audio *audio_load(const char *path) {
   Audio *a = (Audio *)calloc(1, sizeof(*a));
   if (!a)
     return NULL;
-  if (ma_sound_init_from_file(&g_audio_engine, path, 0, NULL, NULL, &a->sound) !=
-      MA_SUCCESS) {
+  if (ma_sound_init_from_file(&g_audio_engine, path, 0, NULL, NULL,
+                              &a->sound) != MA_SUCCESS) {
     free(a);
     return NULL;
   }

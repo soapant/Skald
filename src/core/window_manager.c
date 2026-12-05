@@ -416,8 +416,7 @@ void event_bus_trigger_async(Event event) {
   bool spawned = event_async_started;
   if (!event_async_started) {
     event_async_started = true;
-    event_async_worker =
-        Platform_ThreadCreate(event_async_worker_main, NULL);
+    event_async_worker = Platform_ThreadCreate(event_async_worker_main, NULL);
     spawned = event_async_worker != NULL;
     if (!spawned)
       event_async_started = false;

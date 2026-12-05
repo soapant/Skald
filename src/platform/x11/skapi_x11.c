@@ -114,8 +114,8 @@ bool sk_process_launch_with_args_platform(const char *path, const char *args) {
     if (!shell_quote_single(run_dir, run_dir_q, sizeof(run_dir_q)))
       return false;
     char launch_cmd[6144];
-    snprintf(launch_cmd, sizeof(launch_cmd), "cd %.1023s && %.4095s",
-             run_dir_q, cmd);
+    snprintf(launch_cmd, sizeof(launch_cmd), "cd %.1023s && %.4095s", run_dir_q,
+             cmd);
     log_info("desktop resolved launch_cmd='%s'", launch_cmd);
 
     if (as_root) {

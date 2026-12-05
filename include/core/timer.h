@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 
-
 #define TIMER_LOG_CAP 65536
 #define TIMER_BUF_LINES 8192
 #define TIMER_BUF_LINE 256

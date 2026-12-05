@@ -293,7 +293,8 @@ bool prompt_handle_key(PromptState *state, const PopupKeyEvent *key) {
     if (!editbox_focused(state)) {
       if (state->lb && state->lb->selected_index >= 0 &&
           focus_kind() == FOCUS_KIND_LISTBOX) {
-        const char *text = listbox_info_row(state->lb, state->lb->selected_index);
+        const char *text =
+            listbox_info_row(state->lb, state->lb->selected_index);
         if (text && text[0]) {
           int tw = Platform_MeasureTextWidth((MeasureTextWidth){
               .text = text, .len = (int)strlen(text), .font_size = FontSize});

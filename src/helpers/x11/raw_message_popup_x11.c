@@ -296,7 +296,10 @@ static void x11_display_message_draw(Display *dpy, Window win,
   }
 
   if (render != NULL) {
-    Display *prev_dpy = NULL; XftDraw *prev_xd = NULL; Visual *prev_vis = NULL; Colormap prev_cmap = 0;
+    Display *prev_dpy = NULL;
+    XftDraw *prev_xd = NULL;
+    Visual *prev_vis = NULL;
+    Colormap prev_cmap = 0;
     x11_get_draw_context(&prev_dpy, &prev_xd, &prev_vis, &prev_cmap);
     x11_set_draw_context(dpy, xd, attrs.visual, attrs.colormap);
     g_msg_draw.drawing_win = win;
@@ -354,7 +357,10 @@ static void x11_display_message_draw(Display *dpy, Window win,
   }
   Platform_DestroyFont(font);
 
-  Display *prev_dpy2 = NULL; XftDraw *prev_xd2 = NULL; Visual *prev_vis2 = NULL; Colormap prev_cmap2 = 0;
+  Display *prev_dpy2 = NULL;
+  XftDraw *prev_xd2 = NULL;
+  Visual *prev_vis2 = NULL;
+  Colormap prev_cmap2 = 0;
   x11_get_draw_context(&prev_dpy2, &prev_xd2, &prev_vis2, &prev_cmap2);
   x11_set_draw_context(NULL, NULL, NULL, 0);
   XftDrawDestroy(xd);

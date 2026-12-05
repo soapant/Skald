@@ -431,7 +431,6 @@ static bool blit_argb_buf_scaled(const unsigned char *buf, int w, int h, int bx,
   return result;
 }
 
-
 bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec) {
   if (!argspec->image || !argspec->image->pixels || argspec->image->w <= 0 ||
       argspec->image->h <= 0)
@@ -450,33 +449,54 @@ bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec) {
         .src = argspec->image->pixels,
         .w = argspec->image->w,
         .h = argspec->image->h,
-        .tr = (unsigned char)(argspec->tint&0xFF),
-        .tg = (unsigned char)((argspec->tint>>8)&0xFF),
-        .tb = (unsigned char)((argspec->tint>>16)&0xFF),
-        .tint = argspec->tint!=0,
+        .tr = (unsigned char)(argspec->tint & 0xFF),
+        .tg = (unsigned char)((argspec->tint >> 8) & 0xFF),
+        .tb = (unsigned char)((argspec->tint >> 16) & 0xFF),
+        .tint = argspec->tint != 0,
         .flip_x = argspec->flip_x,
         .flip_y = argspec->flip_y});
-    if (tmp) pixels = tmp;
+    if (tmp)
+      pixels = tmp;
   }
   if (argspec->rotation != 0.0f) {
-    int deg = ((int)(argspec->rotation + (argspec->rotation>=0?0.5f:-0.5f)) % 360 + 360) % 360;
-    if (deg==90||deg==180||deg==270) {
-      int sw=argspec->image->w, sh=argspec->image->h;
-      int rw=(deg==90||deg==270)?sh:sw, rh=(deg==90||deg==270)?sw:sh;
-      unsigned char *rot = (unsigned char*)malloc((size_t)rw*rh*4);
+    int deg =
+        ((int)(argspec->rotation + (argspec->rotation >= 0 ? 0.5f : -0.5f)) %
+             360 +
+         360) %
+        360;
+    if (deg == 90 || deg == 180 || deg == 270) {
+      int sw = argspec->image->w, sh = argspec->image->h;
+      int rw = (deg == 90 || deg == 270) ? sh : sw,
+          rh = (deg == 90 || deg == 270) ? sw : sh;
+      unsigned char *rot = (unsigned char *)malloc((size_t)rw * rh * 4);
       if (rot) {
-        for (int y=0;y<sh;y++) for (int x=0;x<sw;x++) {
-          const unsigned char *p=pixels+((size_t)y*sw+x)*4;
-          int dx=x,dy=y;
-          if (deg==90){dx=sh-1-y;dy=x;} else if(deg==180){dx=sw-1-x;dy=sh-1-y;} else {dx=y;dy=sw-1-x;}
-          memcpy(rot+((size_t)dy*rw+dx)*4,p,4);
-        }
-        bool ok = blit_argb_buf_scaled(rot,rw,rh,argspec->x,argspec->y,(deg==90||deg==270)?dh:dw,(deg==90||deg==270)?dw:dh);
-        free(rot); free(tmp); return ok;
+        for (int y = 0; y < sh; y++)
+          for (int x = 0; x < sw; x++) {
+            const unsigned char *p = pixels + ((size_t)y * sw + x) * 4;
+            int dx = x, dy = y;
+            if (deg == 90) {
+              dx = sh - 1 - y;
+              dy = x;
+            } else if (deg == 180) {
+              dx = sw - 1 - x;
+              dy = sh - 1 - y;
+            } else {
+              dx = y;
+              dy = sw - 1 - x;
+            }
+            memcpy(rot + ((size_t)dy * rw + dx) * 4, p, 4);
+          }
+        bool ok = blit_argb_buf_scaled(rot, rw, rh, argspec->x, argspec->y,
+                                       (deg == 90 || deg == 270) ? dh : dw,
+                                       (deg == 90 || deg == 270) ? dw : dh);
+        free(rot);
+        free(tmp);
+        return ok;
       }
     }
   }
-  bool ok = blit_argb_buf_scaled(pixels, argspec->image->w, argspec->image->h, argspec->x, argspec->y, dw, dh);
+  bool ok = blit_argb_buf_scaled(pixels, argspec->image->w, argspec->image->h,
+                                 argspec->x, argspec->y, dw, dh);
   free(tmp);
   return ok;
 }
