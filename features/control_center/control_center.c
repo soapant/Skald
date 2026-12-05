@@ -1398,15 +1398,33 @@ static unsigned long cc_glyph_color(unsigned char c) {
 }
 
 static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
-  unsigned char ch = (unsigned char)text[0];
-  char glyph[2] = {(char)toupper(ch), '\0'};
-  SkRect box = SK_RECT(x, y, size, size);
+  unsigned char ch = (text && text[0]) ? (unsigned char)text[0] : (unsigned char)'?';
+  unsigned char upper = (ch >= 'a' && ch <= 'z') ? (unsigned char)(ch - ('a' - 'A')) : ch;
+  char glyph[2] = {(char)upper, '\0'};
+
+  int box_y = y;
+  int font_size = 19;
+  int text_x = 0;
+  int text_y = 0;
+//hardcoded
+#if defined(__linux__)
+  box_y = y - 1;
+  text_x = x + 4;
+  text_y = y - 6;
+#else
+  box_y = y - 1;
+  text_x = x + 4;
+  text_y = y - 6;
+#endif
+
+  SkRect box = SK_RECT(x, box_y, size, size);
   box.filled = true;
   box.color = cc_glyph_color(ch);
-  box.radius = 5;
-  box.border = true;
+  box.radius = 1;
+
   ski_rect_draw(&box);
-  sk_text_draw(.text = glyph, .x = x + 6, .y = y - 2, .font_size = 14);
+
+  sk_text_draw(.text = glyph, .x = text_x, .y = text_y, .font_size = font_size);
 }
 
 static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
