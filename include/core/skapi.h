@@ -1028,6 +1028,9 @@ SkWidgetList sk_widget_list(void);
 int sk_monitor_count(void);
 
 bool sk_monitor_at(int index, SkMonitorInfo *out);
+int sk_monitor_current(void);
+const char *sk_monitor_name(int index);
+float sk_screen_dpi_scale(void);
 
 bool sk_widget_valid(SkWidget *widget);
 
@@ -1055,6 +1058,7 @@ int sk_random_between(int min, int max);
 int sk_text_width(const char *text, int font_size);
 
 int sk_text_height(int font_size);
+SkSize sk_text_size(const char *text, int font_size);
 
 ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
 ColorRef sk_color_from_hsv(float h, float s, float v);
@@ -1136,9 +1140,12 @@ const char *sk_path_user(void);
 
 bool sk_dir_create(const char *path);
 bool sk_dir_exists(const char *path);
+bool sk_dir_remove(const char *path);
+int sk_dir_count(const char *path);
 bool sk_path_is_file(const char *path);
 bool sk_path_is_dir(const char *path);
 bool sk_path_is_absolute(const char *path);
+bool sk_path_name_valid(const char *name);
 char *sk_path_basename(const char *path);
 char *sk_path_stem(const char *path);
 char *sk_path_extension(const char *path);
@@ -1146,6 +1153,7 @@ char *sk_path_dirname(const char *path);
 char *sk_path_parent(const char *path);
 char *sk_path_join(const char *a, const char *b);
 char *sk_path_exe_dir(void);
+char *sk_hash_sha256(const void *data, size_t len);
 uint32_t sk_hash_crc32(const void *data, size_t len);
 char *sk_base64_encode(const void *data, size_t len);
 unsigned char *sk_base64_decode(const char *text, size_t *out_len);
