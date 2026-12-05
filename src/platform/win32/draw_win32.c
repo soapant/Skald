@@ -544,6 +544,7 @@ bool Platform_DrawCircleRaw(DrawCircleRaw spec) {
   return true;
 }
 
+
 bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec) {
   if (!argspec->image || !argspec->image->pixels || argspec->image->w <= 0 ||
       argspec->image->h <= 0)
@@ -554,36 +555,62 @@ bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec) {
   argspec->y += draw_state_get()->off_y;
   if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
     argspec->y -= 2;
-  if (argspec->w <= 0)
-    argspec->w = argspec->image->w;
-  if (argspec->h <= 0)
-    argspec->h = argspec->image->h;
+  int dw = argspec->w > 0 ? argspec->w : argspec->image->w;
+  int dh = argspec->h > 0 ? argspec->h : argspec->image->h;
+  argspec->w = dw; argspec->h = dh;
   draw_measure_track(argspec->x, argspec->y, argspec->w, argspec->h);
 
-  win32_gdip_ensure();
-  if (g_gdip_token == 0)
-    return false;
-  if (s_cached_hdc != g_draw_hdc || !s_cached_g) {
-    if (s_cached_g) {
-      GdipDeleteGraphics(s_cached_g);
-      s_cached_g = NULL;
+  const unsigned char *pixels = argspec->image->pixels;
+  int sw = argspec->image->w, sh = argspec->image->h;
+  unsigned char *tmp = NULL;
+  unsigned char *rot = NULL;
+  if (argspec->tint || argspec->flip_x || argspec->flip_y) {
+    tmp = image_transform_tint_flip_argb(&(ImageTransformTintFlipArgb){
+        .src = argspec->image->pixels,
+        .w = sw,
+        .h = sh,
+        .tr = (unsigned char)(argspec->tint&0xFF),
+        .tg = (unsigned char)((argspec->tint>>8)&0xFF),
+        .tb = (unsigned char)((argspec->tint>>16)&0xFF),
+        .tint = argspec->tint!=0,
+        .flip_x = argspec->flip_x,
+        .flip_y = argspec->flip_y});
+    if (tmp) pixels = tmp;
+  }
+  if (argspec->rotation != 0.0f) {
+    int deg = ((int)(argspec->rotation + (argspec->rotation>=0?0.5f:-0.5f)) % 360 + 360) % 360;
+    if (deg==90||deg==180||deg==270) {
+      int rw=(deg==90||deg==270)?sh:sw, rh=(deg==90||deg==270)?sw:sh;
+      rot = (unsigned char*)malloc((size_t)rw*rh*4);
+      if (rot) {
+        for (int y=0;y<sh;y++) for (int x=0;x<sw;x++) {
+          const unsigned char *p=pixels+((size_t)y*sw+x)*4;
+          int dx=x,dy=y;
+          if (deg==90){dx=sh-1-y;dy=x;} else if(deg==180){dx=sw-1-x;dy=sh-1-y;} else {dx=y;dy=sw-1-x;}
+          memcpy(rot+((size_t)dy*rw+dx)*4,p,4);
+        }
+        pixels = rot; sw = rw; sh = rh;
+      }
     }
+  }
+
+  win32_gdip_ensure();
+  if (g_gdip_token == 0) { free(rot); free(tmp); return false; }
+  if (s_cached_hdc != g_draw_hdc || !s_cached_g) {
+    if (s_cached_g) { GdipDeleteGraphics(s_cached_g); s_cached_g = NULL; }
     s_cached_hdc = g_draw_hdc;
     if (GdipCreateFromHDC(g_draw_hdc, &s_cached_g) != Ok || !s_cached_g) {
-      s_cached_hdc = NULL;
-      return false;
+      s_cached_hdc = NULL; free(rot); free(tmp); return false;
     }
     GdipSetInterpolationMode(s_cached_g, InterpolationModeNearestNeighbor);
     GdipSetPixelOffsetMode(s_cached_g, PixelOffsetModeNone);
   }
   GpBitmap *bmp = NULL;
-  if (GdipCreateBitmapFromScan0(argspec->image->w, argspec->image->h,
-                                argspec->image->w * 4, PixelFormat32bppARGB,
-                                argspec->image->pixels, &bmp) != Ok ||
-      !bmp)
-    return false;
-  bool scaled =
-      argspec->w != argspec->image->w || argspec->h != argspec->image->h;
+  if (GdipCreateBitmapFromScan0(sw, sh, sw * 4, PixelFormat32bppARGB,
+                                (unsigned char *)pixels, &bmp) != Ok || !bmp) {
+    free(rot); free(tmp); return false;
+  }
+  bool scaled = argspec->w != sw || argspec->h != sh;
   if (scaled) {
     GdipSetInterpolationMode(s_cached_g, InterpolationModeHighQualityBicubic);
     GdipSetPixelOffsetMode(s_cached_g, PixelOffsetModeHighQuality);
@@ -602,6 +629,7 @@ bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec) {
     GdipSetPixelOffsetMode(s_cached_g, PixelOffsetModeNone);
   }
   GdipDisposeImage((GpImage *)bmp);
+  free(rot); free(tmp);
   return status == Ok;
 }
 

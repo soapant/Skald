@@ -1253,3 +1253,47 @@ int wrap_measure_thunk(void *ctx, const char *s, int n) {
   return Platform_MeasureTextWidth(
       (MeasureTextWidth){.text = s, .len = n, .font_size = c->font_size});
 }
+
+char *xstrdup_n(const char *s, size_t n) {
+  char *out = (char *)malloc(n + 1);
+  if (!out) return NULL;
+  if (n) memcpy(out, s, n);
+  out[n] = '\0';
+  return out;
+}
+
+char *string_case_conv(const char *text, int mode) {
+  if (!text) return NULL;
+  size_t n = strlen(text);
+  char *out = (char *)malloc(n * 2 + 1);
+  if (!out) return NULL;
+  size_t j = 0; bool new_word = true; bool first = true;
+  for (size_t i = 0; i < n; i++) {
+    char c = text[i];
+    bool is_upper = (c >= 'A' && c <= 'Z');
+    bool is_lower = (c >= 'a' && c <= 'z');
+    bool is_digit = (c >= '0' && c <= '9');
+    if (is_upper || is_lower || is_digit) {
+      if (mode == 0) {
+        if (is_upper && !new_word && j > 0 && out[j-1] != '_') out[j++] = '_';
+        out[j++] = is_upper ? (char)(c - 'A' + 'a') : c;
+        new_word = false;
+      } else {
+        if (new_word) {
+          if (mode == 2 && first) out[j++] = is_upper ? (char)(c - 'A' + 'a') : c;
+          else out[j++] = is_lower ? (char)(c - 'a' + 'A') : c;
+          first = false;
+        } else {
+          out[j++] = c;
+        }
+        new_word = false;
+      }
+    } else {
+      if (mode == 0) { if (j > 0 && out[j-1] != '_') out[j++] = '_'; }
+      new_word = true;
+    }
+  }
+  if (mode == 0 && j > 0 && out[j-1] == '_') j--;
+  out[j] = '\0';
+  return out;
+}

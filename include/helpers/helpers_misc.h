@@ -2,6 +2,7 @@
 #define HELPERS_MISC_H
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stddef.h>
 #include "core/types.h"
 #include "core/types/color.h"
@@ -74,6 +75,19 @@ bool write_lines_from(void *caller, const char *filepath, const char *lines[],
 bool filter_lines_from(void *caller, const char *path, const char *needle,
                        bool match_substr);
 bool type_text_common(const char *s);
+typedef struct {
+  const unsigned char *src;
+  int w;
+  int h;
+  unsigned char tr;
+  unsigned char tg;
+  unsigned char tb;
+  bool tint;
+  bool flip_x;
+  bool flip_y;
+} ImageTransformTintFlipArgb;
+
+unsigned char *image_transform_tint_flip_argb(const ImageTransformTintFlipArgb *argspec);
 ImageBuffer image_take(ImageBuffer *img);
 
 typedef struct {
@@ -124,5 +138,29 @@ const char *compiler_find_usable(const char *const candidates[],
 size_t compiler_argv_base(const char *cc, const char *argv[]);
 void *lazy_mutex_get(void **slot);
 bool svg_file_size(const char *path, int *out_w, int *out_h);
+
+typedef struct {
+  int ax;
+  int ay;
+  int bx;
+  int by;
+  int cx;
+  int cy;
+} SignAreaPos;
+
+float sign_area_pos(const SignAreaPos *argspec);
+
+uint32_t rotr32(uint32_t x, uint32_t n);
+void sha256_bytes(const unsigned char *data, size_t len, unsigned char out[32]);
+extern const char b64_table[];
+int b64_val(int c);
+bool image_buf_valid(ImageBuffer img);
+ImageBuffer image_buf_alloc(int w, int h);
+uint32_t image_buf_px(ImageBuffer img, int x, int y);
+void image_buf_set(ImageBuffer img, int x, int y, uint32_t px);
+unsigned char clamp_u8(float v);
+char *lower_ext(const char *path);
+void stbi_write_to_mem_cb(void *context, void *data, int size);
+unsigned char lerp_u8(unsigned char a, unsigned char b, float t);
 
 #endif

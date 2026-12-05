@@ -45,6 +45,10 @@ typedef struct {
   int y;
   int w;
   int h;
+  float rotation;
+  ColorRef tint;
+  bool flip_x;
+  bool flip_y;
 } PlatformDrawImageBuffer;
 
 bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec);

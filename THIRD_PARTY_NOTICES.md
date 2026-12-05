@@ -1,7 +1,7 @@
 # Third-Party Notices
 Skald includes the following third-party software. The original copyright and license text for each is reproduced below.
 
-## stb_image.h
+## stb_image.h / stb_image_write.h
 
 **Copyright:** Copyright (c) 2017 Sean Barrett
 

@@ -215,6 +215,11 @@ typedef struct {
   int y;
   int w;
   int h;
+  float rotation;
+  float scale;
+  ColorRef tint;
+  bool flip_x;
+  bool flip_y;
 } SkImageSpec;
 
 typedef struct {
@@ -938,6 +943,30 @@ SkImage sk_image_from_window_title(const char *title);
 SkImage sk_image_from_window_id(const char *id);
 
 void sk_image_free(SkImage image);
+
+bool sk_image_save(SkImage image, const char *path);
+unsigned char *sk_image_encode(SkImage image, const char *format, int *out_len);
+SkImage sk_image_copy(SkImage image);
+SkImage sk_image_crop(SkImage image, SkRect rect);
+SkImage sk_image_resize(SkImage image, int w, int h);
+SkImage sk_image_flip(SkImage image, bool horizontal, bool vertical);
+SkImage sk_image_rotate(SkImage image, int degrees);
+SkImage sk_image_grayscale(SkImage image);
+SkImage sk_image_invert(SkImage image);
+SkImage sk_image_tint(SkImage image, ColorRef color);
+SkImage sk_image_brightness(SkImage image, int amount);
+SkImage sk_image_contrast(SkImage image, float amount);
+SkImage sk_image_blur(SkImage image, int radius);
+SkColor sk_image_pixel(SkImage image, SkPos pos);
+SkColor *sk_image_pixels(SkImage image, int *out_count);
+void sk_image_pixels_free(SkColor *pixels);
+SkRect sk_image_alpha_border(SkImage image, float threshold);
+SkImage sk_image_alpha_crop(SkImage image, float threshold);
+SkImage sk_image_gen_color(int w, int h, ColorRef color);
+SkImage sk_image_gen_gradient(int w, int h, ColorRef top, ColorRef bottom);
+bool sk_image_draw_into(SkImage dst, SkImage src, SkRect dst_rect);
+void sk_image_cache_drop(const char *path);
+void sk_image_cache_clear(void);
 
 bool ski_text_draw(const SkTextSpec *spec);
 

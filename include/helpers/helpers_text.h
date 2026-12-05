@@ -114,4 +114,7 @@ int utf8_lead_len(unsigned char c);
 bool list_append(WindowList *list, const char *item);
 bool window_list_allows(int window_count, bool whitelist, char *const *windows,
                         const char *title);
+char *xstrdup_n(const char *s, size_t n);
+char *string_case_conv(const char *text, int mode);
+
 #endif

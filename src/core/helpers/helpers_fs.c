@@ -191,3 +191,32 @@ bool file_remove_path(const char *path) {
     return false;
   return remove(path) == 0;
 }
+#include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <limits.h>
+#include <stdio.h>
+#include <string.h>
+
+bool dir_remove_recursive(const char *path) {
+  if (!path || !*path) return false;
+  DIR *d = opendir(path);
+  if (!d) return remove(path) == 0;
+  struct dirent *de;
+  bool ok = true;
+  while ((de = readdir(d)) != NULL) {
+    if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) continue;
+    char child[PATH_MAX];
+    int n = snprintf(child, sizeof(child), "%s/%s", path, de->d_name);
+    if (n < 0 || (size_t)n >= sizeof(child)) { ok = false; continue; }
+    struct stat st;
+    if (stat(child, &st) == 0 && S_ISDIR(st.st_mode)) {
+      if (!dir_remove_recursive(child)) ok = false;
+    } else {
+      if (remove(child) != 0) ok = false;
+    }
+  }
+  closedir(d);
+  if (rmdir(path) != 0) ok = false;
+  return ok;
+}

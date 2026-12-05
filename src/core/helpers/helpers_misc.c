@@ -2,6 +2,7 @@
 #include "helpers/helpers_ui.h"
 #include "helpers/helpers_text.h"
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdatomic.h>
 #include <ctype.h>
 #include <limits.h>
@@ -1007,4 +1008,128 @@ bool place_editbox(const EditSpec *spec) {
     }
   }
   return Platform_PlaceEditbox(&copy);
+}
+
+unsigned char *image_transform_tint_flip_argb(const ImageTransformTintFlipArgb *argspec) {
+  if (!argspec || !argspec->src || argspec->w <= 0 || argspec->h <= 0) return NULL;
+  unsigned char *out = (unsigned char *)malloc((size_t)argspec->w * (size_t)argspec->h * 4);
+  if (!out) return NULL;
+  for (int y = 0; y < argspec->h; y++) {
+    for (int x = 0; x < argspec->w; x++) {
+      int sx = argspec->flip_x ? (argspec->w - 1 - x) : x;
+      int sy = argspec->flip_y ? (argspec->h - 1 - y) : y;
+      const unsigned char *p = argspec->src + ((size_t)sy * argspec->w + sx) * 4;
+      unsigned char *d = out + ((size_t)y * argspec->w + x) * 4;
+      d[0] = p[0];
+      d[1] = p[1];
+      d[2] = p[2];
+      d[3] = p[3];
+      if (argspec->tint) {
+        d[0] = (unsigned char)((d[0] * argspec->tb) / 255);
+        d[1] = (unsigned char)((d[1] * argspec->tg) / 255);
+        d[2] = (unsigned char)((d[2] * argspec->tr) / 255);
+      }
+    }
+  }
+  return out;
+}
+
+float sign_area_pos(const SignAreaPos *argspec) {
+  return (float)((argspec->bx - argspec->ax) * (argspec->cy - argspec->ay) -
+                 (argspec->by - argspec->ay) * (argspec->cx - argspec->ax));
+}
+
+uint32_t rotr32(uint32_t x, uint32_t n){ return (x>>n)|(x<<(32-n)); }
+
+void sha256_bytes(const unsigned char *data, size_t len, unsigned char out[32]) {
+  static const uint32_t K[64]={
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
+  uint32_t h[8]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+  size_t bitlen = len*8;
+  size_t newlen = len + 1;
+  while (newlen % 64 != 56) newlen++;
+  unsigned char *buf = (unsigned char*)calloc(newlen+8,1);
+  if (!buf) { memset(out,0,32); return; }
+  memcpy(buf,data,len); buf[len]=0x80;
+  for (int i=0;i<8;i++) buf[newlen+7-i] = (unsigned char)((bitlen>>(i*8))&0xff);
+  for (size_t off=0; off<newlen+8; off+=64) {
+    uint32_t w[64];
+    for (int i=0;i<16;i++) w[i]=(uint32_t)buf[off+i*4]<<24|(uint32_t)buf[off+i*4+1]<<16|(uint32_t)buf[off+i*4+2]<<8|buf[off+i*4+3];
+    for (int i=16;i<64;i++){ uint32_t s0=rotr32(w[i-15],7)^rotr32(w[i-15],18)^(w[i-15]>>3); uint32_t s1=rotr32(w[i-2],17)^rotr32(w[i-2],19)^(w[i-2]>>10); w[i]=w[i-16]+s0+w[i-7]+s1; }
+    uint32_t a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+    for (int i=0;i<64;i++){ uint32_t S1=rotr32(e,6)^rotr32(e,11)^rotr32(e,25); uint32_t ch=(e&f)^(~e&g); uint32_t t1=hh+S1+ch+K[i]+w[i]; uint32_t S0=rotr32(a,2)^rotr32(a,13)^rotr32(a,22); uint32_t maj=(a&b)^(a&c)^(b&c); uint32_t t2=S0+maj; hh=g; g=f; f=e; e=d+t1; d=c; c=b; b=a; a=t1+t2; }
+    h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=hh;
+  }
+  free(buf);
+  for (int i=0;i<8;i++){ out[i*4]=(unsigned char)(h[i]>>24); out[i*4+1]=(unsigned char)(h[i]>>16); out[i*4+2]=(unsigned char)(h[i]>>8); out[i*4+3]=(unsigned char)h[i]; }
+}
+
+const char b64_table[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+int b64_val(int c) {
+  if (c >= 'A' && c <= 'Z') return c - 'A';
+  if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+  if (c >= '0' && c <= '9') return c - '0' + 52;
+  if (c == '+') return 62;
+  if (c == '/') return 63;
+  return -1;
+}
+
+bool image_buf_valid(ImageBuffer img) { return img.pixels && img.w > 0 && img.h > 0; }
+
+ImageBuffer image_buf_alloc(int w, int h) {
+  ImageBuffer img = {0};
+  if (w <= 0 || h <= 0) return img;
+  img.pixels = (unsigned char *)calloc((size_t)w * (size_t)h, 4);
+  if (!img.pixels) return img;
+  img.w = w; img.h = h; return img;
+}
+
+uint32_t image_buf_px(ImageBuffer img, int x, int y) {
+  uint32_t px = 0;
+  if (!image_buf_valid(img) || x < 0 || y < 0 || x >= img.w || y >= img.h) return 0;
+  memcpy(&px, img.pixels + ((size_t)y * (size_t)img.w + (size_t)x) * 4, 4);
+  return px;
+}
+
+void image_buf_set(ImageBuffer img, int x, int y, uint32_t px) {
+  if (!image_buf_valid(img) || x < 0 || y < 0 || x >= img.w || y >= img.h) return;
+  memcpy(img.pixels + ((size_t)y * (size_t)img.w + (size_t)x) * 4, &px, 4);
+}
+
+unsigned char clamp_u8(float v) {
+  if (v < 0) v = 0;
+  if (v > 255) v = 255;
+  return (unsigned char)(v + 0.5f);
+}
+
+char *lower_ext(const char *path) {
+  if (!path) return NULL;
+  const char *dot = strrchr(path,'.'); if (!dot) return strdup("");
+  char *e = strdup(dot+1); if (!e) return NULL;
+  for (char *p=e; *p; p++) if (*p>='A'&&*p<='Z') *p=(char)(*p-'A'+'a');
+  return e;
+}
+
+void stbi_write_to_mem_cb(void *context, void *data, int size) {
+  struct { unsigned char *buf; int len; int cap; } *ctx = context;
+  if (ctx->len + size > ctx->cap) {
+    int ncap = ctx->cap ? ctx->cap*2 : 1024;
+    while (ncap < ctx->len + size) ncap *= 2;
+    unsigned char *nb = (unsigned char*)realloc(ctx->buf, (size_t)ncap);
+    if (!nb) return;
+    ctx->buf = nb; ctx->cap = ncap;
+  }
+  memcpy(ctx->buf + ctx->len, data, (size_t)size); ctx->len += size;
+}
+
+unsigned char lerp_u8(unsigned char a, unsigned char b, float t) {
+  return (unsigned char)(a + (b - a) * t);
 }
