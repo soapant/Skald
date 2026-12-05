@@ -1060,12 +1060,13 @@ bool Platform_DrawCircleRaw(DrawCircleRaw spec) {
     return false;
   Drawable d = XftDrawDrawable(g_draw_xd);
   unsigned dd = (unsigned)(spec.radius * 2);
-  if (t > 0)
-    XDrawArc(g_draw_dpy, d, gc, cx - spec.radius, cy - spec.radius, dd, dd, 0,
-             360 * 64);
-  else
+  if (spec.filled)
     XFillArc(g_draw_dpy, d, gc, cx - spec.radius, cy - spec.radius, dd, dd, 0,
              360 * 64);
+  else
+    XDrawArc(g_draw_dpy, d, gc, cx - spec.radius, cy - spec.radius, dd, dd, 0,
+             360 * 64);
+  (void)t;
   return true;
 }
 

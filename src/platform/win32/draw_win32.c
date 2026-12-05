@@ -524,15 +524,7 @@ bool Platform_DrawCircleRaw(DrawCircleRaw spec) {
                                              .cy = &cy});
   int left = cx - spec.radius, top = cy - spec.radius;
   int right = cx + spec.radius, bottom = cy + spec.radius;
-  if (t > 0) {
-    HPEN pen = CreatePen(PS_SOLID, t, win32_colorref(spec.color));
-    HGDIOBJ old = SelectObject(g_draw_hdc, pen);
-    HGDIOBJ old_br = SelectObject(g_draw_hdc, GetStockObject(NULL_BRUSH));
-    Ellipse(g_draw_hdc, left, top, right, bottom);
-    SelectObject(g_draw_hdc, old_br);
-    SelectObject(g_draw_hdc, old);
-    DeleteObject(pen);
-  } else {
+  if (spec.filled) {
     HBRUSH br = CreateSolidBrush(win32_colorref(spec.color));
     HGDIOBJ old = SelectObject(g_draw_hdc, br);
     HGDIOBJ old_pen = SelectObject(g_draw_hdc, GetStockObject(NULL_PEN));
@@ -540,6 +532,14 @@ bool Platform_DrawCircleRaw(DrawCircleRaw spec) {
     SelectObject(g_draw_hdc, old_pen);
     SelectObject(g_draw_hdc, old);
     DeleteObject(br);
+  } else {
+    HPEN pen = CreatePen(PS_SOLID, t > 0 ? t : 1, win32_colorref(spec.color));
+    HGDIOBJ old = SelectObject(g_draw_hdc, pen);
+    HGDIOBJ old_br = SelectObject(g_draw_hdc, GetStockObject(NULL_BRUSH));
+    Ellipse(g_draw_hdc, left, top, right, bottom);
+    SelectObject(g_draw_hdc, old_br);
+    SelectObject(g_draw_hdc, old);
+    DeleteObject(pen);
   }
   return true;
 }

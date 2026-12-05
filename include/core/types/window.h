@@ -115,6 +115,7 @@ typedef struct {
   int x, y, radius;
   unsigned long color;
   float thickness;
+  bool filled;
 } Circle;
 
 typedef struct {

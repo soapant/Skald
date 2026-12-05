@@ -2047,12 +2047,16 @@ bool ski_circle_draw(const Circle *spec) {
   }
   if (search_index_current())
     return true;
+  float thickness = spec->thickness;
+  if (!spec->filled && thickness <= 0)
+    thickness = 1;
   return Platform_DrawCircleRaw(
       (DrawCircleRaw){.cx = spec->x,
                       .cy = spec->y,
                       .radius = spec->radius,
                       .color = draw_color(spec->color),
-                      .thickness = spec->thickness});
+                      .thickness = thickness,
+                      .filled = spec->filled});
 }
 
 void sk_listbox_end(void) { listbox_common_end(); }

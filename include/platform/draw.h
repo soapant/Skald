@@ -82,6 +82,7 @@ typedef struct {
   int radius;
   unsigned long color;
   float thickness;
+  bool filled;
 } DrawCircleRaw;
 
 typedef struct {
