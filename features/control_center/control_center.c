@@ -1397,6 +1397,18 @@ static unsigned long cc_glyph_color(unsigned char c) {
   return sk_color_lerp(COLOR_BG, palette[index % 7], 0.72f);
 }
 
+static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
+  unsigned char ch = (unsigned char)text[0];
+  char glyph[2] = {(char)toupper(ch), '\0'};
+  SkRect box = SK_RECT(x, y, size, size);
+  box.filled = true;
+  box.color = cc_glyph_color(ch);
+  box.radius = 5;
+  box.border = true;
+  ski_rect_draw(&box);
+  sk_text_draw(.text = glyph, .x = x + 6, .y = y - 2, .font_size = 14);
+}
+
 static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
                         int type_x) {
   if (!ctx->selectable) {
@@ -1428,9 +1440,15 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   int name_x =
       ctx->x + CC_ITEM_TEXT_X + (has_icon ? FontSize + CC_ICON_GAP : 0);
   int name_w = sk_text_width(ctx->text, FontSize);
+  // same hardcode
+#if defined (__linux__)
+  int yoffset = 3;
+#else
+  int yoffset = 1;
+#endif
   if (icon)
     sk_image_draw(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
-                  .y = ctx->y + (ctx->h - FontSize) / 2 - 1, .w = FontSize,
+                  .y = ctx->y + (ctx->h - FontSize) / 2 - yoffset, .w = FontSize,
                   .h = FontSize);
 
   else if (glyph_icon)
