@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#include <mach-o/dyld.h>
 
 #include "platform/platform.h"
 
@@ -576,6 +577,19 @@ bool Platform_TempDirPath(char *out, size_t out_len) {
     return false;
   memcpy(out, dir, len);
   out[len] = '\0';
+  return true;
+}
+
+bool Platform_GetExecutableDir(char *out, size_t cap) {
+  if (!out || cap == 0) return false;
+  char buf[4096];
+  uint32_t size = (uint32_t)sizeof(buf);
+  if (_NSGetExecutablePath(buf, &size) != 0) return false;
+  char *slash = strrchr(buf, '/');
+  if (!slash) return false;
+  *slash = '\0';
+  if (strlen(buf) + 1 > cap) return false;
+  snprintf(out, cap, "%s", buf);
   return true;
 }
 

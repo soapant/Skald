@@ -67,6 +67,19 @@ bool Platform_TempDirPath(char *out, size_t out_len) {
   return true;
 }
 
+bool Platform_GetExecutableDir(char *out, size_t cap) {
+  if (!out || cap == 0) return false;
+  char buf[MAX_PATH];
+  DWORD len = GetModuleFileNameA(NULL, buf, MAX_PATH);
+  if (len == 0 || len >= MAX_PATH) return false;
+  char *slash = strrchr(buf, '\\');
+  if (!slash) return false;
+  *slash = '\0';
+  if (strlen(buf) + 1 > cap) return false;
+  snprintf(out, cap, "%s", buf);
+  return true;
+}
+
 long long Platform_GetWallClockMs(void) {
 
   FILETIME ft;

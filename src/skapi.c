@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -468,6 +469,74 @@ bool sk_file_remove_line_containing(const char *path, const char *substr) {
   return filter_lines_from(__builtin_return_address(0), path, substr, true);
 }
 
+bool sk_file_copy(const char *src, const char *dst) {
+  if (!src || !dst) return false;
+  char s[MAX_PATH], d[MAX_PATH];
+  if (!expand_path(src, s, sizeof(s))) safe_copy(s, sizeof(s), src);
+  if (!expand_path(dst, d, sizeof(d))) safe_copy(d, sizeof(d), dst);
+  return file_copy_path(s, d);
+}
+
+bool sk_file_move(const char *src, const char *dst) {
+  if (!src || !dst) return false;
+  char s[MAX_PATH], d[MAX_PATH];
+  if (!expand_path(src, s, sizeof(s))) safe_copy(s, sizeof(s), src);
+  if (!expand_path(dst, d, sizeof(d))) safe_copy(d, sizeof(d), dst);
+  if (rename(s, d) == 0) return true;
+  if (!file_copy_path(s, d)) return false;
+  return file_remove_path(s);
+}
+
+bool sk_file_rename(const char *src, const char *dst) {
+  if (!src || !dst) return false;
+  char s[MAX_PATH], d[MAX_PATH];
+  if (!expand_path(src, s, sizeof(s))) safe_copy(s, sizeof(s), src);
+  if (!expand_path(dst, d, sizeof(d))) safe_copy(d, sizeof(d), dst);
+  return rename(s, d) == 0;
+}
+
+bool sk_file_remove(const char *path) {
+  if (!path) return false;
+  char p[MAX_PATH];
+  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  return file_remove_path(p);
+}
+
+long long sk_file_size(const char *path) {
+  if (!path) return -1;
+  char p[MAX_PATH];
+  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  long long size = -1;
+  if (!Platform_FileInfo(p, NULL, &size)) return -1;
+  return size;
+}
+
+long long sk_file_mtime(const char *path) {
+  if (!path) return -1;
+  char p[MAX_PATH];
+  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  long long mtime = -1;
+  if (!Platform_FileInfo(p, &mtime, NULL)) return -1;
+  return mtime;
+}
+
+bool sk_file_has_extension(const char *path, const char *ext) {
+  if (!path || !ext) return false;
+  const char *dot = strrchr(path, '.');
+  if (!dot) return false;
+  if (ext[0] == '.') ext++;
+  return string_equals_ci(dot + 1, ext);
+}
+
+bool sk_file_is_hidden(const char *path) {
+  if (!path || !path[0]) return false;
+  const char *base = path;
+  for (const char *p = path; *p; p++) {
+    if (*p == '/' || *p == '\\') base = p + 1;
+  }
+  return base[0] == '.';
+}
+
 char *sk_desktop_file_parse(const char *path, bool *out_nodisplay) {
 
   if (!path)
@@ -780,6 +849,135 @@ bool sk_string_contains_ci(const char *haystack, const char *needle) {
     return false;
   return string_contains_ci(haystack, needle);
 }
+
+static char *sk_strdup_n(const char *s, size_t n) {
+  char *out = (char *)malloc(n + 1);
+  if (!out) return NULL;
+  if (n) memcpy(out, s, n);
+  out[n] = '\0';
+  return out;
+}
+
+SkStringList sk_string_lines(const char *text) {
+  SkStringList out = {0};
+  if (!text) return out;
+  const char *p = text;
+  while (1) {
+    const char *e = p;
+    while (*e && *e != '\n' && *e != '\r') e++;
+    char *line = sk_strdup_n(p, (size_t)(e - p));
+    if (!line) { sk_string_list_free(&out); out.items=NULL; out.count=0; return out; }
+    char **next = (char **)realloc(out.items, sizeof(char *) * (out.count + 1));
+    if (!next) { free(line); sk_string_list_free(&out); out.items=NULL; out.count=0; return out; }
+    out.items = next;
+    out.items[out.count++] = line;
+    if (*e == '\0') break;
+    if (*e == '\r') e++;
+    if (*e == '\n') e++;
+    p = e;
+  }
+  return out;
+}
+
+char *sk_string_join(const char *const items[], int count, const char *sep) {
+  if (count < 0) count = 0;
+  if (!sep) sep = "";
+  size_t sep_len = strlen(sep);
+  size_t total = 1;
+  for (int i = 0; i < count; i++) {
+    total += items && items[i] ? strlen(items[i]) : 0;
+    if (i + 1 < count) total += sep_len;
+  }
+  char *out = (char *)malloc(total);
+  if (!out) return NULL;
+  out[0] = '\0';
+  size_t off = 0;
+  for (int i = 0; i < count; i++) {
+    const char *it = (items && items[i]) ? items[i] : "";
+    size_t n = strlen(it);
+    memcpy(out + off, it, n); off += n;
+    if (i + 1 < count && sep_len) { memcpy(out + off, sep, sep_len); off += sep_len; }
+  }
+  out[off] = '\0';
+  return out;
+}
+
+int sk_string_find(const char *haystack, const char *needle) {
+  if (!haystack || !needle || !needle[0]) return -1;
+  const char *p = strstr(haystack, needle);
+  if (!p) return -1;
+  return (int)(p - haystack);
+}
+
+char *sk_string_insert(const char *text, int index, const char *insert) {
+  if (!text) text = "";
+  if (!insert) insert = "";
+  int len = (int)strlen(text);
+  if (index < 0) index = 0;
+  if (index > len) index = len;
+  size_t ins = strlen(insert);
+  char *out = (char *)malloc((size_t)len + ins + 1);
+  if (!out) return NULL;
+  memcpy(out, text, (size_t)index);
+  memcpy(out + index, insert, ins);
+  memcpy(out + index + ins, text + index, (size_t)len - (size_t)index + 1);
+  return out;
+}
+
+char *sk_string_remove_spaces(const char *text) {
+  if (!text) return NULL;
+  size_t n = strlen(text);
+  char *out = (char *)malloc(n + 1);
+  if (!out) return NULL;
+  size_t j = 0;
+  for (size_t i = 0; i < n; i++) {
+    unsigned char c = (unsigned char)text[i];
+    if (!isspace(c)) out[j++] = text[i];
+  }
+  out[j] = '\0';
+  return out;
+}
+
+static char *sk_string_case_conv(const char *text, int mode) {
+  /* mode 0=snake 1=pascal 2=camel */
+  if (!text) return NULL;
+  size_t n = strlen(text);
+  char *out = (char *)malloc(n * 2 + 1);
+  if (!out) return NULL;
+  size_t j = 0; bool new_word = true; bool first = true;
+  for (size_t i = 0; i < n; i++) {
+    char c = text[i];
+    bool is_upper = (c >= 'A' && c <= 'Z');
+    bool is_lower = (c >= 'a' && c <= 'z');
+    bool is_digit = (c >= '0' && c <= '9');
+    if (is_upper || is_lower || is_digit) {
+      if (mode == 0) {
+        if (is_upper && !new_word && j > 0 && out[j-1] != '_') out[j++] = '_';
+        out[j++] = is_upper ? (char)(c - 'A' + 'a') : c;
+        new_word = false;
+      } else {
+        if (new_word) {
+          if (mode == 2 && first) out[j++] = is_upper ? (char)(c - 'A' + 'a') : c;
+          else out[j++] = is_lower ? (char)(c - 'a' + 'A') : c;
+          first = false;
+        } else {
+          out[j++] = c;
+        }
+        new_word = false;
+      }
+    } else {
+      if (mode == 0) { if (j > 0 && out[j-1] != '_') out[j++] = '_'; }
+      new_word = true;
+    }
+  }
+  if (mode == 0 && j > 0 && out[j-1] == '_') j--;
+  out[j] = '\0';
+  return out;
+}
+
+char *sk_string_to_snake(const char *text) { return sk_string_case_conv(text, 0); }
+char *sk_string_to_pascal(const char *text) { return sk_string_case_conv(text, 1); }
+char *sk_string_to_camel(const char *text) { return sk_string_case_conv(text, 2); }
 
 char *sk_string_cut_at(const char *str, char delim) {
   return string_cut_at(str, delim);
@@ -1910,6 +2108,150 @@ ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t) {
   return color_lerp_bgr(a, b, t);
 }
 
+static unsigned char sk_clamp_u8(float v) {
+  if (v < 0) v = 0;
+  if (v > 255) v = 255;
+  return (unsigned char)(v + 0.5f);
+}
+
+ColorRef sk_color_from_hsv(float h, float s, float v) {
+  while (h < 0) h += 360.0f;
+  while (h >= 360.0f) h -= 360.0f;
+  if (s < 0) s = 0;
+  if (s > 1) s = 1;
+  if (v < 0) v = 0;
+  if (v > 1) v = 1;
+  float c = v * s;
+  float x = c * (1.0f - fabsf(fmodf(h / 60.0f, 2.0f) - 1.0f));
+  float m = v - c;
+  float r=0,g=0,b=0;
+  if (h < 60) { r=c; g=x; }
+  else if (h < 120) { r=x; g=c; }
+  else if (h < 180) { g=c; b=x; }
+  else if (h < 240) { g=x; b=c; }
+  else if (h < 300) { r=x; b=c; }
+  else { r=c; b=x; }
+  return (ColorRef)RGB(sk_clamp_u8((r+m)*255.0f), sk_clamp_u8((g+m)*255.0f), sk_clamp_u8((b+m)*255.0f));
+}
+
+void sk_color_to_hsv(ColorRef color, float *out_h, float *out_s, float *out_v) {
+  float r = (float)(color & 0xFF) / 255.0f;
+  float g = (float)((color >> 8) & 0xFF) / 255.0f;
+  float b = (float)((color >> 16) & 0xFF) / 255.0f;
+  float max = r; if (g > max) max = g; if (b > max) max = b;
+  float min = r; if (g < min) min = g; if (b < min) min = b;
+  float d = max - min;
+  float h = 0.0f;
+  if (d != 0.0f) {
+    if (max == r) h = 60.0f * fmodf((g - b) / d, 6.0f);
+    else if (max == g) h = 60.0f * (((b - r) / d) + 2.0f);
+    else h = 60.0f * (((r - g) / d) + 4.0f);
+  }
+  if (h < 0) h += 360.0f;
+  if (out_h) *out_h = h;
+  if (out_s) *out_s = max == 0 ? 0 : d / max;
+  if (out_v) *out_v = max;
+}
+
+static unsigned char sk_lerp_u8(unsigned char a, unsigned char b, float t) {
+  if (t < 0) t = 0;
+  if (t > 1) t = 1;
+  return (unsigned char)((float)a + ((float)b - (float)a) * t + 0.5f);
+}
+
+ColorRef sk_color_brightness(ColorRef color, float factor) {
+  unsigned char r=(unsigned char)(color&0xFF), g=(unsigned char)((color>>8)&0xFF), b=(unsigned char)((color>>16)&0xFF);
+  return (ColorRef)RGB(sk_clamp_u8(r*factor), sk_clamp_u8(g*factor), sk_clamp_u8(b*factor));
+}
+
+ColorRef sk_color_contrast(ColorRef color, float contrast) {
+  unsigned char r=(unsigned char)(color&0xFF), g=(unsigned char)((color>>8)&0xFF), b=(unsigned char)((color>>16)&0xFF);
+  return (ColorRef)RGB(sk_clamp_u8((r-128.0f)*contrast+128.0f), sk_clamp_u8((g-128.0f)*contrast+128.0f), sk_clamp_u8((b-128.0f)*contrast+128.0f));
+}
+
+ColorRef sk_color_tint(ColorRef color, ColorRef tint) {
+  unsigned char r=(unsigned char)(color&0xFF), g=(unsigned char)((color>>8)&0xFF), b=(unsigned char)((color>>16)&0xFF);
+  unsigned char tr=(unsigned char)(tint&0xFF), tg=(unsigned char)((tint>>8)&0xFF), tb=(unsigned char)((tint>>16)&0xFF);
+  return (ColorRef)RGB((unsigned char)((r*tr)/255), (unsigned char)((g*tg)/255), (unsigned char)((b*tb)/255));
+}
+
+ColorRef sk_color_blend(ColorRef dst, ColorRef src, float alpha) {
+  if (alpha < 0) alpha = 0;
+  if (alpha > 1) alpha = 1;
+  unsigned char dr=(unsigned char)(dst&0xFF), dg=(unsigned char)((dst>>8)&0xFF), db=(unsigned char)((dst>>16)&0xFF);
+  unsigned char sr=(unsigned char)(src&0xFF), sg=(unsigned char)((src>>8)&0xFF), sb=(unsigned char)((src>>16)&0xFF);
+  return (ColorRef)RGB(sk_lerp_u8(dr,sr,alpha), sk_lerp_u8(dg,sg,alpha), sk_lerp_u8(db,sb,alpha));
+}
+
+bool sk_color_equal(ColorRef a, ColorRef b) { return a == b; }
+
+unsigned long sk_color_to_hex(ColorRef color) {
+  unsigned long r = (unsigned long)(color & 0xFF);
+  unsigned long g = (unsigned long)((color >> 8) & 0xFF);
+  unsigned long b = (unsigned long)((color >> 16) & 0xFF);
+  return (r << 16) | (g << 8) | b;
+}
+
+bool sk_rect_contains(SkRect rect, SkPos point) {
+  return point.x >= rect.x && point.y >= rect.y && point.x < rect.x + rect.w && point.y < rect.y + rect.h;
+}
+
+bool sk_rect_overlaps(SkRect a, SkRect b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+SkRect sk_rect_intersection(SkRect a, SkRect b) {
+  int x = a.x > b.x ? a.x : b.x;
+  int y = a.y > b.y ? a.y : b.y;
+  int r = (a.x + a.w < b.x + b.w) ? (a.x + a.w) : (b.x + b.w);
+  int bot = (a.y + a.h < b.y + b.h) ? (a.y + a.h) : (b.y + b.h);
+  SkRect out = {0};
+  if (r > x && bot > y) { out.x = x; out.y = y; out.w = r-x; out.h = bot-y; }
+  return out;
+}
+
+bool sk_circle_contains(SkPos center, int radius, SkPos point) {
+  int dx = point.x - center.x; int dy = point.y - center.y;
+  return (dx*dx + dy*dy) <= radius*radius;
+}
+
+static float sk_sign_area(SkPos a, SkPos b, SkPos c) {
+  return (float)(b.x-a.x)*(float)(c.y-a.y) - (float)(b.y-a.y)*(float)(c.x-a.x);
+}
+
+bool sk_triangle_contains(SkPos a, SkPos b, SkPos c, SkPos point) {
+  float d1 = sk_sign_area(point,a,b), d2 = sk_sign_area(point,b,c), d3 = sk_sign_area(point,c,a);
+  bool has_neg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+  bool has_pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+  return !(has_neg && has_pos);
+}
+
+bool sk_polygon_contains(const SkPos *points, int count, SkPos point) {
+  bool inside = false;
+  if (!points || count < 3) return false;
+  for (int i=0, j=count-1; i<count; j=i++) {
+    float xi=(float)points[i].x, yi=(float)points[i].y;
+    float xj=(float)points[j].x, yj=(float)points[j].y;
+    bool intersect = ((yi > (float)point.y) != (yj > (float)point.y)) &&
+      ((float)point.x < (xj-xi) * ((float)point.y - yi) / ((yj-yi) != 0 ? (yj-yi) : 1e-9f) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+SkPos sk_pos_add(SkPos a, SkPos b) { return SK_POS(a.x+b.x, a.y+b.y); }
+SkPos sk_pos_sub(SkPos a, SkPos b) { return SK_POS(a.x-b.x, a.y-b.y); }
+SkPos sk_pos_scale(SkPos v, float scale) { return SK_POS((int)((float)v.x*scale + 0.5f), (int)((float)v.y*scale + 0.5f)); }
+float sk_pos_distance(SkPos a, SkPos b) { float dx=(float)(a.x-b.x), dy=(float)(a.y-b.y); return sqrtf(dx*dx+dy*dy); }
+SkPos sk_pos_lerp(SkPos a, SkPos b, float t) { if(t<0)t=0; if(t>1)t=1; return SK_POS((int)(a.x+(b.x-a.x)*t+0.5f),(int)(a.y+(b.y-a.y)*t+0.5f)); }
+float sk_clamp(float value, float min, float max) { if (value < min) return min; if (value > max) return max; return value; }
+float sk_lerp(float a, float b, float t) { return a + (b-a)*t; }
+float sk_remap(float value, float in_min, float in_max, float out_min, float out_max) {
+  if (in_max == in_min) return out_min;
+  float t = (value - in_min) / (in_max - in_min);
+  return out_min + (out_max - out_min) * t;
+}
+
 void sk_draw_offset_set(SkPos pos) { set_draw_offset(pos.x, pos.y); }
 
 SkPos sk_draw_offset_get(void) {
@@ -2057,6 +2399,13 @@ bool ski_circle_draw(const Circle *spec) {
                       .color = draw_color(spec->color),
                       .thickness = thickness,
                       .filled = spec->filled});
+}
+
+bool sk_pixel_draw(SkPos pos, ColorRef color) {
+  if (search_index_current()) return true;
+  return Platform_DrawRectRaw((DrawRectRawSpec){.x = pos.x, .y = pos.y, .w = 1, .h = 1,
+                                                .color = draw_color(color),
+                                                .thickness = 1, .filled = true});
 }
 
 void sk_listbox_end(void) { listbox_common_end(); }
@@ -2434,6 +2783,8 @@ bool sk_key_pressed(int vk) { return input_was_key_pressed(vk); }
 
 bool sk_key_released(int vk) { return input_was_key_released(vk); }
 
+bool sk_key_up(int vk) { return !input_is_key_down(vk); }
+
 bool sk_key_ctrl_down(void) { return key_is_ctrl_pressed(); }
 
 bool sk_key_shift_down(void) { return key_is_shift_pressed(); }
@@ -2550,6 +2901,8 @@ bool sk_mouse_pressed(int button) { return input_mouse_state_pressed(button); }
 
 bool sk_mouse_released(int button) { return input_mouse_state_released(button); }
 
+bool sk_mouse_up(int button) { return !input_mouse_state_down(button); }
+
 bool sk_mouse_held(int button) { return input_mouse_state_down(button); }
 
 int sk_key_queue_len(void) { return global_key_pending(); }
@@ -2583,6 +2936,7 @@ void sk_timer_after(double seconds, void (*callback)(void)) {
 SkTimer sk_timer_start(void) { return Platform_StartTimer(); }
 
 double sk_timer_elapsed(SkTimer t) { return Platform_EndTimer(t); }
+double sk_time(void) { return (double)Platform_GetWallClockMs() / 1000.0; }
 
 char *sk_active_title(void) {
   return owner_strdup(Platform_GetActiveWindowTitle());
@@ -2627,6 +2981,101 @@ char *sk_path_feature(const char *name) {
 }
 
 const char *sk_path_user(void) { return Platform_GetRealHome(); }
+
+bool sk_dir_create(const char *path) {
+  if (!path) return false;
+  char p[MAX_PATH];
+  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  return Platform_MkdirIfNotExists(p);
+}
+
+bool sk_dir_exists(const char *path) {
+  if (!path) return false;
+  char p[MAX_PATH];
+  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  return Platform_DirExists(p);
+}
+
+bool sk_path_is_file(const char *path) {
+  if (!path) return false;
+  char p[MAX_PATH];
+  if (!expand_path(path, p, sizeof(p))) safe_copy(p, sizeof(p), path);
+  long long size = 0;
+  if (!Platform_FileInfo(p, NULL, &size)) return false;
+  return !Platform_DirExists(p);
+}
+
+bool sk_path_is_dir(const char *path) { return sk_dir_exists(path); }
+
+bool sk_path_is_absolute(const char *path) {
+  if (!path || !path[0]) return false;
+#if defined(_WIN32)
+  return (path[0] == '\\' || path[0] == '/' || (isalpha((unsigned char)path[0]) && path[1] == ':'));
+#else
+  return path[0] == '/';
+#endif
+}
+
+char *sk_path_basename(const char *path) {
+  if (!path) return NULL;
+  const char *base = path;
+  for (const char *p = path; *p; p++) if (*p == '/' || *p == '\\') base = p + 1;
+  return strdup(base);
+}
+
+char *sk_path_stem(const char *path) {
+  char *base = sk_path_basename(path);
+  if (!base) return NULL;
+  char *dot = strrchr(base, '.');
+  if (dot && dot != base) *dot = '\0';
+  return base;
+}
+
+char *sk_path_extension(const char *path) {
+  if (!path) return NULL;
+  const char *base = path;
+  for (const char *p = path; *p; p++) if (*p == '/' || *p == '\\') base = p + 1;
+  const char *dot = strrchr(base, '.');
+  if (!dot || dot == base) return strdup("");
+  return strdup(dot + 1);
+}
+
+char *sk_path_dirname(const char *path) {
+  if (!path) return NULL;
+  size_t len = strlen(path);
+  while (len > 0 && (path[len-1] == '/' || path[len-1] == '\\')) len--;
+  if (len == 0) return strdup(path[0] ? "/" : ".");
+  size_t i = len;
+  while (i > 0 && path[i-1] != '/' && path[i-1] != '\\') i--;
+  if (i == 0) return strdup(".");
+  while (i > 1 && (path[i-1] == '/' || path[i-1] == '\\')) i--;
+  return sk_strdup_n(path, i);
+}
+
+char *sk_path_parent(const char *path) { return sk_path_dirname(path); }
+
+char *sk_path_join(const char *a, const char *b) {
+  if (!a || !a[0]) return b ? strdup(b) : NULL;
+  if (!b || !b[0]) return strdup(a);
+  if (sk_path_is_absolute(b)) return strdup(b);
+  size_t al = strlen(a);
+  bool sep = (a[al-1] == '/' || a[al-1] == '\\');
+  size_t bl = strlen(b);
+  char *out = (char *)malloc(al + (sep ? 0 : 1) + bl + 1);
+  if (!out) return NULL;
+  memcpy(out, a, al);
+  size_t off = al;
+  if (!sep) out[off++] = '/';
+  memcpy(out + off, b, bl);
+  out[off + bl] = '\0';
+  return out;
+}
+
+char *sk_path_exe_dir(void) {
+  char buf[4096];
+  if (!Platform_GetExecutableDir(buf, sizeof(buf))) return NULL;
+  return strdup(buf);
+}
 
 void sk_hashmap_init(SkHashMap **map) {
   if (!map) {
@@ -3449,3 +3898,143 @@ int sk_sqlite3_total_changes(sqlite3 *db) { return sqlite3_total_changes(db); }
 void *sk_sqlite3_malloc(int n) { return sqlite3_malloc(n); }
 
 void sk_sqlite3_free(void *p) { sqlite3_free(p); }
+
+int sk_utf8_count(const char *text) {
+  if (!text) return 0;
+  int n = 0;
+  const unsigned char *p = (const unsigned char *)text;
+  while (*p) {
+    unsigned char c = *p;
+    size_t adv = 1;
+    if ((c & 0x80) == 0) adv = 1;
+    else if ((c & 0xE0) == 0xC0) adv = 2;
+    else if ((c & 0xF0) == 0xE0) adv = 3;
+    else if ((c & 0xF8) == 0xF0) adv = 4;
+    for (size_t i = 0; i < adv && p[i]; i++) {}
+    p += adv;
+    n++;
+  }
+  return n;
+}
+
+unsigned int sk_utf8_decode(const char *text, int *out_advance) {
+  if (out_advance) *out_advance = 0;
+  if (!text || !text[0]) return 0;
+  const unsigned char *s = (const unsigned char *)text;
+  unsigned char c = s[0];
+  unsigned int cp = 0; int adv = 1;
+  if ((c & 0x80) == 0) { cp = c; adv = 1; }
+  else if ((c & 0xE0) == 0xC0 && s[1]) { cp = ((unsigned int)(c & 0x1F) << 6) | (unsigned int)(s[1] & 0x3F); adv = 2; }
+  else if ((c & 0xF0) == 0xE0 && s[1] && s[2]) { cp = ((unsigned int)(c & 0x0F) << 12) | ((unsigned int)(s[1] & 0x3F) << 6) | (unsigned int)(s[2] & 0x3F); adv = 3; }
+  else if ((c & 0xF8) == 0xF0 && s[1] && s[2] && s[3]) { cp = ((unsigned int)(c & 0x07) << 18) | ((unsigned int)(s[1] & 0x3F) << 12) | ((unsigned int)(s[2] & 0x3F) << 6) | (unsigned int)(s[3] & 0x3F); adv = 4; }
+  else { cp = c; adv = 1; }
+  if (out_advance) *out_advance = adv;
+  return cp;
+}
+
+unsigned int sk_utf8_prev(const char *text, int index) {
+  if (!text || index <= 0) return 0;
+  int i = index - 1;
+  while (i > 0 && (((unsigned char)text[i] & 0xC0) == 0x80)) i--;
+  int adv = 0;
+  return sk_utf8_decode(text + i, &adv);
+}
+
+int sk_utf8_encode(unsigned int codepoint, char out[5]) {
+  if (!out) return 0;
+  if (codepoint <= 0x7F) { out[0] = (char)codepoint; out[1] = '\0'; return 1; }
+  if (codepoint <= 0x7FF) { out[0] = (char)(0xC0 | (codepoint >> 6)); out[1] = (char)(0x80 | (codepoint & 0x3F)); out[2] = '\0'; return 2; }
+  if (codepoint <= 0xFFFF) { out[0] = (char)(0xE0 | (codepoint >> 12)); out[1] = (char)(0x80 | ((codepoint >> 6) & 0x3F)); out[2] = (char)(0x80 | (codepoint & 0x3F)); out[3] = '\0'; return 3; }
+  out[0] = (char)(0xF0 | (codepoint >> 18)); out[1] = (char)(0x80 | ((codepoint >> 12) & 0x3F)); out[2] = (char)(0x80 | ((codepoint >> 6) & 0x3F)); out[3] = (char)(0x80 | (codepoint & 0x3F)); out[4] = '\0'; return 4;
+}
+
+unsigned int *sk_utf8_to_codepoints(const char *text, int *out_count) {
+  if (out_count) *out_count = 0;
+  if (!text) return NULL;
+  int n = sk_utf8_count(text);
+  unsigned int *out = (unsigned int *)malloc(sizeof(unsigned int) * (size_t)(n > 0 ? n : 1));
+  if (!out) return NULL;
+  const char *p = text; int i = 0;
+  while (*p && i < n) { int adv = 0; out[i++] = sk_utf8_decode(p, &adv); p += adv > 0 ? adv : 1; }
+  if (out_count) *out_count = i;
+  return out;
+}
+
+char *sk_codepoints_to_utf8(const unsigned int *codepoints, int count) {
+  if (!codepoints || count < 0) count = 0;
+  size_t cap = (size_t)count * 4 + 1;
+  char *out = (char *)malloc(cap);
+  if (!out) return NULL;
+  size_t off = 0;
+  for (int i = 0; i < count; i++) {
+    char tmp[5]; int n = sk_utf8_encode(codepoints[i], tmp);
+    memcpy(out + off, tmp, (size_t)n); off += (size_t)n;
+  }
+  out[off] = '\0';
+  return out;
+}
+
+uint32_t sk_hash_crc32(const void *data, size_t len) {
+  const unsigned char *p = (const unsigned char *)data;
+  uint32_t crc = 0xFFFFFFFFu;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= p[i];
+    for (int j = 0; j < 8; j++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+  }
+  return ~crc;
+}
+
+static const char sk_b64_table[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+char *sk_base64_encode(const void *data, size_t len) {
+  const unsigned char *in = (const unsigned char *)data;
+  if (!in && len > 0) return NULL;
+  size_t out_len = ((len + 2) / 3) * 4;
+  char *out = (char *)malloc(out_len + 1);
+  if (!out) return NULL;
+  size_t o = 0;
+  for (size_t i = 0; i < len; i += 3) {
+    unsigned int n = ((unsigned int)in[i] << 16) | ((i + 1 < len ? (unsigned int)in[i + 1] : 0) << 8) | (i + 2 < len ? (unsigned int)in[i + 2] : 0);
+    out[o++] = sk_b64_table[(n >> 18) & 63];
+    out[o++] = sk_b64_table[(n >> 12) & 63];
+    out[o++] = (i + 1 < len) ? sk_b64_table[(n >> 6) & 63] : '=';
+    out[o++] = (i + 2 < len) ? sk_b64_table[n & 63] : '=';
+  }
+  out[o] = '\0';
+  return out;
+}
+
+static int sk_b64_val(int c) {
+  if (c >= 'A' && c <= 'Z') return c - 'A';
+  if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+  if (c >= '0' && c <= '9') return c - '0' + 52;
+  if (c == '+') return 62;
+  if (c == '/') return 63;
+  return -1;
+}
+
+unsigned char *sk_base64_decode(const char *text, size_t *out_len) {
+  if (out_len) *out_len = 0;
+  if (!text) return NULL;
+  size_t n = strlen(text);
+  unsigned char *out = (unsigned char *)malloc((n / 4) * 3 + 4);
+  if (!out) return NULL;
+  int val[4]; int vcount = 0; size_t o = 0;
+  for (size_t i = 0; i < n; i++) {
+    unsigned char c = (unsigned char)text[i];
+    if (isspace(c)) continue;
+    if (c == '=') { val[vcount++] = -2; }
+    else { int v = sk_b64_val(c); if (v < 0) { free(out); return NULL; } val[vcount++] = v; }
+    if (vcount == 4) {
+      if (val[0] < 0 || val[1] < 0) { free(out); return NULL; }
+      unsigned int n24 = ((unsigned int)val[0] << 18) | ((unsigned int)val[1] << 12) | ((unsigned int)(val[2] < 0 ? 0 : val[2]) << 6) | (unsigned int)(val[3] < 0 ? 0 : val[3]);
+      out[o++] = (unsigned char)((n24 >> 16) & 0xFF);
+      if (val[2] != -2) out[o++] = (unsigned char)((n24 >> 8) & 0xFF);
+      if (val[3] != -2) out[o++] = (unsigned char)(n24 & 0xFF);
+      vcount = 0;
+    }
+  }
+  if (vcount != 0) { free(out); return NULL; }
+  if (out_len) *out_len = o;
+  return out;
+}

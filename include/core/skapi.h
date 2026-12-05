@@ -664,6 +664,7 @@ bool sk_file_remove(const char *path);
 long long sk_file_size(const char *path);
 long long sk_file_mtime(const char *path);
 bool sk_file_has_extension(const char *path, const char *ext);
+bool sk_file_is_hidden(const char *path);
 
 const char *sk_platform(void);
 
@@ -1047,6 +1048,7 @@ bool ski_triangle_draw(const SkTriangle *spec);
 bool ski_line_draw(const SkLine *spec);
 
 bool ski_circle_draw(const SkCircle *spec);
+bool sk_pixel_draw(SkPos pos, ColorRef color);
 
 int sk_random_between(int min, int max);
 
@@ -1055,16 +1057,14 @@ int sk_text_width(const char *text, int font_size);
 int sk_text_height(int font_size);
 
 ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
-ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
 ColorRef sk_color_from_hsv(float h, float s, float v);
 void sk_color_to_hsv(ColorRef color, float *out_h, float *out_s, float *out_v);
-ColorRef sk_color_alpha(ColorRef color, float alpha);
 ColorRef sk_color_brightness(ColorRef color, float factor);
 ColorRef sk_color_contrast(ColorRef color, float contrast);
 ColorRef sk_color_tint(ColorRef color, ColorRef tint);
 ColorRef sk_color_blend(ColorRef dst, ColorRef src, float alpha);
 bool sk_color_equal(ColorRef a, ColorRef b);
-char *sk_color_to_hex(ColorRef color);
+unsigned long sk_color_to_hex(ColorRef color);
 
 void sk_draw_offset_set(SkPos pos);
 
@@ -1103,6 +1103,7 @@ void sk_http_get_async(const char *url, SkHttpCallback cb, void *userdata);
 SkTimer sk_timer_start(void);
 
 double sk_timer_elapsed(SkTimer t);
+double sk_time(void);
 
 void sk_timer_after(double seconds, void (*callback)(void));
 
@@ -1118,6 +1119,12 @@ char *sk_string_remove_spaces(const char *text);
 char *sk_string_to_snake(const char *text);
 char *sk_string_to_pascal(const char *text);
 char *sk_string_to_camel(const char *text);
+int sk_utf8_count(const char *text);
+unsigned int sk_utf8_decode(const char *text, int *out_advance);
+unsigned int sk_utf8_prev(const char *text, int index);
+int sk_utf8_encode(unsigned int codepoint, char out[5]);
+unsigned int *sk_utf8_to_codepoints(const char *text, int *out_count);
+char *sk_codepoints_to_utf8(const unsigned int *codepoints, int count);
 
 char *sk_path_working_dir(void);
 
@@ -1139,6 +1146,9 @@ char *sk_path_dirname(const char *path);
 char *sk_path_parent(const char *path);
 char *sk_path_join(const char *a, const char *b);
 char *sk_path_exe_dir(void);
+uint32_t sk_hash_crc32(const void *data, size_t len);
+char *sk_base64_encode(const void *data, size_t len);
+unsigned char *sk_base64_decode(const char *text, size_t *out_len);
 
 const char *sk_user_name(void);
 
