@@ -39,6 +39,8 @@ static void key_capture_lock_init(void) { lazy_mutex_get(&key_capture_mutex); }
   } while (0)
 #define KC_UNLOCK() Platform_MutexUnlock(key_capture_mutex)
 
+static void widget_destroy_internal(Widget *widget);
+
 bool widget_key_capture_active(void) {
   KC_LOCK();
   bool active = key_capture_target != NULL ||
@@ -54,11 +56,12 @@ bool widget_key_capture_push(int vk, int mods, bool down, bool repeat) {
     KC_UNLOCK();
     return false;
   }
-  if (vk == VK_ESCAPE && down) {
+  if (vk == VK_ESCAPE && down && widget->capture_keys) {
     key_capture_target = NULL;
     key_capture_pinned = false;
     key_capture_swallow_until = Platform_GetWallClockMs() + 150;
     KC_UNLOCK();
+    widget_destroy_internal(widget);
     return true;
   }
   WidgetKey key = {.vk = vk, .mods = mods, .down = down, .repeat = repeat};
@@ -404,23 +407,44 @@ static void widget_reap(void *ud) {
   free(w);
 }
 
+static Widget **sync_destroy_widgets;
+
 static void widget_destroy_and_reap(void *ud) {
   widget_destroy_window(ud);
   widget_reap(ud);
 }
 
-void widget_destroy(Widget *widget) {
+static void widget_purge_destroy(void *ud) {
+  Widget *w = (Widget *)ud;
+  if (!w)
+    return;
+  w->dead = true;
+  widget_key_capture_clear(w);
+  hover_widget_hide(w->name);
+  render_thread_remove_frame_callback(widget_render_frame, w);
+  if (!render_thread_post(widget_destroy_and_reap, w))
+    arrput(sync_destroy_widgets, w);
+}
+
+static void widget_destroy_internal(Widget *widget) {
   if (!widget)
     return;
   W_LOCK();
+  if (widget->dead) {
+    W_UNLOCK();
+    return;
+  }
   widget->dead = true;
   W_UNLOCK();
   Platform_HoverMessageRelease(widget->name);
   hover_widget_hide(widget->name);
   render_thread_remove_frame_callback(widget_render_frame, widget);
-  bool posted = render_thread_post(widget_destroy_and_reap, widget);
-  render_thread_sync();
 
+  bool posted = render_thread_post(widget_destroy_and_reap, widget);
+  if (!posted && render_thread_is_current_thread()) {
+    widget_destroy_and_reap(widget);
+    posted = true;
+  }
   if (!posted) {
     W_LOCK();
     for (size_t i = 0; i < widget_count;) {
@@ -440,22 +464,7 @@ void widget_destroy(Widget *widget) {
   Platform_Widget_FlushDestruction();
 }
 
-static Widget **sync_destroy_widgets;
-
-static void widget_purge_destroy(void *ud) {
-  Widget *w = (Widget *)ud;
-  if (!w)
-    return;
-  w->dead = true;
-  widget_key_capture_clear(w);
-  hover_widget_hide(w->name);
-  render_thread_remove_frame_callback(widget_render_frame, w);
-  if (!render_thread_post(widget_destroy_and_reap, w))
-    arrput(sync_destroy_widgets, w);
-}
-
-OWNER_PURGE_REGISTER3(widget_purge_owner)
-
+void widget_destroy(Widget *widget) { widget_destroy_internal(widget); }
 void widget_purge_owner(const char *path_a, const char *path_b,
                         unsigned generation) {
   if (owner_purge_inactive(path_a, path_b))
@@ -511,6 +520,8 @@ bool widget_owner_active(const char *path) {
   return active;
 }
 
+static void widget_noop_click(void) {}
+
 static void widget_attach_window(void *ud) {
   Widget *widget = (Widget *)ud;
   if (!widget)
@@ -524,12 +535,15 @@ static void widget_attach_window(void *ud) {
   bool has_bg = widget->has_bg;
   ColorRef bg_color = widget->bg_color;
   void (*click_cb)(void) = widget->on_click;
+  bool capture_keys = widget->capture_keys;
   int x = widget->x, y = widget->y, w = widget->w, h = widget->h;
   int fps = widget->fps;
   bool no_bg = widget->no_bg;
   char name[WIDGET_NAME_MAX];
   snprintf(name, sizeof(name), "%s", widget->name);
   W_UNLOCK();
+  if (!click_cb && capture_keys)
+    click_cb = widget_noop_click;
 
   bool created = false;
   if (!widget_is_valid(win)) {
