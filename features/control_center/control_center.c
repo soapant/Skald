@@ -1408,16 +1408,9 @@ static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
   int font_size = 19;
   int text_x = 0;
   int text_y = 0;
-// hardcoded
-#if defined(__linux__)
   box_y = y - 1;
   text_x = x + 4;
   text_y = y - 6;
-#else
-  box_y = y - 1;
-  text_x = x + 4;
-  text_y = y - 6;
-#endif
 
   SkRect box = SK_RECT(x, box_y, size, size);
   box.filled = true;
@@ -1546,7 +1539,7 @@ static SkRect cc_keycap_box(const char *key, float x, int y, float font_size,
   box.radius = 6;
   // hardcoded adjustments untill i fix internally
 #if defined(__linux__)
-  box.h -= 10.f;
+  box.h -= 11.f;
   box.y -= 0.5f;
 #else
   box.y += 1.5f;
@@ -1604,7 +1597,7 @@ static void cc_on_actions_render(SkPlaceState state) {
   for (size_t i = 0; i < keys.count; i++) {
     SkRect box =
         cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 2);
-    sk_text_draw(.x = box.x, .y = box.y - 4.0f, .text = keys.items[i],
+    sk_text_draw(.x = box.x, .y = box.y - 3.0f, .text = keys.items[i],
                  .align = "LEFT", .font_size = font_size,
                  .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.32f));
     cursor_x += box.w + spacing;
