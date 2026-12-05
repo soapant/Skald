@@ -2837,7 +2837,7 @@ char *sk_string_format_bytes(unsigned long long bytes) {
   return strdup(buf);
 }
 
-char *sk_format(const char *fmt, ...) {
+char *sk_string_format(const char *fmt, ...) {
   static _Thread_local char bufs[8][1024];
   static _Thread_local int idx;
   char *buf = bufs[idx++ & 7];

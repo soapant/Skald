@@ -657,6 +657,14 @@ bool sk_file_append_line(const char *filepath, const char *line);
 
 bool sk_file_write_lines(const char *filepath, const char *lines[], int count);
 
+bool sk_file_copy(const char *src, const char *dst);
+bool sk_file_move(const char *src, const char *dst);
+bool sk_file_rename(const char *src, const char *dst);
+bool sk_file_remove(const char *path);
+long long sk_file_size(const char *path);
+long long sk_file_mtime(const char *path);
+bool sk_file_has_extension(const char *path, const char *ext);
+
 const char *sk_platform(void);
 
 const char *ski_store_feature_name(const char *source_file);
@@ -713,8 +721,8 @@ bool sk_window_list_free(SkWindowList *list);
 
 char *sk_string_format_bytes(unsigned long long bytes);
 
-char *sk_format(const char *fmt, ...);
-#define SK_FORMAT(...) sk_format(__VA_ARGS__)
+char *sk_string_format(const char *fmt, ...);
+#define SK_FORMAT(...) sk_string_format(__VA_ARGS__)
 
 bool sk_process_launch(const char *path, const char *args);
 
@@ -1047,10 +1055,34 @@ int sk_text_width(const char *text, int font_size);
 int sk_text_height(int font_size);
 
 ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
+ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
+ColorRef sk_color_from_hsv(float h, float s, float v);
+void sk_color_to_hsv(ColorRef color, float *out_h, float *out_s, float *out_v);
+ColorRef sk_color_alpha(ColorRef color, float alpha);
+ColorRef sk_color_brightness(ColorRef color, float factor);
+ColorRef sk_color_contrast(ColorRef color, float contrast);
+ColorRef sk_color_tint(ColorRef color, ColorRef tint);
+ColorRef sk_color_blend(ColorRef dst, ColorRef src, float alpha);
+bool sk_color_equal(ColorRef a, ColorRef b);
+char *sk_color_to_hex(ColorRef color);
 
 void sk_draw_offset_set(SkPos pos);
 
 SkPos sk_draw_offset_get(void);
+bool sk_rect_contains(SkRect rect, SkPos point);
+bool sk_rect_overlaps(SkRect a, SkRect b);
+SkRect sk_rect_intersection(SkRect a, SkRect b);
+bool sk_circle_contains(SkPos center, int radius, SkPos point);
+bool sk_triangle_contains(SkPos a, SkPos b, SkPos c, SkPos point);
+bool sk_polygon_contains(const SkPos *points, int count, SkPos point);
+SkPos sk_pos_add(SkPos a, SkPos b);
+SkPos sk_pos_sub(SkPos a, SkPos b);
+SkPos sk_pos_scale(SkPos v, float scale);
+float sk_pos_distance(SkPos a, SkPos b);
+SkPos sk_pos_lerp(SkPos a, SkPos b, float t);
+float sk_clamp(float value, float min, float max);
+float sk_lerp(float a, float b, float t);
+float sk_remap(float value, float in_min, float in_max, float out_min, float out_max);
 
 bool ski_scroll_area_begin(const SkScrollSpec *spec);
 
@@ -1078,6 +1110,15 @@ bool sk_string_contains(const char *haystack, const char *needle);
 
 bool sk_string_contains_ci(const char *haystack, const char *needle);
 
+SkStringList sk_string_lines(const char *text);
+char *sk_string_join(const char *const items[], int count, const char *sep);
+int sk_string_find(const char *haystack, const char *needle);
+char *sk_string_insert(const char *text, int index, const char *insert);
+char *sk_string_remove_spaces(const char *text);
+char *sk_string_to_snake(const char *text);
+char *sk_string_to_pascal(const char *text);
+char *sk_string_to_camel(const char *text);
+
 char *sk_path_working_dir(void);
 
 char *sk_path_data(const char *name);
@@ -1085,6 +1126,19 @@ char *sk_path_data(const char *name);
 char *sk_path_feature(const char *name);
 
 const char *sk_path_user(void);
+
+bool sk_dir_create(const char *path);
+bool sk_dir_exists(const char *path);
+bool sk_path_is_file(const char *path);
+bool sk_path_is_dir(const char *path);
+bool sk_path_is_absolute(const char *path);
+char *sk_path_basename(const char *path);
+char *sk_path_stem(const char *path);
+char *sk_path_extension(const char *path);
+char *sk_path_dirname(const char *path);
+char *sk_path_parent(const char *path);
+char *sk_path_join(const char *a, const char *b);
+char *sk_path_exe_dir(void);
 
 const char *sk_user_name(void);
 
@@ -1190,6 +1244,7 @@ bool sk_key_down(int vk);
 bool sk_key_pressed(int vk);
 
 bool sk_key_released(int vk);
+bool sk_key_up(int vk);
 
 bool sk_key_ctrl_down(void);
 
@@ -1230,6 +1285,7 @@ bool sk_mouse_down(int button);
 bool sk_mouse_pressed(int button);
 
 bool sk_mouse_released(int button);
+bool sk_mouse_up(int button);
 
 bool sk_mouse_held(int button);
 

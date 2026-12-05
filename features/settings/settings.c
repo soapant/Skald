@@ -78,7 +78,7 @@ static void settings_render(PromptState *state) {
 
   sk_editbox_place(.x = SETTINGS_EB_X, .y = SETTINGS_EB_Y,
                    .w = SETTINGS_SIDEBAR_W, .h = SETTINGS_EB_H, .font_size = 16,
-                   .placeholder = "Search settings");
+                   .placeholder = "Search settings",.caret_h=20);
 
   sk_line_draw(.x1 = SETTINGS_EB_X, .y1 = SETTINGS_SEP_Y,
                .x2 = SETTINGS_EB_X + SETTINGS_SIDEBAR_W - 2,
