@@ -17,6 +17,7 @@ typedef struct {
   bool hovered;
   bool checked;
   bool clicked;
+  const char *image;
 } PlaceState;
 
 typedef struct {
@@ -37,6 +38,7 @@ typedef struct {
   int thickness;
   int radius;
   bool rounded;
+  const char *image;
   ColorRef text_color;
   ColorRef hovered_color;
   ColorRef clicked_color;

@@ -205,6 +205,22 @@ static void checkbox_focus_outline(const Checkbox *spec) {
                                          .filled = false});
 }
 
+static bool checkbox_draw_image(const Checkbox *spec, int w, int h) {
+  if (!spec->image || !spec->image[0])
+    return false;
+  int m = w < h ? w : h;
+  int pad = m / 8;
+  int s = m - 2 * pad;
+  if (s <= 0)
+    return false;
+  return Platform_DrawImageAt(&(PlatformDrawImageAt){
+      .path = spec->image,
+      .x = spec->x + (w - s) / 2,
+      .y = spec->y + (h - s) / 2,
+      .w = s,
+      .h = s});
+}
+
 void checkbox_draw(const Checkbox *spec) {
   bool active = spec->hovered || spec->focused;
   if (spec->render) {
@@ -219,6 +235,7 @@ void checkbox_draw(const Checkbox *spec) {
     st.hovered = active;
     st.checked = spec->checked;
     st.clicked = spec->clicked;
+    st.image = spec->image;
     spec->render(st);
     checkbox_focus_outline(spec);
     return;
@@ -255,7 +272,7 @@ void checkbox_draw(const Checkbox *spec) {
                            checkbox_border, spec->border);
     }
 
-    if (spec->checked) {
+    if (!checkbox_draw_image(spec, w, h) && spec->checked) {
       int m = w < h ? w : h;
       int pad = m / 8;
       int s = m - 2 * pad;
@@ -274,7 +291,7 @@ void checkbox_draw(const Checkbox *spec) {
                            spec->rounded, radius, button_body, button_border,
                            spec->border);
     }
-    if (spec->text) {
+    if (!checkbox_draw_image(spec, w, h) && spec->text) {
       int font_size = spec->font_size > 0 ? spec->font_size : FontSize;
       Platform_DrawTextCentered((DrawTextCentered){
           .x = spec->x,
@@ -317,6 +334,7 @@ bool checkbox_place(const Checkbox *spec) {
   cb->thickness = spec->thickness;
   cb->radius = spec->radius;
   cb->rounded = spec->rounded;
+  cb->image = spec->image;
   cb->hovered_color = spec->hovered_color;
   cb->clicked_color = spec->clicked_color;
   cb->border = spec->border;

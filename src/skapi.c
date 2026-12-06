@@ -1968,6 +1968,40 @@ SkImage sk_image_from_window_id(const char *id) {
   return image_take(Platform_CaptureWindowById(id));
 }
 
+SkImage sk_image_from_path(const char *path) {
+  SkImage empty = {0};
+  if (!path || !path[0])
+    return empty;
+  char asset[MAX_PATH];
+  const char *resolved =
+      feature_path_resolve_asset_or_path(__builtin_return_address(0), path,
+                                         asset, sizeof(asset));
+  int w = 0, h = 0;
+  unsigned char *src = stbi_load(resolved, &w, &h, NULL, 4);
+  if (!src || w <= 0 || h <= 0) {
+    log_error("sk_image_from_path: cannot decode '%s': %s", resolved,
+              stbi_failure_reason());
+    free(src);
+    return empty;
+  }
+  SkImage image = image_buf_alloc(w, h);
+  if (!image_buf_valid(image)) {
+    stbi_image_free(src);
+    return empty;
+  }
+  for (int i = 0; i < w * h; i++) {
+    unsigned char r = src[i * 4 + 0], g = src[i * 4 + 1], b = src[i * 4 + 2],
+                  a = src[i * 4 + 3];
+    uint32_t px = ((uint32_t)a << 24) |
+                  ((uint32_t)((r * a) / 255) << 16) |
+                  ((uint32_t)((g * a) / 255) << 8) |
+                  (uint32_t)((b * a) / 255);
+    memcpy(image.pixels + (size_t)i * 4, &px, 4);
+  }
+  stbi_image_free(src);
+  return image;
+}
+
 void sk_image_free(SkImage image) { Platform_FreeImage(&image); }
 
 SkImage sk_image_copy(SkImage image) {
@@ -3041,10 +3075,21 @@ bool ski_checkbox_place(const SkCheckbox *spec) {
                                                 .value = NULL});
     return true;
   }
+  char asset[MAX_PATH];
+  const char *image = spec->image;
+  if (image && resolve_icon_path(__builtin_return_address(0), image, asset,
+                                 sizeof(asset)))
+    image = asset;
   if (spec->name && settings_focus_ctx_has(spec->name) &&
       spec->on_click == settings_dispatch_widget_click) {
     SkCheckbox copy = *spec;
+    copy.image = image;
     copy.on_click = settings_dispatch_focus_click;
+    return checkbox_place(&copy);
+  }
+  if (image != spec->image) {
+    SkCheckbox copy = *spec;
+    copy.image = image;
     return checkbox_place(&copy);
   }
   return checkbox_place(spec);

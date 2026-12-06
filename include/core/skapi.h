@@ -943,6 +943,8 @@ SkImage sk_image_from_window_title(const char *title);
 
 SkImage sk_image_from_window_id(const char *id);
 
+SkImage sk_image_from_path(const char *path);
+
 void sk_image_free(SkImage image);
 
 bool sk_image_save(SkImage image, const char *path);
