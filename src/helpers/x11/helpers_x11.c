@@ -34,7 +34,6 @@
 #include "deps/nanosvg.h"
 #define NANOSVGRAST_IMPLEMENTATION
 #include "deps/nanosvgrast.h"
-#define STB_IMAGE_IMPLEMENTATION
 #include "deps/stb_image.h"
 #pragma GCC diagnostic pop
 
