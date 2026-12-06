@@ -73,6 +73,7 @@ typedef struct {
   bool (*on_tab)(void);
   void (*on_action)(void);
   bool keep_open;
+  bool external;
 } CcEntry;
 
 typedef enum {
@@ -184,6 +185,7 @@ static void cc_fill_feature_entries(void) {
     e->on_shift_alt_enter = s->on_shift_alt_enter;
     e->on_tab = s->on_tab;
     e->on_action = s->on_action;
+    e->external = true;
   }
 }
 
@@ -222,8 +224,9 @@ static const CcEntry *cc_entry_for_row(const ListBox *lb, int row) {
   return cc_find(text);
 }
 
-static void (*cc_pending_action)(void);
-static CcHandler cc_pending_fn;
+static CcEntry cc_pending_entry;
+static bool cc_pending_valid;
+static CcRunMode cc_pending_mode;
 static char cc_pending_label[256];
 static char cc_pending_payload[MAX_PATH];
 static const char *cc_staged_label;
@@ -247,35 +250,57 @@ static CcHandler cc_pick_handler(const CcEntry *e, CcRunMode mode) {
   }
 }
 
+static bool cc_resolve_external(CcEntry *e) {
+  if (!e->external)
+    return true;
+  for (int i = 0; i < sk_cc_entry_count(); i++) {
+    const SkCcEntrySpec *s = sk_cc_entry_at(i);
+    if (!s || !s->display_name ||
+        !sk_string_equals_ci(s->display_name, e->label))
+      continue;
+    e->on_enter = s->on_enter;
+    e->on_ctrl_enter = s->on_ctrl_enter;
+    e->on_shift_enter = s->on_shift_enter;
+    e->on_ctrl_shift_enter = s->on_ctrl_shift_enter;
+    e->on_ctrl_alt_enter = s->on_ctrl_alt_enter;
+    e->on_shift_alt_enter = s->on_shift_alt_enter;
+    e->on_tab = s->on_tab;
+    e->on_action = s->on_action;
+    return true;
+  }
+  return false;
+}
+
 static void cc_stage(const CcEntry *e, CcRunMode mode) {
-  cc_pending_action = NULL;
-  cc_pending_fn = NULL;
+  cc_pending_valid = false;
   cc_pending_label[0] = '\0';
   cc_pending_payload[0] = '\0';
   if (!e)
     return;
-  if (mode == CC_RUN_ENTER && e->on_action)
-    cc_pending_action = e->on_action;
-  else
-    cc_pending_fn = cc_pick_handler(e, mode);
-  if (cc_pending_action || cc_pending_fn) {
-    cc_copy(cc_pending_label, sizeof(cc_pending_label), e->label);
-    cc_copy(cc_pending_payload, sizeof(cc_pending_payload), e->payload);
-  }
+  cc_pending_entry = *e;
+  cc_pending_mode = mode;
+  cc_pending_valid = true;
+  cc_copy(cc_pending_label, sizeof(cc_pending_label), e->label);
+  cc_copy(cc_pending_payload, sizeof(cc_pending_payload), e->payload);
 }
 
 static bool cc_run_pending(void) {
-  void (*action)(void) = cc_pending_action;
-  CcHandler fn = cc_pending_fn;
-  cc_pending_action = NULL;
-  cc_pending_fn = NULL;
+  CcEntry e = cc_pending_entry;
+  CcRunMode mode = cc_pending_mode;
+  bool valid = cc_pending_valid;
+  cc_pending_valid = false;
   cc_staged_label = cc_pending_label;
   cc_staged_payload = cc_pending_payload;
   bool close = true;
-  if (action)
-    action();
-  else if (fn)
-    close = fn();
+  if (valid && cc_resolve_external(&e)) {
+    if (mode == CC_RUN_ENTER && e.on_action)
+      e.on_action();
+    else {
+      CcHandler fn = cc_pick_handler(&e, mode);
+      if (fn)
+        close = fn();
+    }
+  }
   cc_staged_label = NULL;
   cc_staged_payload = NULL;
   return close;
@@ -1912,7 +1937,7 @@ static void cc_hotkey_capture_render(PromptState *state) {
                .filled = true);
 
   if (preview[0] || cc_flashing)
-    sk_text_draw(.x = 27, .y = state->height / 2,
+    sk_text_draw(.x = 27, .y = state->height / 2 + 3,
                  .text = preview[0] ? preview : cc_captured_hotkey,
                  .font_size = 22,
                  .color = cc_flashing ? SK_DARK_GREEN : SK_GRAY,
