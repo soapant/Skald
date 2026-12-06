@@ -6,6 +6,9 @@
 typedef struct {
   int off_x;
   int off_y;
+  int win_origin_x;
+  int win_origin_y;
+  bool win_origin_valid;
   unsigned long bg_override;
   bool transparent;
   bool measuring;

@@ -18,6 +18,8 @@
 #include "deps/stb_ds.h"
 #include "helpers/helpers_misc.h"
 #include "core/owner_purge.h"
+#include "core/checkbox.h"
+#include "core/slider.h"
 
 static Widget **widgets;
 #define widget_count arrlenu(widgets)
@@ -335,8 +337,21 @@ static void widget_render_frame(void *ud) {
   st.widget = widget;
 
   set_draw_offset(auto_size ? -origin_x : 0, 0);
+  DrawCanvas *ds = draw_state_get();
+  int prev_win_origin_x = ds->win_origin_x;
+  int prev_win_origin_y = ds->win_origin_y;
+  bool prev_win_origin_valid = ds->win_origin_valid;
+  ds->win_origin_valid =
+      x > -100000 && x < 100000 && y > -100000 && y < 100000;
+  ds->win_origin_x = x;
+  ds->win_origin_y = y;
+  checkbox_frame_begin();
+  slider_frame_begin();
   begin_measure();
   render(&st);
+  ds->win_origin_x = prev_win_origin_x;
+  ds->win_origin_y = prev_win_origin_y;
+  ds->win_origin_valid = prev_win_origin_valid;
   int mw = 0, mh = 0, mx = 0, my = 0;
   end_measure(&mw, &mh);
   get_last_measure_origin(&mx, &my);

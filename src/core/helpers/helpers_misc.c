@@ -113,7 +113,12 @@ void widget_mouse_poll(WidgetMouseState *state, int *out_x, int *out_y,
       WindowManager *wm = window_manager_get();
       Popup *top = wm ? window_manager_get_top_popup(wm) : NULL;
       bool have_origin = false;
-      if (top)
+      const DrawCanvas *ds = draw_state_get();
+      if (ds->win_origin_valid) {
+        wx = ds->win_origin_x;
+        wy = ds->win_origin_y;
+        have_origin = true;
+      } else if (top)
         have_origin = Platform_WindowToRoot(top->handle, &wx, &wy);
       if (!have_origin) {
         have_origin = Platform_WindowToRoot(
