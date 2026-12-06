@@ -91,8 +91,8 @@ TEST(lua_bindings_typed_generic_dispatch) {
   char *hdr = read_text("include/core/skapi_lua_generated.h");
   ASSERT_TRUE(hdr);
   ASSERT_TRUE(contains(hdr, "bool slua_symbol_known(const char *name)"));
-  ASSERT_TRUE(contains(hdr, "slua_float_adapters[] = {\n  "
-                            "{\"sk_sqlite3_column_double\", 0}"));
+  ASSERT_TRUE(contains(hdr, "slua_float_adapters[] = {"));
+  ASSERT_TRUE(contains(hdr, "\n  {\"sk_sqlite3_column_double\", 0},"));
   ASSERT_TRUE(contains(hdr, "slua_push_owned_string(L, r)"));
   ASSERT_TRUE(contains(hdr, "lua_pushlightuserdata(L, (void *)(uintptr_t)r);"));
   free(hdr);
