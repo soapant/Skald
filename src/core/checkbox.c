@@ -159,9 +159,14 @@ bool checkbox_take_clicked(const char *name, int kind) {
 }
 
 bool checkbox_set_clicked(const char *name, int kind, bool value) {
-  Checkbox *cb = name ? checkbox_find(name, kind) : NULL;
+  if (!name || !name[0])
+    return false;
+  Checkbox *cb = checkbox_find(name, kind);
+  if (!cb)
+    cb = checkbox_intern(name, kind, false);
   if (!cb)
     return false;
+  cb->checked = value;
   if (value) {
     cb->clicked = true;
     checkbox_note_click(cb);
