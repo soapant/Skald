@@ -3050,6 +3050,18 @@ bool sk_checkbox_clicked(const char *name) {
   return checkbox_is_clicked(name, PLACE_CHECKBOX);
 }
 
+bool sk_checkbox_set_clicked(const char *name, bool clicked) {
+  return checkbox_set_clicked(name, PLACE_CHECKBOX, clicked);
+}
+
+bool sk_checkbox_set_hovered(const char *name, bool hovered) {
+  return checkbox_set_hovered(name, PLACE_CHECKBOX, hovered);
+}
+
+SkCheckbox sk_checkbox_by_name(const char *name) {
+  return checkbox_by_name(name, PLACE_CHECKBOX);
+}
+
 bool sk_button_checked(const char *name) {
   return checkbox_is_checked(name, PLACE_BUTTON);
 }
@@ -3060,6 +3072,18 @@ bool sk_button_hovered(const char *name) {
 
 bool sk_button_clicked(const char *name) {
   return checkbox_take_clicked(name, PLACE_BUTTON);
+}
+
+bool sk_button_set_clicked(const char *name, bool clicked) {
+  return checkbox_set_clicked(name, PLACE_BUTTON, clicked);
+}
+
+bool sk_button_set_hovered(const char *name, bool hovered) {
+  return checkbox_set_hovered(name, PLACE_BUTTON, hovered);
+}
+
+SkCheckbox sk_button_by_name(const char *name) {
+  return checkbox_by_name(name, PLACE_BUTTON);
 }
 
 bool ski_checkbox_place(const SkCheckbox *spec) {

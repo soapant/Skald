@@ -1005,11 +1005,23 @@ bool sk_checkbox_hovered(const char *name);
 
 bool sk_checkbox_clicked(const char *name);
 
+bool sk_checkbox_set_clicked(const char *name, bool clicked);
+
+bool sk_checkbox_set_hovered(const char *name, bool hovered);
+
+SkCheckbox sk_checkbox_by_name(const char *name);
+
 bool sk_button_checked(const char *name);
 
 bool sk_button_hovered(const char *name);
 
 bool sk_button_clicked(const char *name);
+
+bool sk_button_set_clicked(const char *name, bool clicked);
+
+bool sk_button_set_hovered(const char *name, bool hovered);
+
+SkCheckbox sk_button_by_name(const char *name);
 
 bool sk_slider_hovered(const char *name);
 

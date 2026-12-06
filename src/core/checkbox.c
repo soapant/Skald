@@ -158,6 +158,39 @@ bool checkbox_take_clicked(const char *name, int kind) {
   return cb ? checkbox_take_click(cb) : false;
 }
 
+bool checkbox_set_clicked(const char *name, int kind, bool value) {
+  Checkbox *cb = name ? checkbox_find(name, kind) : NULL;
+  if (!cb)
+    return false;
+  if (value) {
+    cb->clicked = true;
+    checkbox_note_click(cb);
+  } else {
+    cb->clicked = false;
+    for (size_t i = 0; i < arrlenu(pending_clicks); i++) {
+      if (pending_clicks[i].cb == cb) {
+        arrdelswap(pending_clicks, (int)i);
+        i--;
+      }
+    }
+  }
+  return true;
+}
+
+bool checkbox_set_hovered(const char *name, int kind, bool value) {
+  Checkbox *cb = name ? checkbox_find(name, kind) : NULL;
+  if (!cb)
+    return false;
+  cb->hovered = value;
+  return true;
+}
+
+Checkbox checkbox_by_name(const char *name, int kind) {
+  Checkbox empty = {0};
+  Checkbox *cb = name ? checkbox_find(name, kind) : NULL;
+  return cb ? *cb : empty;
+}
+
 static void checkbox_fill_border(int x, int y, int w, int h, int thick,
                                  int body_radius, bool body_round,
                                  int border_radius, unsigned long body,
