@@ -188,23 +188,6 @@ static void checkbox_fill_border(int x, int y, int w, int h, int thick,
                                          .filled = false});
 }
 
-static void checkbox_focus_outline(const Checkbox *spec) {
-  if (!spec || !spec->focused)
-    return;
-  int w = spec->w > 0 ? spec->w : (spec->button ? 100 : 16);
-  int h = spec->h > 0 ? spec->h : (spec->button ? 24 : 16);
-  Platform_DrawRectRaw((DrawRectRawSpec){.x = spec->x - 3,
-                                         .y = spec->y - 3,
-                                         .w = w + 6,
-                                         .h = h + 6,
-                                         .color = rgb_to_hex(widget_accent()),
-                                         .radius = CornerRadius / 1.5,
-                                         .rounded = true,
-                                         .opaque = true,
-                                         .thickness = 2,
-                                         .filled = false});
-}
-
 static bool checkbox_draw_image(const Checkbox *spec, int w, int h) {
   if (!spec->image || !spec->image[0])
     return false;
@@ -237,7 +220,6 @@ void checkbox_draw(const Checkbox *spec) {
     st.clicked = spec->clicked;
     st.image = spec->image;
     spec->render(st);
-    checkbox_focus_outline(spec);
     return;
   }
   unsigned long def_cb_border = active ? widget_accent() : widget_neutral();
@@ -304,7 +286,6 @@ void checkbox_draw(const Checkbox *spec) {
           .font_size = font_size});
     }
   }
-  checkbox_focus_outline(spec);
 }
 
 bool checkbox_place(const Checkbox *spec) {
