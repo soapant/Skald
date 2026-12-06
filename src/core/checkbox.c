@@ -128,6 +128,7 @@ static Checkbox *checkbox_intern(const char *name, int kind, bool seed) {
   cb->checked = seed;
   cb->thickness = 1;
   cb->border = true;
+  cb->rounded = true;
   cb->name = strdup(name);
   if (!cb->name) {
     free(cb);
@@ -181,7 +182,7 @@ static void checkbox_fill_border(int x, int y, int w, int h, int thick,
                                          .h = h,
                                          .color = border_col,
                                          .radius = border_radius,
-                                         .rounded = true,
+                                         .rounded = body_round,
                                          .opaque = true,
                                          .thickness = thick,
                                          .filled = false});
@@ -247,9 +248,10 @@ void checkbox_draw(const Checkbox *spec) {
   if (spec->checkbox) {
     int w = spec->w > 0 ? spec->w : 16;
     int h = spec->h > 0 ? spec->h : 16;
+    int radius = spec->radius > 0 ? spec->radius : (int)(CornerRadius / 1.5);
     if (!spec->no_bg) {
-      checkbox_fill_border(spec->x, spec->y, w, h, thick, CornerRadius / 1.5,
-                           true, CornerRadius / 1.5, checkbox_body,
+      checkbox_fill_border(spec->x, spec->y, w, h, thick, radius,
+                           spec->rounded, radius, checkbox_body,
                            checkbox_border, spec->border);
     }
 
@@ -266,9 +268,10 @@ void checkbox_draw(const Checkbox *spec) {
   } else if (spec->button) {
     int w = spec->w > 0 ? spec->w : 100;
     int h = spec->h > 0 ? spec->h : 24;
+    int radius = spec->radius > 0 ? spec->radius : (int)(CornerRadius / 1.2);
     if (!spec->no_bg) {
-      checkbox_fill_border(spec->x, spec->y, w, h, thick, CornerRadius / 1.2,
-                           true, CornerRadius / 1.2, button_body, button_border,
+      checkbox_fill_border(spec->x, spec->y, w, h, thick, radius,
+                           spec->rounded, radius, button_body, button_border,
                            spec->border);
     }
     if (spec->text) {
@@ -312,6 +315,8 @@ bool checkbox_place(const Checkbox *spec) {
   cb->checkbox = spec->checkbox;
   cb->button = spec->button;
   cb->thickness = spec->thickness;
+  cb->radius = spec->radius;
+  cb->rounded = spec->rounded;
   cb->hovered_color = spec->hovered_color;
   cb->clicked_color = spec->clicked_color;
   cb->border = spec->border;

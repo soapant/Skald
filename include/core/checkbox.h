@@ -35,6 +35,8 @@ typedef struct {
   bool clicked;
   bool focused;
   int thickness;
+  int radius;
+  bool rounded;
   ColorRef text_color;
   ColorRef hovered_color;
   ColorRef clicked_color;

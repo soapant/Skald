@@ -436,10 +436,11 @@ typedef bool (*SkKeyInterceptorFn)(const PopupKeyEvent *key);
   ski_text_draw_wrapped(&(SkTextWrappedSpec){__VA_ARGS__})
 #define sk_image_size(path) ski_image_size((path), NULL, NULL)
 #define sk_button_place(...)                                                   \
-  ski_checkbox_place(&(SkCheckbox){.border = true, __VA_ARGS__, .button = true})
+  ski_checkbox_place(&(SkCheckbox){.border = true,                            \
+                                   .rounded = true, __VA_ARGS__, .button = true})
 #define sk_checkbox_place(...)                                                 \
-  ski_checkbox_place(                                                          \
-      &(SkCheckbox){.border = true, __VA_ARGS__, .checkbox = true})
+  ski_checkbox_place(&(SkCheckbox){.border = true, .rounded = true,           \
+                                   __VA_ARGS__, .checkbox = true})
 #define sk_slider_place(...)                                                   \
   ski_slider_place(&(SkSlider){                                                \
       .border = true, __VA_ARGS__, .orientation = SLIDER_HORIZONTAL})

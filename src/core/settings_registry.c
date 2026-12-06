@@ -285,7 +285,9 @@ static bool settings_place_checkbox_impl(const SettingsPlaceCheckbox *spec,
   cb.button = button;
   cb.checkbox = !button;
   cb.border = true;
+  cb.radius = 2;
   cb.thickness = 1;
+  cb.rounded = true;
   cb.on_click = spec->on_click;
   cb.on_hover = spec->on_hover;
   if (spec->name && settings_focus_ctx_has(spec->name) &&
