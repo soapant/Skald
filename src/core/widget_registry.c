@@ -400,6 +400,7 @@ static void widget_destroy_window(void *ud) {
     Platform_ThreadJoin(hover_thread);
   if (widget_is_valid(widget->win)) {
     Platform_Widget_Destroy(widget->win);
+    Platform_Widget_FlushDestruction();
   }
   widget->win = NULL;
 }

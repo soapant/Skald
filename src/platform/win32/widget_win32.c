@@ -18,10 +18,17 @@ void Platform_Widget_DrainClicks(void) {
 
 void Platform_Widget_FlushDestruction(void) {
   win32_wdestroy_lock();
+  int keep = 0;
   for (int i = 0; i < g_wdestroy_count; i++) {
-    win32_widget_destroy_on_owner_thread(g_wdestroy[i]);
+    PlatformWidget *widget = g_wdestroy[i];
+    if (widget && widget->hwnd && IsWindow(widget->hwnd) &&
+        GetWindowThreadProcessId(widget->hwnd, NULL) != GetCurrentThreadId()) {
+      g_wdestroy[keep++] = widget;
+      continue;
+    }
+    win32_widget_destroy_on_owner_thread(widget);
   }
-  g_wdestroy_count = 0;
+  g_wdestroy_count = keep;
   win32_wdestroy_unlock();
 }
 
