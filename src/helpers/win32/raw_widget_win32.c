@@ -143,28 +143,14 @@ static void widget_push_layered(PlatformWidget *widget, unsigned long bg,
     unsigned int *px = (unsigned int *)widget->layer_bits;
     size_t n = (size_t)widget->layer_w * (size_t)widget->layer_h;
     if (widget->base.no_bg) {
+      unsigned int empty = widget->base.on_click ? 1u : 0u;
       for (size_t i = 0; i < n; i++) {
-        unsigned int b = px[i] & 0xFFu;
-        unsigned int g = (px[i] >> 8) & 0xFFu;
-        unsigned int r = (px[i] >> 16) & 0xFFu;
-        unsigned int a = b > g ? b : g;
-        if (r > a)
-          a = r;
-        px[i] = (px[i] & 0x00FFFFFFu) | (a << 24);
+        unsigned int rgb = px[i] & 0x00FFFFFFu;
+        px[i] = rgb ? (rgb | 0xFF000000u) : empty;
       }
     } else {
       for (size_t i = 0; i < n; i++)
         px[i] |= 0xFF000000u;
-    }
-
-    if (widget->base.no_bg) {
-      unsigned int empty = widget->base.on_click ? 1u : 0u;
-      for (size_t i = 0; i < n; i++) {
-        if ((px[i] & 0x00FFFFFFu) != 0)
-          px[i] = (px[i] & 0x00FFFFFFu) | 0xFF000000u;
-        else
-          px[i] = empty;
-      }
     }
   }
 

@@ -37,7 +37,7 @@ int window_manager_run(WindowManager *wm) {
     win32_poll_global_keys();
     hotkey_drain_pending();
     if (!got)
-      Sleep(10);
+      MsgWaitForMultipleObjectsEx(0, NULL, 10, QS_ALLINPUT, 0);
   }
   render_thread_stop();
   return 0;
