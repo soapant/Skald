@@ -989,6 +989,7 @@ typedef struct {
 } CcParser;
 
 static double cc_parse_expr(CcParser *ps);
+static double cc_parse_unary(CcParser *ps);
 
 static void cc_skip_ws(CcParser *ps) {
   while (isspace((unsigned char)*ps->p))
@@ -1055,6 +1056,34 @@ static double cc_parse_number(CcParser *ps) {
   return v;
 }
 
+typedef double (*CcMathFn)(double);
+typedef struct {
+  const char *name;
+  CcMathFn fn;
+} CcMathFunc;
+
+typedef struct {
+  const char *name;
+  double value;
+} CcMathConst;
+
+static double cc_cot(double x) { return cos(x) / sin(x); }
+
+static const CcMathFunc cc_math_funcs[] = {
+    {"sin", sin},    {"cos", cos},     {"tan", tan},     {"cot", cc_cot},
+    {"asin", asin},  {"acos", acos},   {"atan", atan},   {"sinh", sinh},
+    {"cosh", cosh},  {"tanh", tanh},   {"sqrt", sqrt},   {"cbrt", cbrt},
+    {"ln", log},     {"log", log10},   {"lg", log10},    {"log2", log2},
+    {"exp", exp},    {"abs", fabs},    {"floor", floor}, {"ceil", ceil},
+    {"round", round}, {"trunc", trunc},
+};
+
+static const CcMathConst cc_math_consts[] = {
+    {"pi", 3.14159265358979323846},
+    {"tau", 6.28318530717958647692},
+    {"e", 2.71828182845904523536},
+};
+
 static double cc_parse_primary(CcParser *ps) {
   cc_skip_ws(ps);
   if (*ps->p == '(') {
@@ -1071,6 +1100,100 @@ static double cc_parse_primary(CcParser *ps) {
     ps->depth--;
     return v;
   }
+  if (isalpha((unsigned char)*ps->p)) {
+    char name[32];
+    const char *start = ps->p;
+    size_t n = 0;
+    while (isalnum((unsigned char)*ps->p)) {
+      if (n + 1 < sizeof(name))
+        name[n++] = (char)cc_lower(*ps->p);
+      ps->p++;
+    }
+    name[n] = '\0';
+    for (size_t i = 0; i < ARRAY_LEN(cc_math_consts); i++)
+      if (strcmp(name, cc_math_consts[i].name) == 0)
+        return cc_math_consts[i].value;
+    bool two_arg = strcmp(name, "atan2") == 0;
+    CcMathFn fn = NULL;
+    if (!two_arg) {
+      for (size_t i = 0; i < ARRAY_LEN(cc_math_funcs); i++)
+        if (strcmp(name, cc_math_funcs[i].name) == 0) {
+          fn = cc_math_funcs[i].fn;
+          break;
+        }
+    }
+    if (!two_arg && !fn) {
+      size_t best_len = 0;
+      double best_value = 0;
+      bool best_const = false;
+      bool best_two = false;
+      for (size_t i = 0; i < ARRAY_LEN(cc_math_consts); i++) {
+        size_t len = strlen(cc_math_consts[i].name);
+        if (strncmp(name, cc_math_consts[i].name, len) == 0 &&
+            len > best_len) {
+          best_len = len;
+          best_value = cc_math_consts[i].value;
+          best_const = true;
+          best_two = false;
+          fn = NULL;
+        }
+      }
+      for (size_t i = 0; i < ARRAY_LEN(cc_math_funcs); i++) {
+        size_t len = strlen(cc_math_funcs[i].name);
+        if (strncmp(name, cc_math_funcs[i].name, len) == 0 &&
+            len > best_len) {
+          best_len = len;
+          best_const = false;
+          best_two = false;
+          fn = cc_math_funcs[i].fn;
+        }
+      }
+      if (strncmp(name, "atan2", 5) == 0 && 5 > best_len) {
+        best_len = 5;
+        best_const = false;
+        best_two = true;
+        fn = NULL;
+      }
+      if (best_len == 0) {
+        ps->ok = false;
+        return 0;
+      }
+      ps->p = start + best_len;
+      if (best_const)
+        return best_value;
+      two_arg = best_two;
+    }
+    cc_skip_ws(ps);
+    if (*ps->p != '(') {
+      if (two_arg) {
+        ps->ok = false;
+        return 0;
+      }
+      return fn(cc_parse_unary(ps));
+    }
+    if (!cc_enter_level(ps))
+      return 0;
+    ps->p++;
+    double a = cc_parse_expr(ps);
+    double b = 0;
+    cc_skip_ws(ps);
+    if (two_arg) {
+      if (*ps->p != ',') {
+        ps->ok = false;
+        return 0;
+      }
+      ps->p++;
+      b = cc_parse_expr(ps);
+      cc_skip_ws(ps);
+    }
+    if (*ps->p != ')') {
+      ps->ok = false;
+      return 0;
+    }
+    ps->p++;
+    ps->depth--;
+    return two_arg ? atan2(a, b) : fn(a);
+  }
   return cc_parse_number(ps);
 }
 
@@ -1079,6 +1202,11 @@ static double cc_parse_unary(CcParser *ps);
 static double cc_parse_power(CcParser *ps) {
   double base = cc_parse_primary(ps);
   cc_skip_ws(ps);
+  while (*ps->p == '!') {
+    ps->p++;
+    base = tgamma(base + 1.0);
+    cc_skip_ws(ps);
+  }
   if (*ps->p == '^') {
     ps->p++;
     if (!cc_enter_level(ps))
@@ -1119,6 +1247,14 @@ static double cc_parse_term(CcParser *ps) {
         return 0;
       }
       v /= d;
+    } else if (c == '%') {
+      ps->p++;
+      double d = cc_parse_unary(ps);
+      if (d == 0) {
+        ps->ok = false;
+        return 0;
+      }
+      v = fmod(v, d);
     } else {
       return v;
     }
@@ -1622,7 +1758,7 @@ static void cc_on_actions_render(SkPlaceState state) {
   for (size_t i = 0; i < keys.count; i++) {
     SkRect box =
         cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 2);
-    sk_text_draw(.x = box.x, .y = box.y - 3.0f, .text = keys.items[i],
+    sk_text_draw(.x = box.x, .y = box.y - 5.0f, .text = keys.items[i],
                  .align = "LEFT", .font_size = font_size,
                  .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.32f));
     cursor_x += box.w + spacing;
