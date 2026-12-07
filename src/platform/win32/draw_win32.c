@@ -272,6 +272,57 @@ bool Platform_DrawTextLine(DrawTextLine spec) {
 
 static bool draw_rect_raw_body(DrawRectRawSpec spec);
 
+static bool win32_draw_rounded_rect(int x, int y, int w, int h, int radius,
+                                    unsigned long color, bool opaque,
+                                    bool filled, int thickness) {
+  if (radius <= 0 || w <= 0 || h <= 0 || !g_draw_hdc)
+    return false;
+  win32_gdip_ensure();
+  if (g_gdip_token == 0)
+    return false;
+  GpGraphics *g = NULL;
+  if (GdipCreateFromHDC(g_draw_hdc, &g) != Ok || !g)
+    return false;
+  GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+  COLORREF cr = win32_resolve_color(color, opaque);
+  ARGB argb = 0xFF000000u | ((ARGB)GetRValue(cr) << 16) |
+              ((ARGB)GetGValue(cr) << 8) | (ARGB)GetBValue(cr);
+  int r = radius;
+  if (r * 2 > w)
+    r = w / 2;
+  if (r * 2 > h)
+    r = h / 2;
+  float d = (float)(r * 2);
+  float fx = (float)x, fy = (float)y, fw = (float)w, fh = (float)h;
+  bool ok = false;
+  GpPath *path = NULL;
+  if (GdipCreatePath(FillModeAlternate, &path) == Ok && path) {
+    GdipAddPathArc(path, fx, fy, d, d, 180.0f, 90.0f);
+    GdipAddPathArc(path, fx + fw - d, fy, d, d, 270.0f, 90.0f);
+    GdipAddPathArc(path, fx + fw - d, fy + fh - d, d, d, 0.0f, 90.0f);
+    GdipAddPathArc(path, fx, fy + fh - d, d, d, 90.0f, 90.0f);
+    GdipClosePathFigure(path);
+    if (filled) {
+      GpSolidFill *brush = NULL;
+      if (GdipCreateSolidFill(argb, &brush) == Ok && brush) {
+        ok = GdipFillPath(g, brush, path) == Ok;
+        GdipDeleteBrush(brush);
+      }
+    } else {
+      GpPen *pen = NULL;
+      if (GdipCreatePen1(argb, (REAL)(thickness > 0 ? thickness : 1),
+                         UnitPixel, &pen) == Ok &&
+          pen) {
+        ok = GdipDrawPath(g, pen, path) == Ok;
+        GdipDeletePen(pen);
+      }
+    }
+    GdipDeletePath(path);
+  }
+  GdipDeleteGraphics(g);
+  return ok;
+}
+
 static float win32_norm_angle(float angle) {
   float a = fmodf(angle, 360.0f);
   if (a < 0.0f)
@@ -372,6 +423,9 @@ static bool draw_rect_raw_body(DrawRectRawSpec spec) {
     else
       draw_measure_track(x - fill_t, y - fill_t, w + 2 * fill_t,
                          h + 2 * fill_t);
+    if (angle == 0.0f && rounded && radius > 0 &&
+        win32_draw_rounded_rect(x, y, w, h, radius, color, opaque, true, 1))
+      return true;
     HBRUSH brush = CreateSolidBrush(win32_resolve_color(color, opaque));
     HGDIOBJ old_brush = SelectObject(g_draw_hdc, brush);
     HGDIOBJ old_pen = SelectObject(g_draw_hdc, GetStockObject(NULL_PEN));
@@ -396,6 +450,10 @@ static bool draw_rect_raw_body(DrawRectRawSpec spec) {
   int t = draw_thickness_px(thickness);
 
   draw_measure_track(x - t, y - t, w + 2 * t, h + 2 * t);
+
+  if (angle == 0.0f && rounded && radius > 0 &&
+      win32_draw_rounded_rect(x, y, w, h, radius, color, opaque, false, t))
+    return true;
 
   HPEN pen = CreatePen(PS_SOLID, t, win32_resolve_color(color, opaque));
   HGDIOBJ old_pen = SelectObject(g_draw_hdc, pen);
