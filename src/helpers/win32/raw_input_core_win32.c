@@ -202,6 +202,26 @@ void win32_handle_raw_mouse_input(LPARAM lParam) {
   free(buf);
 }
 
+LRESULT CALLBACK win32_handle_global_mouse(int nCode, WPARAM wParam,
+                                          LPARAM lParam) {
+  const MSLLHOOKSTRUCT *info = (const MSLLHOOKSTRUCT *)lParam;
+  if (nCode == HC_ACTION && info && !(info->flags & LLMHF_INJECTED) &&
+      widget_key_capture_active()) {
+    switch (wParam) {
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+    case WM_XBUTTONDOWN:
+    case WM_XBUTTONUP:
+      return 1;
+    }
+  }
+  return CallNextHookEx(NULL, nCode, wParam, lParam);
+}
+
 LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
                                          LPARAM lParam) {
 

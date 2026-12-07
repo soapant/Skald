@@ -18,6 +18,8 @@
 
 LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
                                          LPARAM lParam);
+LRESULT CALLBACK win32_handle_global_mouse(int nCode, WPARAM wParam,
+                                          LPARAM lParam);
 
 void win32_poll_global_keys(void);
 

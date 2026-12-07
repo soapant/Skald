@@ -1307,7 +1307,11 @@ void Platform_InitUI(void) {
   }
 
   win32_register_raw_mouse(WH_TO_HWND(s_tray_wnd));
-  s_win32_mouse_hook = NULL;
+  s_win32_mouse_hook =
+      SetWindowsHookExA(WH_MOUSE_LL, win32_handle_global_mouse, NULL, 0);
+  if (!s_win32_mouse_hook) {
+    log_warn("WH_MOUSE_LL hook FAILED to install err=%lu", GetLastError());
+  }
 
   FontHandle warm = Platform_CreateFont(FontSize, UsedFont);
   log_warn("warm font size=%d face='%s' created=%d", FontSize,
