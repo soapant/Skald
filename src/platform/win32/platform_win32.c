@@ -1307,11 +1307,7 @@ void Platform_InitUI(void) {
   }
 
   win32_register_raw_mouse(WH_TO_HWND(s_tray_wnd));
-  s_win32_mouse_hook =
-      SetWindowsHookExA(WH_MOUSE_LL, win32_handle_global_mouse, NULL, 0);
-  if (!s_win32_mouse_hook) {
-    log_warn("WH_MOUSE_LL hook FAILED to install err=%lu", GetLastError());
-  }
+  win32_mouse_hook_install();
 
   FontHandle warm = Platform_CreateFont(FontSize, UsedFont);
   log_warn("warm font size=%d face='%s' created=%d", FontSize,
@@ -1329,10 +1325,7 @@ void Platform_ShutdownUI(void) {
     UnhookWindowsHookEx((HHOOK)s_win32_keyboard_hook);
     s_win32_keyboard_hook = NULL;
   }
-  if (s_win32_mouse_hook) {
-    UnhookWindowsHookEx((HHOOK)s_win32_mouse_hook);
-    s_win32_mouse_hook = NULL;
-  }
+  win32_mouse_hook_uninstall();
   if (g_gdiplusToken != 0) {
     GdiplusShutdown(g_gdiplusToken);
   }

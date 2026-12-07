@@ -66,6 +66,9 @@ typedef struct {
 extern HANDLE g_singleton_mtx;
 extern HHOOK s_win32_keyboard_hook;
 extern HHOOK s_win32_mouse_hook;
+
+bool win32_mouse_hook_install(void);
+void win32_mouse_hook_uninstall(void);
 extern uint32_t s_main_thread_id;
 extern WindowHandle s_tray_wnd;
 

@@ -617,6 +617,49 @@ HHOOK s_win32_keyboard_hook = NULL;
 
 HHOOK s_win32_mouse_hook = NULL;
 
+static HANDLE s_mouse_hook_thread = NULL;
+static DWORD s_mouse_hook_thread_id = 0;
+
+static DWORD WINAPI win32_mouse_hook_thread_main(LPVOID arg) {
+  (void)arg;
+  s_win32_mouse_hook =
+      SetWindowsHookExA(WH_MOUSE_LL, win32_handle_global_mouse, NULL, 0);
+  if (!s_win32_mouse_hook) {
+    log_warn("WH_MOUSE_LL hook FAILED to install err=%lu", GetLastError());
+    return 0;
+  }
+  MSG msg;
+  while (GetMessageA(&msg, NULL, 0, 0) > 0) {
+    TranslateMessage(&msg);
+    DispatchMessageA(&msg);
+  }
+  UnhookWindowsHookEx(s_win32_mouse_hook);
+  s_win32_mouse_hook = NULL;
+  return 0;
+}
+
+bool win32_mouse_hook_install(void) {
+  if (s_mouse_hook_thread)
+    return true;
+  s_mouse_hook_thread = CreateThread(NULL, 0, win32_mouse_hook_thread_main,
+                                     NULL, 0, &s_mouse_hook_thread_id);
+  if (!s_mouse_hook_thread) {
+    log_warn("mouse hook thread failed to start err=%lu", GetLastError());
+    return false;
+  }
+  return true;
+}
+
+void win32_mouse_hook_uninstall(void) {
+  if (!s_mouse_hook_thread)
+    return;
+  PostThreadMessageA(s_mouse_hook_thread_id, WM_QUIT, 0, 0);
+  WaitForSingleObject(s_mouse_hook_thread, 2000);
+  CloseHandle(s_mouse_hook_thread);
+  s_mouse_hook_thread = NULL;
+  s_mouse_hook_thread_id = 0;
+}
+
 uint32_t s_main_thread_id = 0;
 
 WindowHandle s_tray_wnd = {0};
