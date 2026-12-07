@@ -1758,7 +1758,13 @@ static void cc_on_actions_render(SkPlaceState state) {
   for (size_t i = 0; i < keys.count; i++) {
     SkRect box =
         cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 2);
-    sk_text_draw(.x = box.x, .y = box.y - 5.0f, .text = keys.items[i],
+    //hardcode
+#if defined (__WIN32)
+    int xoffset = 3;
+#else
+    int xoffset = 5;
+#endif
+    sk_text_draw(.x = box.x, .y = box.y - xoffset, .text = keys.items[i],
                  .align = "LEFT", .font_size = font_size,
                  .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.32f));
     cursor_x += box.w + spacing;
