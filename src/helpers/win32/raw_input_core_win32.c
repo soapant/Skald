@@ -65,7 +65,6 @@ void win32_poll_global_keys(void) {
     ev.repeat = false;
     input_state_update(vk, down, mods, down ? win32_key_hint(vk, mods) : 0);
     global_key_push(&ev);
-    remap_should_swallow_vk(vk, down ? 1 : 0);
     if (down) {
       Platform_DismissIndefiniteMessage();
       hotkey_process(vk, mods);
@@ -275,6 +274,7 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
           }
         }
         if (widget_key_capture_active()) {
+          remap_update_phys(_vk, _isDown ? 1 : 0);
           if (_isUp) {
             input_state_release_key(_vk);
             global_key_push(&_gev);
