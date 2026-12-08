@@ -1372,6 +1372,57 @@ static bool cc_calc_build_label(const char *filter) {
   return true;
 }
 
+static char cc_terminal_label[512];
+static char cc_terminal_cmd[512];
+
+static bool cc_terminal_command_from_filter(const char *filter, char *out,
+                                            size_t cap) {
+  const char *p = filter;
+  while (isspace((unsigned char)*p))
+    p++;
+  if (*p != '!')
+    return false;
+  p++;
+  char trimmed[512];
+  cc_trim_copy(p, trimmed, sizeof(trimmed));
+  if (!trimmed[0])
+    return false;
+  cc_copy(out, cap, trimmed);
+  return true;
+}
+
+static bool cc_run_terminal_entry(void) {
+  sk_terminal_run_and_open(cc_staged_payload);
+  return true;
+}
+
+static bool cc_run_terminal_filter(PromptState *state) {
+  char cmd[512];
+  if (!state || !state->eb ||
+      !cc_terminal_command_from_filter(state->eb->filter, cmd, sizeof(cmd)))
+    return false;
+  sk_terminal_run_and_open(cmd);
+  return true;
+}
+
+static bool cc_build_terminal_entry(const char *filter) {
+  if (!filter ||
+      !cc_terminal_command_from_filter(filter, cc_terminal_cmd,
+                                       sizeof(cc_terminal_cmd)))
+    return false;
+  snprintf(cc_terminal_label, sizeof(cc_terminal_label), "%s (terminal)",
+           filter);
+  CcEntry *e = cc_entry_new();
+  if (!e)
+    return false;
+  cc_copy(e->label, sizeof(e->label), cc_terminal_label);
+  cc_copy(e->type, sizeof(e->type), "Terminal");
+  e->payload = cc_terminal_cmd;
+  e->on_enter = cc_run_terminal_entry;
+  e->on_ctrl_enter = cc_run_terminal_entry;
+  return true;
+}
+
 static const char *cc_names[MAX_VISIBLE_ITEMS + 1];
 static bool cc_disp_selectable[MAX_VISIBLE_ITEMS + 1];
 static bool cc_disp_header[MAX_VISIBLE_ITEMS + 1];
@@ -1503,6 +1554,14 @@ static void cc_launcher_refresh(PromptState *state) {
   if (n < MAX_VISIBLE_ITEMS &&
       cc_calc_build_label(state->eb ? state->eb->filter : "")) {
     cc_names[n] = cc_calc_label;
+    cc_disp_selectable[n] = true;
+    cc_disp_header[n] = false;
+    cc_disp_rank[n] = 5;
+    n++;
+  }
+  if (n < MAX_VISIBLE_ITEMS &&
+      cc_build_terminal_entry(state->eb ? state->eb->filter : "")) {
+    cc_names[n] = cc_terminal_label;
     cc_disp_selectable[n] = true;
     cc_disp_header[n] = false;
     cc_disp_rank[n] = 5;
@@ -1835,12 +1894,16 @@ static bool cc_launcher_enter(PromptState *state) {
       return cc_run_pending();
     return true;
   }
+  if (cc_run_terminal_filter(state))
+    return true;
   sk_browser_search(state->eb->filter);
   return true;
 }
 
 static bool cc_launcher_enter_with(PromptState *state, CcRunMode mode) {
   if (!sk_listbox_has_selection(state->lb)) {
+    if (cc_run_terminal_filter(state))
+      return true;
     sk_browser_search(state->eb->filter);
     return true;
   }
