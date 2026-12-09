@@ -20,6 +20,15 @@ static int win32_key_mods(void) {
   return mods;
 }
 
+static bool win32_skald_foreground(void) {
+  HWND fg = GetForegroundWindow();
+  if (!fg)
+    return false;
+  DWORD pid = 0;
+  GetWindowThreadProcessId(fg, &pid);
+  return pid == GetCurrentProcessId();
+}
+
 static int win32_key_hint(int vk, int mods) {
   if (vk == 0x20)
     return ' ';
@@ -63,7 +72,6 @@ void win32_poll_global_keys(void) {
     ev.mods = mods;
     ev.down = down;
     ev.repeat = false;
-    input_state_update(vk, down, mods, down ? win32_key_hint(vk, mods) : 0);
     global_key_push(&ev);
     if (down) {
       Platform_DismissIndefiniteMessage();
@@ -260,17 +268,22 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
         unsigned long long now_ms = GetTickCount64();
         {
           int _hint = _isDown ? win32_key_hint(_vk, _gev.mods) : 0;
+          bool _ui_key =
+              widget_key_capture_active() ||
+              (is_popup_active(WH_NULL) && win32_skald_foreground());
           if (_isDown) {
             if (widget_key_capture_active() || !s_key_is_down[_vk & 0xFF] ||
                 (now_ms - s_last_keydown_ms[_vk & 0xFF]) >=
                     (unsigned long long)HotkeyRepeatDelayMs) {
               s_key_is_down[_vk & 0xFF] = true;
               s_last_keydown_ms[_vk & 0xFF] = now_ms;
-              input_state_update(_vk, true, _gev.mods, _hint);
+              if (_ui_key)
+                input_state_update(_vk, true, _gev.mods, _hint);
             }
           } else {
             s_key_is_down[_vk & 0xFF] = false;
-            input_state_update(_vk, false, _gev.mods, 0);
+            if (_ui_key || input_is_key_down(_vk))
+              input_state_update(_vk, false, _gev.mods, 0);
           }
         }
         if (widget_key_capture_active()) {
