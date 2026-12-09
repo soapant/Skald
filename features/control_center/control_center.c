@@ -2140,9 +2140,15 @@ static void cc_hotkey_capture_render(PromptState *state) {
                .color = cc_flashing ? CC_TYPE_COLOR
                                     : sk_color_lerp(COLOR_BG, SK_BLACK, 0.12f),
                .filled = true);
+// you get the point
+#if defined(__WIN32)
+  int yoffset = 5;
+#else
+  int yoffset = 0;
+#endif
 
   if (preview[0] || cc_flashing)
-    sk_text_draw(.x = 27, .y = state->height / 2 + 3,
+    sk_text_draw(.x = 27, .y = state->height / 2 + yoffset,
                  .text = preview[0] ? preview : cc_captured_hotkey,
                  .font_size = 22,
                  .color = cc_flashing ? SK_DARK_GREEN : SK_GRAY,
