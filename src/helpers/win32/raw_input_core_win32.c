@@ -296,7 +296,8 @@ LRESULT CALLBACK win32_handle_global_key(int nCode, WPARAM wParam,
           }
           return 1;
         }
-        if (_vk == VK_ESCAPE && input_key_is_window_escape(_vk)) {
+        if (_vk == VK_ESCAPE && win32_skald_foreground() &&
+            input_key_is_window_escape(_vk)) {
           if (_isDown) {
             PromptState *ps = prompt_popup_get_top_prompt_state();
             if (ps) {
