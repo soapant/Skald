@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/window_manager.h"
 #include "helpers/helpers_misc.h"
 #include "platform/platform.h"
 
@@ -73,6 +74,9 @@ void ctx_set_selection_complete(bool value) {
 }
 
 const PromptCallbacks *ctx_prompt_callbacks(void) {
+  PromptState *top = prompt_popup_get_top_prompt_state();
+  if (top && top->callbacks)
+    return top->callbacks;
   CTX_LOCK();
   const PromptCallbacks *callbacks = ctx.window.prompt_callbacks;
   CTX_UNLOCK();

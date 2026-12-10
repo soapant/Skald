@@ -42,6 +42,7 @@
   X(bool, WindowTitleText, false)                                              \
   X(bool, CloseOnLossOfFocus, false)                                           \
   X(bool, AllowWindowOverride, false)                                          \
+  X(bool, AllowMultiplePromptWindows, false)                                   \
   X(ColorRef, COLOR_BG, RGB(13, 13, 17))                                       \
   X(ColorRef, COLOR_TEXT, RGB(226, 230, 236))                                  \
   X(ColorRef, COLOR_SELECTION_HIGHLIGHT, RGB(3, 3, 3))                         \

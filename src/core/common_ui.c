@@ -693,6 +693,8 @@ void prompt_process_pending_subwindow(void) {
   Platform_PromptFlushDisplay(wm);
 }
 
+static int prompt_run_depth;
+
 char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
   SkaldContext *_ctx = SkaldContext_Get();
   if (_ctx)
@@ -717,9 +719,17 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
     (void)prompt_popup_create(wm, &heap_spec);
     return NULL;
   }
+  if (prompt_run_depth > 0 && AllowMultiplePromptWindows) {
+    Popup *extra = prompt_popup_create(wm, spec);
+    if (extra && extra->vtable && extra->vtable->on_render)
+      extra->vtable->on_render(extra);
+    Platform_PromptFlushDisplay(wm);
+    return NULL;
+  }
   const Popup *popup = prompt_popup_create(wm, spec);
   if (!popup)
     return NULL;
+  prompt_run_depth++;
   long long last_tick = 0;
   int last_mx = 0, last_my = 0;
   int last_btn = -1;
@@ -779,6 +789,7 @@ char *prompt_user_run(WindowManager *wm, const PromptSpec *spec) {
         window_manager_pop_popup(wm);
     }
   }
+  prompt_run_depth--;
   Platform_PromptFlushDisplay(wm);
   SkaldContext *_c = SkaldContext_Get();
   return _c->window.output_buffer[0] ? _c->window.output_buffer : NULL;

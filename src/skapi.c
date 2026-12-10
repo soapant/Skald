@@ -4235,8 +4235,16 @@ void ski_prompt(const SkPromptSpec *spec) {
     return;
   }
   WindowManager *wm = window_manager_get();
-  if (AllowWindowOverride && wm && wm->popup_count > 0 && spec &&
-      !spec->subwindow && (!ctx || !ctx->window.window_override_in_progress)) {
+  if (AllowWindowOverride && AllowMultiplePromptWindows) {
+    static bool warned = false;
+    if (!warned) {
+      warned = true;
+      log_error("AllowWindowOverride and AllowMultiplePromptWindows are both "
+                "enabled; ignoring AllowWindowOverride");
+    }
+  } else if (AllowWindowOverride && wm && wm->popup_count > 0 && spec &&
+             !spec->subwindow &&
+             (!ctx || !ctx->window.window_override_in_progress)) {
     if (ctx)
       ctx->window.window_override_in_progress = true;
     while (wm->popup_count > 0)

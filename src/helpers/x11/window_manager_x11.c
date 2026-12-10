@@ -220,6 +220,19 @@ static void x11_process_xevent(Display *dpy, XEvent *ev, WindowManager *wm) {
       if (wm->popup_count > 1 &&
           !window_manager_is_point_in_top_popup(wm, ev->xbutton.x_root,
                                                 ev->xbutton.y_root)) {
+        if (AllowMultiplePromptWindows) {
+          Popup *hit = prompt_popup_at(wm, ev->xbutton.x_root,
+                                       ev->xbutton.y_root);
+          if (hit && hit != top) {
+            window_manager_raise_popup(wm, hit);
+            XRaiseWindow(dpy, (Window)WH_TO_XID(hit->handle));
+            XSetInputFocus(dpy, (Window)WH_TO_XID(hit->handle), RevertToParent,
+                           CurrentTime);
+            ui_request_popup_repaint();
+            XFlush(dpy);
+            return;
+          }
+        }
         window_manager_pop_popup(wm);
         ui_request_popup_repaint();
         XFlush(dpy);

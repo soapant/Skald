@@ -119,38 +119,19 @@ static void prompt_popup_on_show(Popup *self) {
   if (!wm->ctx)
     wm->ctx = ctx2;
   data->saved_callbacks = ctx2->window.prompt_callbacks;
-  if (data->saved_callbacks)
-    data->state_callbacks = *data->saved_callbacks;
-  else
-    memset(&data->state_callbacks, 0, sizeof(data->state_callbacks));
-  data->state_callbacks.refresh =
-      data->spec.refresh ? data->spec.refresh : data->saved_callbacks->refresh;
-  data->state_callbacks.enter =
-      data->spec.enter ? data->spec.enter : data->saved_callbacks->enter;
-  data->state_callbacks.ctrl_enter = data->spec.ctrl_enter
-                                         ? data->spec.ctrl_enter
-                                         : data->saved_callbacks->ctrl_enter;
-  data->state_callbacks.shift_enter = data->spec.shift_enter
-                                          ? data->spec.shift_enter
-                                          : data->saved_callbacks->shift_enter;
-  data->state_callbacks.ctrl_shift_enter =
-      data->spec.ctrl_shift_enter ? data->spec.ctrl_shift_enter
-                                  : data->saved_callbacks->ctrl_shift_enter;
-  data->state_callbacks.ctrl_alt_enter =
-      data->spec.ctrl_alt_enter ? data->spec.ctrl_alt_enter
-                                : data->saved_callbacks->ctrl_alt_enter;
-  data->state_callbacks.shift_alt_enter =
-      data->spec.shift_alt_enter ? data->spec.shift_alt_enter
-                                 : data->saved_callbacks->shift_alt_enter;
-  data->state_callbacks.render =
-      data->spec.render ? data->spec.render : data->saved_callbacks->render;
+  memset(&data->state_callbacks, 0, sizeof(data->state_callbacks));
+  data->state_callbacks.refresh = data->spec.refresh;
+  data->state_callbacks.enter = data->spec.enter;
+  data->state_callbacks.ctrl_enter = data->spec.ctrl_enter;
+  data->state_callbacks.shift_enter = data->spec.shift_enter;
+  data->state_callbacks.ctrl_shift_enter = data->spec.ctrl_shift_enter;
+  data->state_callbacks.ctrl_alt_enter = data->spec.ctrl_alt_enter;
+  data->state_callbacks.shift_alt_enter = data->spec.shift_alt_enter;
+  data->state_callbacks.render = data->spec.render;
   data->state->callbacks = &data->state_callbacks;
-  data->state_callbacks.edit =
-      data->spec.edit ? data->spec.edit : data->saved_callbacks->edit;
-  data->state_callbacks.filter =
-      data->spec.filter ? data->spec.filter : data->saved_callbacks->filter;
-  data->state_callbacks.help =
-      data->spec.help ? data->spec.help : data->saved_callbacks->help;
+  data->state_callbacks.edit = data->spec.edit;
+  data->state_callbacks.filter = data->spec.filter;
+  data->state_callbacks.help = data->spec.help;
   ctx2->window.prompt_callbacks = &data->state_callbacks;
   window_set_current_feature(title);
   ctx2->window.title = title;
@@ -523,6 +504,23 @@ Popup *prompt_popup_find_popup_by_handle(WindowHandle handle) {
   if (WH_EQUALS(handle, WH_NULL))
     return NULL;
   return prompt_find_popup(prompt_handle_matches, &handle);
+}
+
+Popup *prompt_popup_at(WindowManager *wm, int root_x, int root_y) {
+  if (!wm)
+    return NULL;
+  for (int i = wm->popup_count - 1; i >= 0; i--) {
+    Popup *p = wm->popups[i];
+    if (!p || p->type != POPUP_PROMPT)
+      continue;
+    int x = 0, y = 0, w = 0, h = 0;
+    if (!prompt_popup_get_bounds(
+            &(PromptPopupGetBounds){.p = p, .x = &x, .y = &y, .w = &w, .h = &h}))
+      continue;
+    if (root_x >= x && root_x <= x + w && root_y >= y && root_y <= y + h)
+      return p;
+  }
+  return NULL;
 }
 
 PromptState *prompt_popup_get_top_prompt_state(void) {

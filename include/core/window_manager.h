@@ -57,6 +57,7 @@ bool window_manager_is_running(const WindowManager *wm);
 void window_manager_set_running(WindowManager *wm, bool running);
 Popup *window_manager_push_popup(WindowManager *wm, Popup *popup);
 void window_manager_pop_popup(WindowManager *wm);
+void window_manager_raise_popup(WindowManager *wm, Popup *popup);
 void window_manager_drain_selection_complete(WindowManager *wm);
 Popup *window_manager_get_top_popup(const WindowManager *wm);
 bool window_manager_is_feature_window_open(const WindowManager *wm,
@@ -105,6 +106,7 @@ void prompt_popup_tick_resize_animation_popup(Popup *p);
 void (*prompt_popup_take_on_close(Popup *p))(void);
 PromptState *prompt_popup_find_state(const ListBox *lb);
 Popup *prompt_popup_find_popup_by_handle(WindowHandle handle);
+Popup *prompt_popup_at(WindowManager *wm, int root_x, int root_y);
 PromptState *prompt_popup_get_top_prompt_state(void);
 
 void event_bus_register(Event event, void (*cb)(void));

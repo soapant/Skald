@@ -230,6 +230,8 @@ DEFINE_CFG_BOOL(EnableBorders, "Draw prompt borders.")
 DEFINE_CFG_BOOL(WindowTitleText, "Show prompt title text.")
 DEFINE_CFG_BOOL(CloseOnLossOfFocus, "Close active prompt when focus is lost.")
 DEFINE_CFG_BOOL(AllowWindowOverride, "Allows prompts to replace one another")
+DEFINE_CFG_BOOL(AllowMultiplePromptWindows,
+                "Allows multiple prompt windows to be open at once")
 
 #define CFG_THEME_MAX 64
 
@@ -313,6 +315,7 @@ static void cfg_add_all(void) {
   cfg_add_WindowTitleText(entry);
   cfg_add_CloseOnLossOfFocus(entry);
   cfg_add_AllowWindowOverride(entry);
+  cfg_add_AllowMultiplePromptWindows(entry);
 }
 
 SKALD_FEATURE_INIT {

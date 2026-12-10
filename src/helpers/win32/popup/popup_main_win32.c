@@ -126,6 +126,14 @@ static void win32_prompt_deactivate(HWND hwnd, HWND other) {
         window_manager_pop_popup(_wm);
         return;
       }
+      if (AllowMultiplePromptWindows) {
+        Popup *hit = prompt_popup_find_popup_by_handle(WH_FROM_HWND(other));
+        if (hit) {
+          window_manager_raise_popup(_wm, hit);
+          win32_force_window_focus(hit->handle);
+          return;
+        }
+      }
       ctx_set_selection_complete(true);
     }
     return;

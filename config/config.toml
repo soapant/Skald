@@ -39,6 +39,7 @@
   WindowTitleText = false
   CloseOnLossOfFocus = false
   AllowWindowOverride = false
+  AllowMultiplePromptWindows = true
 
 [color]
   BG = "#0D0D11"

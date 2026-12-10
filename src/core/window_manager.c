@@ -161,6 +161,25 @@ void window_manager_pop_popup(WindowManager *wm) {
   feature_loader_sweep_retired();
 }
 
+void window_manager_raise_popup(WindowManager *wm, Popup *popup) {
+  if (!wm || !popup)
+    return;
+  void *lock = popup_lock();
+  int idx = -1;
+  for (int i = 0; i < wm->popup_count; i++) {
+    if (wm->popups[i] == popup) {
+      idx = i;
+      break;
+    }
+  }
+  if (idx >= 0 && idx != wm->popup_count - 1) {
+    for (int i = idx; i < wm->popup_count - 1; i++)
+      wm->popups[i] = wm->popups[i + 1];
+    wm->popups[wm->popup_count - 1] = popup;
+  }
+  popup_unlock(lock);
+}
+
 Popup *window_manager_get_top_popup(const WindowManager *wm) {
   if (!wm)
     return NULL;
@@ -259,7 +278,7 @@ void window_manager_get_prompt_bounds(int *out_x, int *out_y, int *out_w,
 char *window_manager_show_prompt(WindowManager *wm, const PromptSpec *spec) {
   if (!wm || !spec)
     return NULL;
-  if (!spec->subwindow && wm->popup_count > 0)
+  if (!spec->subwindow && wm->popup_count > 0 && !AllowMultiplePromptWindows)
     return NULL;
   SkaldContext *ctx = SkaldContext_Get();
   if (ctx) {
