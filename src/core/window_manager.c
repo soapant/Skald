@@ -135,6 +135,7 @@ void window_manager_pop_popup(WindowManager *wm) {
   }
   Popup *popup = wm->popups[--wm->popup_count];
   popup_unlock(lock);
+  input_state_clear_transient();
   SkaldContext *ctx = SkaldContext_Get();
   if (ctx)
     ctx->window.last_popup_pop_ms = Platform_GetWallClockMs();
@@ -172,12 +173,15 @@ void window_manager_raise_popup(WindowManager *wm, Popup *popup) {
       break;
     }
   }
-  if (idx >= 0 && idx != wm->popup_count - 1) {
+  bool raised = idx >= 0 && idx != wm->popup_count - 1;
+  if (raised) {
     for (int i = idx; i < wm->popup_count - 1; i++)
       wm->popups[i] = wm->popups[i + 1];
     wm->popups[wm->popup_count - 1] = popup;
   }
   popup_unlock(lock);
+  if (raised)
+    input_state_clear_transient();
 }
 
 Popup *window_manager_get_top_popup(const WindowManager *wm) {

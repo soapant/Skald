@@ -226,6 +226,15 @@ void global_key_clear(void) {
   GKEY_UNLOCK();
 }
 
+void input_state_clear_transient(void) {
+  memset(pressed, 0, sizeof(pressed));
+  memset(released, 0, sizeof(released));
+  char_head = char_tail = 0;
+  GKEY_LOCK();
+  gkey_head = gkey_tail = 0;
+  GKEY_UNLOCK();
+}
+
 static unsigned long long input_now_us(void) {
   int64_t ticks = timer_now_ticks();
   int64_t freq = timer_tick_frequency();

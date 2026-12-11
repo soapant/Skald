@@ -25,6 +25,7 @@ void input_set_key_callback(void (*cb)(KeyEvent ev), void *owner_fn);
 void key_callback_purge_owner(const char *path_a, const char *path_b);
 void input_state_clear(void);
 void input_state_clear_queue(void);
+void input_state_clear_transient(void);
 void input_state_inhibit_mods(void);
 int input_get_pressed_key(void);
 char input_get_pressed_char(void);

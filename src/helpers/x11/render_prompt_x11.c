@@ -18,6 +18,7 @@
 #include "helpers/x11/subclasses_x11.h"
 #include "platform/platform.h"
 #include "core/draw_state.h"
+#include "core/window_manager.h"
 
 static void prompt_state_update_delta(PromptState *state) {
   long long now_ticks = Platform_TimerNowTicks();
@@ -209,7 +210,9 @@ static void prompt_render_frame(Display *dpy, Window *win, XftDraw *xd,
     draw_state_get()->suppress_separators = state->no_separators;
     editbox_registry_tick(state);
     editbox_registry_begin_frame(state);
+    prompt_popup_set_render_state(state);
     state->callbacks->render(state);
+    prompt_popup_set_render_state(NULL);
     prompt_band_commit_placed();
     focus_frame_end();
     draw_state_get()->suppress_separators = sep_prev;

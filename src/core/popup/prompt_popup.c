@@ -530,3 +530,13 @@ PromptState *prompt_popup_get_top_prompt_state(void) {
     return (PromptState *)top->user_data;
   return NULL;
 }
+
+static _Thread_local PromptState *render_prompt_state = NULL;
+
+void prompt_popup_set_render_state(PromptState *state) {
+  render_prompt_state = state;
+}
+
+PromptState *prompt_popup_get_render_state(void) {
+  return render_prompt_state;
+}

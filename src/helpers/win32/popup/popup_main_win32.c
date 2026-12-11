@@ -813,7 +813,9 @@ LRESULT CALLBACK win32_popup_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
           draw_state_get()->suppress_separators = state->no_separators;
           editbox_registry_tick(state);
           editbox_registry_begin_frame(state);
+          prompt_popup_set_render_state(state);
           state->callbacks->render(state);
+          prompt_popup_set_render_state(NULL);
           prompt_band_commit_placed();
           focus_frame_end();
           draw_state_get()->suppress_separators = sep_prev;

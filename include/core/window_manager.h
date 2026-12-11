@@ -108,6 +108,8 @@ PromptState *prompt_popup_find_state(const ListBox *lb);
 Popup *prompt_popup_find_popup_by_handle(WindowHandle handle);
 Popup *prompt_popup_at(WindowManager *wm, int root_x, int root_y);
 PromptState *prompt_popup_get_top_prompt_state(void);
+void prompt_popup_set_render_state(PromptState *state);
+PromptState *prompt_popup_get_render_state(void);
 
 void event_bus_register(Event event, void (*cb)(void));
 void event_bus_unregister(Event event, void (*cb)(void));

@@ -3400,21 +3400,45 @@ SkKey sk_hotkey_from_string(const char *str) {
   return key;
 }
 
-bool sk_key_down(int vk) { return input_is_key_down(vk); }
+static bool sk_key_input_active(void) {
+  PromptState *cur = prompt_popup_get_render_state();
+  if (!cur)
+    return true;
+  PromptState *top = prompt_popup_get_top_prompt_state();
+  return !top || cur == top;
+}
 
-bool sk_key_pressed(int vk) { return input_was_key_pressed(vk); }
+bool sk_key_down(int vk) {
+  return sk_key_input_active() && input_is_key_down(vk);
+}
 
-bool sk_key_released(int vk) { return input_was_key_released(vk); }
+bool sk_key_pressed(int vk) {
+  return sk_key_input_active() && input_was_key_pressed(vk);
+}
 
-bool sk_key_up(int vk) { return !input_is_key_down(vk); }
+bool sk_key_released(int vk) {
+  return sk_key_input_active() && input_was_key_released(vk);
+}
 
-bool sk_key_ctrl_down(void) { return key_is_ctrl_pressed(); }
+bool sk_key_up(int vk) {
+  if (!sk_key_input_active())
+    return false;
+  return !input_is_key_down(vk);
+}
 
-bool sk_key_shift_down(void) { return key_is_shift_pressed(); }
+bool sk_key_ctrl_down(void) {
+  return sk_key_input_active() && key_is_ctrl_pressed();
+}
 
-bool sk_key_alt_down(void) { return key_is_alt_pressed(); }
+bool sk_key_shift_down(void) {
+  return sk_key_input_active() && key_is_shift_pressed();
+}
 
-bool sk_key_super_down(void) { return key_is_super_pressed(); }
+bool sk_key_alt_down(void) { return sk_key_input_active() && key_is_alt_pressed(); }
+
+bool sk_key_super_down(void) {
+  return sk_key_input_active() && key_is_super_pressed();
+}
 
 static void (*g_key_event_cb)(SkKeyEvent ev) = NULL;
 
@@ -3436,9 +3460,13 @@ void sk_key_on_event(void (*cb)(SkKeyEvent ev)) {
   input_set_key_callback(cb ? key_event_bridge : NULL, (void *)(uintptr_t)cb);
 }
 
-int sk_key_last_pressed(void) { return input_get_pressed_key(); }
+int sk_key_last_pressed(void) {
+  return sk_key_input_active() ? input_get_pressed_key() : 0;
+}
 
-char sk_key_last_char(void) { return input_get_pressed_char(); }
+char sk_key_last_char(void) {
+  return sk_key_input_active() ? input_get_pressed_char() : 0;
+}
 
 char *sk_key_name(int vk) {
   char tmp[64];
@@ -3448,7 +3476,7 @@ char *sk_key_name(int vk) {
 }
 
 bool sk_key_poll(SkKeyEvent *out) {
-  if (!out)
+  if (!out || !sk_key_input_active())
     return false;
   KeyEvent ev;
   if (!global_key_pop(&ev))
