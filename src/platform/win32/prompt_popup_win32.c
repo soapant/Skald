@@ -152,6 +152,14 @@ void Platform_PromptPopupRender(Popup *self) {
   PromptState *state = (PromptState *)self->user_data;
   if (!state)
     return;
+  HDC cur = NULL;
+  win32_get_draw_context(&cur);
+  if (cur) {
+    HWND hwnd = WH_TO_HWND(self->handle);
+    if (hwnd && IsWindow(hwnd))
+      InvalidateRect(hwnd, NULL, FALSE);
+    return;
+  }
   if (state->callbacks->render) {
     long long now_ticks = Platform_TimerNowTicks();
     long long freq = Platform_TimerTickFrequency();
@@ -172,7 +180,9 @@ void Platform_PromptPopupRender(Popup *self) {
     editbox_registry_register_focus(state);
     editbox_registry_tick(state);
     editbox_registry_begin_frame(state);
+    prompt_popup_set_render_state(state);
     state->callbacks->render(state);
+    prompt_popup_set_render_state(NULL);
     prompt_band_commit_placed();
     focus_frame_end();
     draw_state_get()->suppress_separators = sep_prev;
