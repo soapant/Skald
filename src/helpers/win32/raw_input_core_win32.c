@@ -85,19 +85,67 @@ void win32_poll_global_keys(void) {
   }
 }
 
-void win32_register_raw_mouse(HWND hwnd) {
-  if (!hwnd || !IsWindow(hwnd)) {
-    return;
+static HANDLE s_input_thread = NULL;
+static DWORD s_input_thread_id = 0;
+
+static LRESULT CALLBACK win32_raw_input_proc(HWND hwnd, UINT msg, WPARAM wParam,
+                                             LPARAM lParam) {
+  if (msg == WM_INPUT) {
+    win32_handle_raw_mouse_input(lParam);
+    return 0;
   }
+  return DefWindowProcA(hwnd, msg, wParam, lParam);
+}
+
+static DWORD WINAPI win32_input_thread_main(LPVOID arg) {
+  (void)arg;
+  WNDCLASSA wc;
+  memset(&wc, 0, sizeof(wc));
+  wc.lpfnWndProc = win32_raw_input_proc;
+  wc.hInstance = GetModuleHandle(NULL);
+  wc.lpszClassName = "SkaldRawInput";
+  RegisterClassA(&wc);
+  HWND hwnd = CreateWindowExA(0, "SkaldRawInput", NULL, 0, 0, 0, 0, 0,
+                             HWND_MESSAGE, NULL, wc.hInstance, NULL);
+  if (!hwnd)
+    return 0;
   RAWINPUTDEVICE rid;
   memset(&rid, 0, sizeof(rid));
   rid.usUsagePage = 0x01;
   rid.usUsage = 0x02;
   rid.dwFlags = RIDEV_INPUTSINK;
   rid.hwndTarget = hwnd;
-  if (!RegisterRawInputDevices(&rid, 1, sizeof(rid))) {
+  if (!RegisterRawInputDevices(&rid, 1, sizeof(rid)))
     log_warn("RegisterRawInputDevices failed err=%lu", GetLastError());
+  MSG msg;
+  while (GetMessageA(&msg, NULL, 0, 0) > 0) {
+    TranslateMessage(&msg);
+    DispatchMessageA(&msg);
   }
+  DestroyWindow(hwnd);
+  return 0;
+}
+
+bool win32_register_raw_mouse(void) {
+  if (s_input_thread)
+    return true;
+  s_input_thread = CreateThread(NULL, 0, win32_input_thread_main, NULL, 0,
+                                &s_input_thread_id);
+  if (!s_input_thread) {
+    log_warn("raw input thread failed to start err=%lu", GetLastError());
+    return false;
+  }
+  return true;
+}
+
+void win32_unregister_raw_mouse(void) {
+  if (!s_input_thread)
+    return;
+  PostThreadMessageA(s_input_thread_id, WM_QUIT, 0, 0);
+  WaitForSingleObject(s_input_thread, 2000);
+  CloseHandle(s_input_thread);
+  s_input_thread = NULL;
+  s_input_thread_id = 0;
 }
 
 void win32_handle_raw_mouse_input(LPARAM lParam) {
@@ -158,41 +206,8 @@ void win32_handle_raw_mouse_input(LPARAM lParam) {
   mev.repeat = false;
 
   if (is_btn) {
-    bool was_down = input_mouse_state_down(btn);
-    if (down && was_down) {
-      input_update_mouse_button(btn, false);
-      MouseEvent rev;
-      memset(&rev, 0, sizeof(rev));
-      rev.button = btn;
-      rev.x = mev.x;
-      rev.y = mev.y;
-      rev.down = false;
-      rev.repeat = false;
-      global_mouse_push(&rev);
-    }
-    input_update_mouse_button(btn, down);
-    if (!down && btn > 0 && btn <= MOUSE_BTN_MAX) {
-      hotkey_key_up(MOUSE_VK(btn));
-    }
-    mev.button = btn;
-    mev.down = down;
-    if (GetKeyState(VK_CONTROL) & 0x8000)
-      mev.mods |= HOTKEY_MOD_CTRL;
-    if (GetKeyState(VK_MENU) & 0x8000)
-      mev.mods |= HOTKEY_MOD_ALT;
-    if (GetKeyState(VK_SHIFT) & 0x8000)
-      mev.mods |= HOTKEY_MOD_SHIFT;
-    global_mouse_push(&mev);
-    if (down && btn <= MOUSE_BTN_MAX) {
-      static unsigned long long s_last_fire[MOUSE_BTN_MAX + 1] = {0};
-      unsigned long long now = GetTickCount64();
-      bool rising = !was_down;
-      bool stale = (now - s_last_fire[btn]) > 200;
-      if (rising || stale) {
-        s_last_fire[btn] = now;
-        hotkey_process(MOUSE_VK(btn), mev.mods);
-      }
-    }
+    (void)btn;
+    (void)down;
   } else {
     static int s_last_mx = -1;
     static int s_last_my = -1;
@@ -212,20 +227,85 @@ void win32_handle_raw_mouse_input(LPARAM lParam) {
 LRESULT CALLBACK win32_handle_global_mouse(int nCode, WPARAM wParam,
                                           LPARAM lParam) {
   const MSLLHOOKSTRUCT *info = (const MSLLHOOKSTRUCT *)lParam;
-  if (nCode == HC_ACTION && info && !(info->flags & LLMHF_INJECTED) &&
-      widget_key_capture_active()) {
-    switch (wParam) {
-    case WM_LBUTTONDOWN:
-    case WM_LBUTTONUP:
-    case WM_RBUTTONDOWN:
-    case WM_RBUTTONUP:
-    case WM_MBUTTONDOWN:
-    case WM_MBUTTONUP:
-    case WM_XBUTTONDOWN:
-    case WM_XBUTTONUP:
-      return 1;
+  if (nCode != HC_ACTION || !info)
+    return CallNextHookEx(NULL, nCode, wParam, lParam);
+
+  bool is_btn_msg = false;
+  int btn = 0;
+  bool down = false;
+  switch (wParam) {
+  case WM_LBUTTONDOWN:
+    btn = MOUSE_BTN_LEFT;
+    down = true;
+    is_btn_msg = true;
+    break;
+  case WM_LBUTTONUP:
+    btn = MOUSE_BTN_LEFT;
+    is_btn_msg = true;
+    break;
+  case WM_RBUTTONDOWN:
+    btn = MOUSE_BTN_RIGHT;
+    down = true;
+    is_btn_msg = true;
+    break;
+  case WM_RBUTTONUP:
+    btn = MOUSE_BTN_RIGHT;
+    is_btn_msg = true;
+    break;
+  case WM_MBUTTONDOWN:
+    btn = MOUSE_BTN_MIDDLE;
+    down = true;
+    is_btn_msg = true;
+    break;
+  case WM_MBUTTONUP:
+    btn = MOUSE_BTN_MIDDLE;
+    is_btn_msg = true;
+    break;
+  case WM_XBUTTONDOWN:
+  case WM_XBUTTONUP:
+    is_btn_msg = true;
+    break;
+  }
+
+  if (info->flags & LLMHF_INJECTED)
+    return CallNextHookEx(NULL, nCode, wParam, lParam);
+
+  if (btn) {
+    bool was_down = input_mouse_state_down(btn);
+    if (down && was_down) {
+      input_update_mouse_button(btn, false);
+      MouseEvent rev;
+      memset(&rev, 0, sizeof(rev));
+      rev.button = btn;
+      rev.x = (int)info->pt.x;
+      rev.y = (int)info->pt.y;
+      global_mouse_push(&rev);
+    }
+    input_update_mouse_button(btn, down);
+    if (!down && btn > 0 && btn <= MOUSE_BTN_MAX)
+      hotkey_key_up(MOUSE_VK(btn));
+    MouseEvent mev;
+    memset(&mev, 0, sizeof(mev));
+    mev.x = (int)info->pt.x;
+    mev.y = (int)info->pt.y;
+    mev.button = btn;
+    mev.down = down;
+    mev.mods = win32_key_mods();
+    global_mouse_push(&mev);
+    if (down && btn <= MOUSE_BTN_MAX) {
+      static unsigned long long s_last_fire[MOUSE_BTN_MAX + 1] = {0};
+      unsigned long long now = GetTickCount64();
+      bool rising = !was_down;
+      bool stale = (now - s_last_fire[btn]) > 200;
+      if (rising || stale) {
+        s_last_fire[btn] = now;
+        hotkey_process(MOUSE_VK(btn), mev.mods);
+      }
     }
   }
+
+  if (is_btn_msg && widget_key_capture_active())
+    return 1;
   return CallNextHookEx(NULL, nCode, wParam, lParam);
 }
 

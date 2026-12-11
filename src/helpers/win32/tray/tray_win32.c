@@ -53,11 +53,6 @@ LRESULT CALLBACK win32_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam,
     break;
   }
 
-  case WM_INPUT: {
-    win32_handle_raw_mouse_input(lParam);
-    break;
-  }
-
   case WM_TRAYICON: {
     if (lParam == WM_RBUTTONUP) {
       POINT pt;

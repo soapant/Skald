@@ -23,7 +23,8 @@ LRESULT CALLBACK win32_handle_global_mouse(int nCode, WPARAM wParam,
 
 void win32_poll_global_keys(void);
 
-void win32_register_raw_mouse(HWND hwnd);
+bool win32_register_raw_mouse(void);
+void win32_unregister_raw_mouse(void);
 void win32_handle_raw_mouse_input(LPARAM lParam);
 
 #endif

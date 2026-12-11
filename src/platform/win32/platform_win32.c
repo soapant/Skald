@@ -1306,7 +1306,7 @@ void Platform_InitUI(void) {
              (void *)s_win32_keyboard_hook);
   }
 
-  win32_register_raw_mouse(WH_TO_HWND(s_tray_wnd));
+  win32_register_raw_mouse();
   win32_mouse_hook_install();
 
   FontHandle warm = Platform_CreateFont(FontSize, UsedFont);
@@ -1326,6 +1326,7 @@ void Platform_ShutdownUI(void) {
     s_win32_keyboard_hook = NULL;
   }
   win32_mouse_hook_uninstall();
+  win32_unregister_raw_mouse();
   if (g_gdiplusToken != 0) {
     GdiplusShutdown(g_gdiplusToken);
   }
@@ -2293,7 +2294,28 @@ void Platform_SleepSeconds(double seconds) {
   double ms = seconds * 1000.0;
   if (ms > (double)0xFFFFFFFF)
     ms = (double)0xFFFFFFFF;
-  Sleep((DWORD)ms);
+  DWORD total = (DWORD)ms;
+  if (!win32_is_main_thread()) {
+    Sleep(total);
+    return;
+  }
+  DWORD end = GetTickCount() + total;
+  MSG msg;
+  for (;;) {
+    DWORD now = GetTickCount();
+    if ((long)(end - now) <= 0)
+      break;
+    MsgWaitForMultipleObjectsEx(0, NULL, end - now, QS_ALLINPUT,
+                               MWMO_INPUTAVAILABLE);
+    while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
+      if (msg.message == WM_QUIT) {
+        PostQuitMessage((int)msg.wParam);
+        return;
+      }
+      TranslateMessage(&msg);
+      DispatchMessageA(&msg);
+    }
+  }
 }
 
 bool Platform_PlaceEditbox(const EditSpec *spec) {
