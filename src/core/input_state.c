@@ -16,6 +16,7 @@
 static bool down_map[256] = {0};
 static bool pressed[256] = {0};
 static bool released[256] = {0};
+static bool suppressed[256] = {0};
 static void (*key_cb)(KeyEvent ev) = NULL;
 static OwnerTag cb_tag = {0};
 static char char_queue[32] = {0};
@@ -79,6 +80,14 @@ void input_state_update(int vk, bool down, int mods, int char_hint) {
   if (widget_key_capture_push(vk, mods, down, false)) {
     if (!down)
       input_state_release_key(vk);
+    return;
+  }
+  if (suppressed[nv]) {
+    down_map[nv] = down;
+    pressed[nv] = false;
+    released[nv] = false;
+    if (!down)
+      suppressed[nv] = false;
     return;
   }
   if (input_key_is_window_escape(vk))
@@ -224,6 +233,15 @@ void global_key_clear(void) {
   gkey_head = gkey_tail = 0;
   gkey_dropped = 0;
   GKEY_UNLOCK();
+}
+
+void input_state_suppress_key(int vk) {
+  int nv = norm_vk(vk);
+  if (nv < 0 || nv >= 256)
+    return;
+  suppressed[nv] = true;
+  pressed[nv] = false;
+  released[nv] = false;
 }
 
 void input_state_clear_transient(void) {
