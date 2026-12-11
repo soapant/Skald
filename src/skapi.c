@@ -1341,9 +1341,11 @@ char *ski_editbox_popup(const SkEditPopupSpec *spec) {
   WindowManager *wm = window_manager_get();
   if (!wm)
     return NULL;
-  TextPromptRenderData render_data = {0};
+  TextPromptRenderData *render_data = calloc(1, sizeof(*render_data));
+  if (!render_data)
+    return NULL;
   PromptSpec pspec =
-      text_prompt_spec(&(TextPrompt){.render_data = &render_data,
+      text_prompt_spec(&(TextPrompt){.render_data = render_data,
                                      .placeholder = NULL,
                                      .initial_text = initial_text,
                                      .x = x,
@@ -1358,7 +1360,14 @@ char *ski_editbox_popup(const SkEditPopupSpec *spec) {
       ctx->window.band_active = false;
     }
   }
+  bool saved_multi = atomic_load_explicit(&AllowMultiplePromptWindows,
+                                          memory_order_acquire);
+  atomic_store_explicit(&AllowMultiplePromptWindows, false,
+                        memory_order_release);
   char *r = prompt_user_run(wm, &pspec);
+  atomic_store_explicit(&AllowMultiplePromptWindows, saved_multi,
+                        memory_order_release);
+  free(render_data);
   if (r && out_index)
     *out_index = true_idx;
   if (lb && idx >= 0) {
@@ -1588,9 +1597,11 @@ char *ski_popup(const PopupSpec *spec) {
   const char *placeholder = spec->placeholder;
   if (spec->password_mode && (!placeholder || !placeholder[0]))
     placeholder = "Enter Password:";
-  TextPromptRenderData render_data = {0};
+  TextPromptRenderData *render_data = calloc(1, sizeof(*render_data));
+  if (!render_data)
+    return NULL;
   PromptSpec pspec =
-      text_prompt_spec(&(TextPrompt){.render_data = &render_data,
+      text_prompt_spec(&(TextPrompt){.render_data = render_data,
                                      .placeholder = placeholder,
                                      .initial_text = NULL,
                                      .x = spec->x,
@@ -1598,7 +1609,14 @@ char *ski_popup(const PopupSpec *spec) {
                                      .w = spec->w ? spec->w : 600,
                                      .h = spec->h ? spec->h : 70});
   pspec.password_mode = spec->password_mode;
+  bool saved_multi = atomic_load_explicit(&AllowMultiplePromptWindows,
+                                          memory_order_acquire);
+  atomic_store_explicit(&AllowMultiplePromptWindows, false,
+                        memory_order_release);
   char *r = window_manager_show_prompt(wm, &pspec);
+  atomic_store_explicit(&AllowMultiplePromptWindows, saved_multi,
+                        memory_order_release);
+  free(render_data);
   return r ? strdup(r) : NULL;
 }
 
