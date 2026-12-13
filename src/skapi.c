@@ -1630,7 +1630,8 @@ bool ski_text_draw(const SkTextSpec *spec) {
     return false;
   if (capture_text(real_text))
     return true;
-  ColorRef col = spec->color == COLOR_AUTO ? COLOR_TEXT : spec->color;
+  ColorRef col = (spec->color == COLOR_AUTO || spec->color == 0) ? COLOR_TEXT
+                                                                : spec->color;
   int draw_x = spec->x - (spec->no_hscroll ? 0 : listbox_get_row_h_scroll());
   int draw_y = spec->y;
   if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
