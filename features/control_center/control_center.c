@@ -980,6 +980,330 @@ static void cc_format_number(double num, char *out, size_t cap) {
     snprintf(out, cap, "%.12g", num);
 }
 
+static int cc_split_ints(const char *s, int *out, int max) {
+  int n = 0;
+  const char *p = s;
+  while (*p && n < max) {
+    while (*p == ' ' || *p == ',')
+      p++;
+    if (!*p)
+      break;
+    char *end = NULL;
+    long v = strtol(p, &end, 10);
+    if (end == p)
+      return -1;
+    out[n++] = (int)v;
+    p = end;
+  }
+  return n;
+}
+
+static int cc_split_doubles(const char *s, double *out, int max) {
+  int n = 0;
+  const char *p = s;
+  while (*p && n < max) {
+    while (*p == ' ' || *p == ',')
+      p++;
+    if (!*p)
+      break;
+    char *end = NULL;
+    double v = strtod(p, &end);
+    if (end == p)
+      return -1;
+    if (*end == '%')
+      end++;
+    out[n++] = v;
+    p = end;
+  }
+  return n;
+}
+
+static bool cc_hex_components(const char *hex, int *r, int *g, int *b, int *a) {
+  if (!hex)
+    return false;
+  if (hex[0] == '#')
+    hex++;
+  else if (hex[0] == '0' && (hex[1] == 'x' || hex[1] == 'X'))
+    hex += 2;
+  size_t n = strlen(hex);
+  for (size_t i = 0; i < n; i++)
+    if (!isxdigit((unsigned char)hex[i]))
+      return false;
+  if (n == 3 || n == 4) {
+    int v[4] = {0, 0, 0, 255};
+    for (size_t i = 0; i < n; i++) {
+      int d = isdigit((unsigned char)hex[i])
+                  ? hex[i] - '0'
+                  : cc_lower(hex[i]) - 'a' + 10;
+      v[i] = d * 17;
+    }
+    *r = v[0];
+    *g = v[1];
+    *b = v[2];
+    *a = n == 4 ? v[3] : 255;
+    return true;
+  }
+  if (n == 6 || n == 8) {
+    unsigned long v = strtoul(hex, NULL, 16);
+    if (n == 6) {
+      *r = (int)((v >> 16) & 0xFF);
+      *g = (int)((v >> 8) & 0xFF);
+      *b = (int)(v & 0xFF);
+      *a = 255;
+    } else {
+      *r = (int)((v >> 24) & 0xFF);
+      *g = (int)((v >> 16) & 0xFF);
+      *b = (int)((v >> 8) & 0xFF);
+      *a = (int)(v & 0xFF);
+    }
+    return true;
+  }
+  return false;
+}
+
+static void cc_hsl_to_rgb(double h, double s, double l, int *r, int *g, int *b) {
+  h = fmod(h, 360.0);
+  if (h < 0)
+    h += 360.0;
+  if (s < 0) s = 0;
+  if (s > 1) s = 1;
+  if (l < 0) l = 0;
+  if (l > 1) l = 1;
+  double c = (1 - fabs(2 * l - 1)) * s;
+  double hp = h / 60.0;
+  double x = c * (1 - fabs(fmod(hp, 2.0) - 1));
+  double r1 = 0, g1 = 0, b1 = 0;
+  if (hp < 1) { r1 = c; g1 = x; }
+  else if (hp < 2) { r1 = x; g1 = c; }
+  else if (hp < 3) { g1 = c; b1 = x; }
+  else if (hp < 4) { g1 = x; b1 = c; }
+  else if (hp < 5) { r1 = x; b1 = c; }
+  else { r1 = c; b1 = x; }
+  double m = l - c / 2.0;
+  *r = (int)((r1 + m) * 255.0 + 0.5);
+  *g = (int)((g1 + m) * 255.0 + 0.5);
+  *b = (int)((b1 + m) * 255.0 + 0.5);
+}
+
+static void cc_hsv_to_rgb(double h, double s, double v, int *r, int *g, int *b) {
+  h = fmod(h, 360.0);
+  if (h < 0)
+    h += 360.0;
+  if (s < 0) s = 0;
+  if (s > 1) s = 1;
+  if (v < 0) v = 0;
+  if (v > 1) v = 1;
+  double c = v * s;
+  double hp = h / 60.0;
+  double x = c * (1 - fabs(fmod(hp, 2.0) - 1));
+  double r1 = 0, g1 = 0, b1 = 0;
+  if (hp < 1) { r1 = c; g1 = x; }
+  else if (hp < 2) { r1 = x; g1 = c; }
+  else if (hp < 3) { g1 = c; b1 = x; }
+  else if (hp < 4) { g1 = x; b1 = c; }
+  else if (hp < 5) { r1 = x; b1 = c; }
+  else { r1 = c; b1 = x; }
+  double m = v - c;
+  *r = (int)((r1 + m) * 255.0 + 0.5);
+  *g = (int)((g1 + m) * 255.0 + 0.5);
+  *b = (int)((b1 + m) * 255.0 + 0.5);
+}
+
+static int cc_find_in_keyword(const char *s);
+
+static bool cc_color_parse_input(const char *s, int *r, int *g, int *b,
+                                int *a) {
+  char text[256];
+  cc_trim_copy(s, text, sizeof(text));
+  if (!text[0])
+    return false;
+  *r = 0;
+  *g = 0;
+  *b = 0;
+  *a = 255;
+  if (text[0] == '#')
+    return cc_hex_components(text, r, g, b, a);
+  size_t len = strlen(text);
+  const char *lp = strchr(text, '(');
+  if (!lp || len < 2 || text[len - 1] != ')') {
+    int v[4];
+    int n = cc_split_ints(text, v, 4);
+    if (n < 3 || n > 4)
+      return false;
+    if (v[0] < 0 || v[0] > 255 || v[1] < 0 || v[1] > 255 || v[2] < 0 ||
+        v[2] > 255 || (n == 4 && (v[3] < 0 || v[3] > 255)))
+      return false;
+    *r = v[0];
+    *g = v[1];
+    *b = v[2];
+    *a = n == 4 ? v[3] : 255;
+    return true;
+  }
+  size_t nl = (size_t)(lp - text);
+  if (nl == 0 || nl >= 16)
+    return false;
+  char name[16];
+  for (size_t i = 0; i < nl; i++)
+    name[i] = (char)cc_lower(text[i]);
+  name[nl] = '\0';
+  char inner[256];
+  size_t il = len - nl - 2;
+  if (il >= sizeof(inner))
+    return false;
+  memcpy(inner, lp + 1, il);
+  inner[il] = '\0';
+  if (strcmp(name, "rgb") == 0 || strcmp(name, "rgba") == 0) {
+    int v[4];
+    int n = cc_split_ints(inner, v, 4);
+    if (n < 3 || n > 4)
+      return false;
+    if (v[0] < 0 || v[0] > 255 || v[1] < 0 || v[1] > 255 || v[2] < 0 ||
+        v[2] > 255 || (n == 4 && (v[3] < 0 || v[3] > 255)))
+      return false;
+    *r = v[0];
+    *g = v[1];
+    *b = v[2];
+    *a = n == 4 ? v[3] : 255;
+    return true;
+  }
+  if (strcmp(name, "hex") == 0) {
+    char hx[64];
+    cc_trim_copy(inner, hx, sizeof(hx));
+    return cc_hex_components(hx, r, g, b, a);
+  }
+  if (strcmp(name, "hsl") == 0 || strcmp(name, "hsv") == 0 ||
+      strcmp(name, "hsb") == 0) {
+    double v[3];
+    int n = cc_split_doubles(inner, v, 3);
+    if (n < 3)
+      return false;
+    double s2 = v[1] > 1.0 ? v[1] / 100.0 : v[1];
+    double l2 = v[2] > 1.0 ? v[2] / 100.0 : v[2];
+    if (strcmp(name, "hsl") == 0)
+      cc_hsl_to_rgb(v[0], s2, l2, r, g, b);
+    else
+      cc_hsv_to_rgb(v[0], s2, l2, r, g, b);
+    return true;
+  }
+  return false;
+}
+
+static void cc_rgb_to_hsl(int r, int g, int b, double *h, double *s,
+                          double *l) {
+  double rd = r / 255.0, gd = g / 255.0, bd = b / 255.0;
+  double max = fmax(rd, fmax(gd, bd));
+  double min = fmin(rd, fmin(gd, bd));
+  double d = max - min;
+  double hh = 0, ss = 0;
+  double ll = (max + min) / 2.0;
+  if (d > 0) {
+    ss = ll > 0.5 ? d / (2.0 - max - min) : d / (max + min);
+    if (max == rd)
+      hh = fmod((gd - bd) / d + (gd < bd ? 6.0 : 0.0), 6.0);
+    else if (max == gd)
+      hh = (bd - rd) / d + 2.0;
+    else
+      hh = (rd - gd) / d + 4.0;
+    hh *= 60.0;
+  }
+  *h = hh;
+  *s = ss;
+  *l = ll;
+}
+
+static void cc_rgb_to_hsv(int r, int g, int b, double *h, double *s,
+                          double *v) {
+  double rd = r / 255.0, gd = g / 255.0, bd = b / 255.0;
+  double max = fmax(rd, fmax(gd, bd));
+  double min = fmin(rd, fmin(gd, bd));
+  double d = max - min;
+  double hh = 0;
+  if (d > 0) {
+    if (max == rd)
+      hh = fmod((gd - bd) / d + (gd < bd ? 6.0 : 0.0), 6.0);
+    else if (max == gd)
+      hh = (bd - rd) / d + 2.0;
+    else
+      hh = (rd - gd) / d + 4.0;
+    hh *= 60.0;
+  }
+  *h = hh;
+  *s = max > 0 ? d / max : 0;
+  *v = max;
+}
+
+static bool cc_color_format(const char *fmt, int r, int g, int b, int a,
+                            char *out, size_t cap) {
+  if (strcmp(fmt, "hex") == 0) {
+    if (a < 255)
+      snprintf(out, cap, "#%02X%02X%02X%02X", r, g, b, a);
+    else
+      snprintf(out, cap, "#%02X%02X%02X", r, g, b);
+    return true;
+  }
+  if (strcmp(fmt, "rgb") == 0 || strcmp(fmt, "rgba") == 0) {
+    if (a < 255)
+      snprintf(out, cap, "rgba(%d, %d, %d, %d)", r, g, b, a);
+    else
+      snprintf(out, cap, "rgb(%d, %d, %d)", r, g, b);
+    return true;
+  }
+  double h = 0, s = 0, l = 0;
+  if (strcmp(fmt, "hsl") == 0) {
+    cc_rgb_to_hsl(r, g, b, &h, &s, &l);
+    snprintf(out, cap, "hsl(%d, %d%%, %d%%)", (int)(h + 0.5),
+             (int)(s * 100.0 + 0.5), (int)(l * 100.0 + 0.5));
+    return true;
+  }
+  if (strcmp(fmt, "hsv") == 0 || strcmp(fmt, "hsb") == 0) {
+    cc_rgb_to_hsv(r, g, b, &h, &s, &l);
+    snprintf(out, cap, "%s(%d, %d%%, %d%%)", fmt, (int)(h + 0.5),
+             (int)(s * 100.0 + 0.5), (int)(l * 100.0 + 0.5));
+    return true;
+  }
+  return false;
+}
+
+static bool cc_color_result(const char *input, char *out, size_t cap) {
+  char text[256];
+  cc_trim_copy(input, text, sizeof(text));
+  if (!text[0])
+    return false;
+  int r = 0, g = 0, b = 0, a = 255;
+  int in_pos = cc_find_in_keyword(text);
+  if (in_pos >= 0) {
+    char left[256];
+    char target[32];
+    memcpy(left, text, (size_t)in_pos);
+    left[in_pos] = '\0';
+    cc_trim_copy(left, left, sizeof(left));
+    cc_trim_copy(text + in_pos + 3, target, sizeof(target));
+    if (!cc_color_parse_input(left, &r, &g, &b, &a))
+      return false;
+    return cc_color_format(target, r, g, b, a, out, cap);
+  }
+  if (text[0] != '#' && !strchr(text, '('))
+    return false;
+  if (!cc_color_parse_input(text, &r, &g, &b, &a))
+    return false;
+  const char *target =
+      (text[0] == '#' || sk_string_starts_with_ci(text, "hex")) ? "rgb" : "hex";
+  return cc_color_format(target, r, g, b, a, out, cap);
+}
+
+static bool cc_maybe_color(const char *s) {
+  if (!s || !s[0])
+    return false;
+  if (s[0] == '#')
+    return true;
+  static const char *const prefixes[] = {"rgb(", "rgba(", "hex(",
+                                         "hsl(", "hsv(", "hsb("};
+  for (size_t i = 0; i < ARRAY_LEN(prefixes); i++)
+    if (sk_string_starts_with_ci(s, prefixes[i]))
+      return true;
+  return false;
+}
+
 #define CC_MAX_DEPTH 48
 
 typedef struct {
@@ -1304,6 +1628,9 @@ static bool cc_calc_result(const char *input, char *out, size_t cap) {
   if (!text[0])
     return false;
 
+  if (cc_color_result(text, out, cap))
+    return true;
+
   bool ok = false;
   char formatted[64];
   int in_pos = cc_find_in_keyword(text);
@@ -1361,7 +1688,7 @@ static bool cc_calc_build_label(const char *filter) {
       has_digit = true;
       break;
     }
-  if (!has_digit)
+  if (!has_digit && !cc_maybe_color(trimmed))
     return false;
   char value[128];
   if (!cc_calc_result(trimmed, value, sizeof(value)))
@@ -1871,15 +2198,17 @@ static void cc_launcher_render(PromptState *state) {
 }
 
 static bool cc_copy_calc_result(const PromptState *state) {
-  if (!cc_calc_label[0] || strcmp(state->eb->filter, cc_calc_label) != 0)
+  if (!state || !state->lb || !cc_calc_label[0])
+    return false;
+  const char *sel = state->lb->selected_text;
+  if (!sel || strcmp(sel, cc_calc_label) != 0)
     return false;
   const char *eq = strchr(cc_calc_label, '=');
-  if (eq) {
-    char value[128];
-    cc_trim_copy(eq + 1, value, sizeof(value));
-    sk_clipboard_copy(value);
-  }
-  return true;
+  if (!eq)
+    return false;
+  char value[128];
+  cc_trim_copy(eq + 1, value, sizeof(value));
+  return sk_clipboard_copy(value);
 }
 
 static bool cc_launcher_enter(PromptState *state) {
