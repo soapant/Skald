@@ -1634,8 +1634,6 @@ bool ski_text_draw(const SkTextSpec *spec) {
                                                                 : spec->color;
   int draw_x = spec->x - (spec->no_hscroll ? 0 : listbox_get_row_h_scroll());
   int draw_y = spec->y;
-  if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
-    draw_y += 3;
   const char *align = spec->align && string_contains_ci(spec->align, "RIGHT")
                           ? "RIGHT"
                           : "LEFT";
@@ -2582,8 +2580,6 @@ SkRect ski_text_bounds(const SkTextBoundsSpec *spec) {
   else
     r.x = base - w / 2;
   r.y = spec->y;
-  if (draw_state_get()->listbox_rows && draw_state_get()->win32_listbox_surface)
-    r.y += 3;
   r.w = w;
   r.h = h;
   return r;
@@ -2607,6 +2603,15 @@ SkSize sk_text_size(const char *text, int font_size) {
   s.w = sk_text_width(text, font_size);
   s.h = sk_text_height(font_size);
   return s;
+}
+
+SkTextMetrics sk_text_metrics(int font_size) {
+  FontMetrics m = Platform_GetFontMetrics(font_size);
+  SkTextMetrics out = {.ascent = m.ascent,
+                       .descent = m.descent,
+                       .leading = m.leading,
+                       .line_height = m.line_height};
+  return out;
 }
 
 ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t) {

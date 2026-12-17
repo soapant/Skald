@@ -64,12 +64,11 @@ void Platform_GetMonitorGeometry(int *ox, int *oy, int *ow, int *oh) {
 }
 
 void Platform_GetTextLayoutMetrics(int *line_h, int *row_h, int *list_top) {
-  int lh = FontSize;
-  int rh = prompt_row_height();
+  FontMetrics m = Platform_GetFontMetrics(FontSize);
   if (line_h)
-    *line_h = lh;
+    *line_h = m.line_height;
   if (row_h)
-    *row_h = rh;
+    *row_h = prompt_row_height();
   if (list_top)
     *list_top = prompt_list_top();
 }

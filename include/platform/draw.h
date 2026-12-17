@@ -137,6 +137,31 @@ int Platform_MeasureTextWidth(MeasureTextWidth spec);
 bool Platform_DrawTextLine(DrawTextLine spec);
 
 void Platform_GetTextLayoutMetrics(int *line_h, int *row_h, int *list_top);
+
+typedef struct {
+  int ascent;
+  int descent;
+  int leading;
+  int line_height;
+} FontMetrics;
+
+FontMetrics Platform_GetFontMetrics(int font_size);
 int Platform_GetTextLineHeight(int font_size);
+
+static inline FontMetrics Platform_FontMetricsMake(int ascent, int descent,
+                                                   int leading) {
+  FontMetrics m;
+  m.ascent = ascent > 0 ? ascent : 0;
+  m.descent = descent > 0 ? descent : 0;
+  m.leading = leading > 0 ? leading : 0;
+  m.line_height = m.ascent + m.descent + m.leading;
+  return m;
+}
+
+static inline FontMetrics Platform_FontMetricsFallback(int font_size) {
+  int px = font_size > 0 ? font_size : 16;
+  int ascent = (px * 4) / 5;
+  return Platform_FontMetricsMake(ascent, px - ascent, 0);
+}
 
 #endif

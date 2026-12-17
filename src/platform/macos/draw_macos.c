@@ -1,5 +1,7 @@
 #include "platform/draw.h"
 #include "core/types/prompt.h"
+#include "core/prompt_geometry.h"
+#include "config_values.h"
 #include "helpers/helpers_misc.h"
 
 void Platform_FlushDraw(void) {}
@@ -82,14 +84,19 @@ bool Platform_DrawTextLine(DrawTextLine spec) {
 }
 
 void Platform_GetTextLayoutMetrics(int *line_h, int *row_h, int *list_top) {
+  FontMetrics m = Platform_GetFontMetrics(FontSize);
   if (line_h)
-    *line_h = 16;
+    *line_h = m.line_height;
   if (row_h)
-    *row_h = 20;
+    *row_h = prompt_row_height();
   if (list_top)
-    *list_top = 0;
+    *list_top = prompt_list_top();
+}
+
+FontMetrics Platform_GetFontMetrics(int font_size) {
+  return Platform_FontMetricsFallback(font_size > 0 ? font_size : FontSize);
 }
 
 int Platform_GetTextLineHeight(int font_size) {
-  return font_size > 0 ? font_size : 16;
+  return Platform_GetFontMetrics(font_size).line_height;
 }

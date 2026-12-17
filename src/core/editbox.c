@@ -207,10 +207,10 @@ void editbox_build_spec(EditboxSpec *out, const EditboxInit *in) {
 
 int editbox_caret_y(int box_top, int ascent, int descent, int font_size) {
   int line_h = ascent + descent;
-  int fs = font_size > 0 ? font_size : FontSize;
-  if (line_h <= 0 || fs <= 0)
+  if (line_h <= 0)
     return box_top;
-  return box_top + (line_h - fs) / 2 + (PROMPT_DEADCURSOR_Y / 4);
+  int caret_h = ascent > 0 ? ascent : (font_size > 0 ? font_size : FontSize);
+  return box_top + (line_h - caret_h) / 2;
 }
 
 static bool editbox_prompt_wrapped(const PromptState *state) {
@@ -352,8 +352,9 @@ static int editbox_wrap_measure(void *ctx, const char *text, int len) {
 }
 
 static int editbox_wrap_line_height(const EditboxSpec *spec) {
-  int line_h = spec->font_size + 4;
-  return line_h > 4 ? line_h : FontSize + 4;
+  int fs = spec->font_size > 0 ? spec->font_size : FontSize;
+  int line_h = Platform_GetFontMetrics(fs).line_height;
+  return line_h > 0 ? line_h : fs + 4;
 }
 
 static uint64_t editbox_wrap_key(const char *text, int len, int line_h,

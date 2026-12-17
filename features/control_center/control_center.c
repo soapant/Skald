@@ -8,11 +8,11 @@
 #include <string.h>
 
 #define CC_ITEM_TEXT_X 10
-#define CC_ITEM_TEXT_Y 2
 #define CC_ICON_GAP 8
 #define CC_TYPE_GAP 6
 #define CC_TYPE_SIZE_DELTA 2
 #define CC_HOTKEY_FONT_DELTA 6
+#define CC_CHIP_PAD_X 2
 #define CC_TYPE_LABEL "Command"
 #define CC_CALC_ROW_ICON "/calculator.png"
 #define CC_TYPE_COLOR sk_color_lerp(COLOR_TEXT, SK_BLACK, 0.92f)
@@ -1923,9 +1923,10 @@ static void cc_draw_hotkey_chip(const char *hotkey, int right_x, int y) {
   r.filled = true;
   r.radius = 4;
   r.color = CC_TYPE_COLOR;
-  r.w += 4.5f;
+  r.x -= CC_CHIP_PAD_X;
+  r.w += CC_CHIP_PAD_X * 2;
   ski_rect_draw(&r);
-  sk_text_draw(.x = right_x + 2, .y = y, .text = hotkey, .align = "RIGHT",
+  sk_text_draw(.x = right_x, .y = y, .text = hotkey, .align = "RIGHT",
                .pad = 0, .color = SK_GRAY, .font_size = font);
 }
 
@@ -1951,22 +1952,17 @@ static void cc_draw_glyph_icon(const char *text, int x, int y, int size) {
       (ch >= 'a' && ch <= 'z') ? (unsigned char)(ch - ('a' - 'A')) : ch;
   char glyph[2] = {(char)upper, '\0'};
 
-  int box_y = y;
-  int font_size = 19;
-  int text_x = 0;
-  int text_y = 0;
-  box_y = y - 1;
-  text_x = x + 4;
-  text_y = y - 6;
-
-  SkRect box = SK_RECT(x, box_y, size, size);
+  SkRect box = SK_RECT(x, y, size, size);
   box.filled = true;
   box.color = cc_glyph_color(ch);
   box.radius = 1;
 
   ski_rect_draw(&box);
 
-  sk_text_draw(.text = glyph, .x = text_x, .y = text_y, .font_size = font_size);
+  int tw = sk_text_width(glyph, size);
+  int th = sk_text_height(size);
+  sk_text_draw(.text = glyph, .x = x + (size - tw) / 2,
+               .y = y + (size - th) / 2, .font_size = size);
 }
 
 static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
@@ -1974,8 +1970,9 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   if (!ctx->selectable) {
     if (!ctx->text || !ctx->text[0])
       return;
+    int text_h = sk_text_height(FontSize);
     sk_text_draw(.x = ctx->x + CC_ITEM_TEXT_X,
-                 .y = ctx->y + ctx->h - FontSize - 16, .text = ctx->text,
+                 .y = ctx->y + (ctx->h - text_h) / 2, .text = ctx->text,
                  .align = "LEFT", .pad = 0,
                  .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.4f));
     return;
@@ -2000,22 +1997,17 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   int name_x =
       ctx->x + CC_ITEM_TEXT_X + (has_icon ? FontSize + CC_ICON_GAP : 0);
   int name_w = sk_text_width(ctx->text, FontSize);
-  // same hardcode
-#if defined(__linux__)
-  int yoffset = 3;
-#else
-  int yoffset = 1;
-#endif
+  int line_h = sk_text_height(FontSize);
+  int text_y = ctx->y + (ctx->h - line_h) / 2;
+  int icon_y = ctx->y + (ctx->h - FontSize) / 2;
   if (icon)
-    sk_image_draw(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X,
-                  .y = ctx->y + (ctx->h - FontSize) / 2 - yoffset,
+    sk_image_draw(.path = icon, .x = ctx->x + CC_ITEM_TEXT_X, .y = icon_y,
                   .w = FontSize, .h = FontSize);
 
   else if (glyph_icon)
-    cc_draw_glyph_icon(ctx->text, ctx->x + CC_ITEM_TEXT_X,
-                       ctx->y + (ctx->h - FontSize) / 2 - 1, FontSize);
-  sk_text_draw(.x = name_x, .y = ctx->y + CC_ITEM_TEXT_Y, .text = ctx->text,
-               .align = "LEFT", .pad = 0);
+    cc_draw_glyph_icon(ctx->text, ctx->x + CC_ITEM_TEXT_X, icon_y, FontSize);
+  sk_text_draw(.x = name_x, .y = text_y, .text = ctx->text, .align = "LEFT",
+               .pad = 0);
 
   int cursor = name_x + name_w + CC_TYPE_GAP;
   const char *alias = sk_alias_for(ctx->text);
@@ -2046,8 +2038,8 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
     snprintf(chip, sizeof(chip), "[%s]", alias);
     int alias_w = sk_text_width(chip, FontSize - 3);
     if (cursor + alias_w + CC_TYPE_GAP <= left_limit) {
-      sk_text_draw(.x = cursor, .y = ctx->y + CC_ITEM_TEXT_Y, .text = chip,
-                   .align = "LEFT", .color = SK_GRAY, .font_size = FontSize);
+      sk_text_draw(.x = cursor, .y = text_y, .text = chip, .align = "LEFT",
+                   .color = SK_GRAY, .font_size = FontSize);
       cursor += alias_w + CC_TYPE_GAP;
     }
   }
@@ -2059,8 +2051,9 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
       tag_size = FontSize;
     int tag_w = sk_text_width(e->type, tag_size);
     if (cursor + tag_w + CC_TYPE_GAP <= left_limit) {
-      sk_text_draw(.x = cursor,
-                   .y = ctx->y + CC_ITEM_TEXT_Y + CC_TYPE_SIZE_DELTA,
+      SkTextMetrics base_m = sk_text_metrics(FontSize);
+      SkTextMetrics tag_m = sk_text_metrics(tag_size);
+      sk_text_draw(.x = cursor, .y = text_y + (base_m.ascent - tag_m.ascent),
                    .text = e->type, .align = "LEFT", .pad = 0,
                    .font_size = tag_size, .color = CC_TYPE_COLOR);
       cursor += tag_w + CC_TYPE_GAP;
@@ -2070,9 +2063,9 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   bool far_fits = cursor + CC_TYPE_GAP <= type_x - right_w;
   int hk_right = (far_fits ? type_x - right_w - CC_TYPE_GAP : type_x) - 4;
   if (has_hotkey && cursor + CC_TYPE_GAP + hk_w <= hk_right)
-    cc_draw_hotkey_chip(hotkey, hk_right, ctx->y + 7);
+    cc_draw_hotkey_chip(hotkey, hk_right, text_y);
   if (far_fits)
-    sk_text_draw(.x = type_x, .y = ctx->y + CC_ITEM_TEXT_Y, .text = right_label,
+    sk_text_draw(.x = type_x, .y = text_y, .text = right_label,
                  .align = "RIGHT", .pad = 0, .color = CC_TYPE_COLOR);
 }
 
@@ -2084,14 +2077,7 @@ static SkRect cc_keycap_box(const char *key, float x, int y, float font_size,
   SkRect box = sk_text_bounds(.text = key, .font_size = font_size, .x = x,
                               .y = y, .align = "LEFT");
   box.radius = 6;
-  // hardcoded adjustments untill i fix internally
-#if defined(__linux__)
-  box.h -= 11.f;
-  box.y -= 0.5f;
-#else
-  box.y += 1.5f;
-  box.h -= 5.f;
-#endif
+  box.y -= 4;
   if (box.w < 15.0f) {
     box.w = 15.0f;
     box.radius = narrow_radius;
@@ -2144,13 +2130,7 @@ static void cc_on_actions_render(SkPlaceState state) {
   for (size_t i = 0; i < keys.count; i++) {
     SkRect box =
         cc_keycap_box(keys.items[i], cursor_x, state.rect.y, font_size, 2);
-    //hardcode
-#if defined (__WIN32)
-    int xoffset = 3;
-#else
-    int xoffset = 5;
-#endif
-    sk_text_draw(.x = box.x, .y = box.y - xoffset, .text = keys.items[i],
+    sk_text_draw(.x = box.x, .y = box.y, .text = keys.items[i],
                  .align = "LEFT", .font_size = font_size,
                  .color = sk_color_lerp(COLOR_BG, SK_WHITE, 0.32f));
     cursor_x += box.w + spacing;
@@ -2158,7 +2138,7 @@ static void cc_on_actions_render(SkPlaceState state) {
 
   int lh_title = sk_text_height(16);
   sk_text_draw(.x = state.rect.x + 16,
-               .y = state.rect.y - 2 + (state.rect.h - lh_title) / 2,
+               .y = state.rect.y + (state.rect.h - lh_title) / 2,
                .text = "Actions", .align = "LEFT",
                .color = sk_color_lerp(COLOR_BG, SK_GRAY, 0.52f),
                .font_size = 16);
@@ -2425,8 +2405,9 @@ static void cc_actions_render(PromptState *state) {
   sk_line_draw(.x1 = 0, .y1 = 55, .x2 = state->width, .y2 = 55,
                .color = COLOR_BORDER);
   while (sk_listbox_next(&ctx)) {
-    sk_text_draw(.y = ctx.y - 1, .text = ctx.text, .align = "LEFT", .pad = 10,
-                 .font_size = 20);
+    int fs = 20;
+    sk_text_draw(.y = ctx.y + (ctx.h - sk_text_height(fs)) / 2, .text = ctx.text,
+                 .align = "LEFT", .pad = 10, .font_size = fs);
   }
   sk_listbox_end();
 }
@@ -2465,23 +2446,22 @@ static void cc_hotkey_capture_render(PromptState *state) {
   sk_text_draw(.x = 25, .y = 20, .text = "Hold A Key Sequence", .font_size = 15,
                .color = CC_TYPE_COLOR, .align = "LEFT");
 
-  sk_rect_draw(.x = 20, .y = state->height / 2, .h = 40, .w = 180, .radius = 6,
+  int box_x = 20, box_y = state->height / 2, box_w = 180, box_h = 40;
+  sk_rect_draw(.x = box_x, .y = box_y, .h = box_h, .w = box_w, .radius = 6,
                .color = cc_flashing ? CC_TYPE_COLOR
                                     : sk_color_lerp(COLOR_BG, SK_BLACK, 0.12f),
                .filled = true);
-// you get the point
-#if defined(__WIN32)
-  int yoffset = 5;
-#else
-  int yoffset = 0;
-#endif
 
-  if (preview[0] || cc_flashing)
-    sk_text_draw(.x = 27, .y = state->height / 2 + yoffset,
-                 .text = preview[0] ? preview : cc_captured_hotkey,
-                 .font_size = 22,
+  if (preview[0] || cc_flashing) {
+    const char *shown = preview[0] ? preview : cc_captured_hotkey;
+    int fs = 22;
+    int tw = sk_text_width(shown, fs);
+    int th = sk_text_height(fs);
+    sk_text_draw(.x = box_x + (box_w - tw) / 2, .y = box_y + (box_h - th) / 2,
+                 .text = shown, .font_size = fs,
                  .color = cc_flashing ? SK_DARK_GREEN : SK_GRAY,
                  .align = "LEFT");
+  }
 }
 
 static void cc_hotkey_capture_close(void) { sk_hotkey_capture_end(); }
@@ -2490,13 +2470,20 @@ static void cc_alias_render(PromptState *state) {
   char label[284];
   snprintf(label, sizeof(label), "Alias For: %s", cc_register_target);
 
-  sk_text_draw(.x = 14, .y = 8, .text = label, .font_size = 15,
-               .color = SK_GRAY, .align = "LEFT", .pad = 0);
+  int edit_y = (state->height - 30) / 2 + 6;
+  int edit_h = 26;
+  int edit_fs = 14;
+  int caret_h = sk_text_metrics(edit_fs).ascent;
 
-  sk_editbox_place(.x = (state->width - 160) / 2,
-                   .y = (state->height - 30) / 2 + 6, .w = 160, .h = 26,
-                   .placeholder = "alias name", .caret_h = 16, .caret_w = 1,
-                   .caret_y = 40, .font_size = 14);
+  sk_text_draw(.x = 14,
+               .y = edit_y - sk_text_height(15) - 4, .text = label,
+               .font_size = 15, .color = SK_GRAY, .align = "LEFT", .pad = 0);
+
+  sk_editbox_place(.x = (state->width - 160) / 2, .y = edit_y, .w = 160,
+                   .h = edit_h, .placeholder = "alias name",
+                   .caret_h = caret_h, .caret_w = 1,
+                   .caret_y = edit_y + (edit_h - caret_h) / 2,
+                   .font_size = edit_fs);
 }
 
 static bool cc_alias_enter(PromptState *state) {

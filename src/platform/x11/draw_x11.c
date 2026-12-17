@@ -1123,16 +1123,11 @@ bool Platform_DrawCircleRaw(DrawCircleRaw spec) {
 }
 
 void Platform_GetTextLayoutMetrics(int *line_h, int *row_h, int *list_top) {
-  Display *dpy = x11_get_display();
-  FontHandle font = x11_create_font_on_display(dpy, FontSize, UsedFont);
-  int lh = FontSize;
-  int rh = prompt_row_height();
-  int lt = prompt_list_top();
-  Platform_DestroyFont(font);
+  FontMetrics m = Platform_GetFontMetrics(FontSize);
   if (line_h)
-    *line_h = lh;
+    *line_h = m.line_height;
   if (row_h)
-    *row_h = rh;
+    *row_h = prompt_row_height();
   if (list_top)
-    *list_top = lt;
+    *list_top = prompt_list_top();
 }

@@ -74,6 +74,13 @@ typedef struct {
   int h;
 } SkSize;
 
+typedef struct {
+  int ascent;
+  int descent;
+  int leading;
+  int line_height;
+} SkTextMetrics;
+
 typedef void (*SkHttpCallback)(const char *body, bool ok, void *userdata);
 
 typedef struct {
@@ -1103,6 +1110,7 @@ int sk_text_width(const char *text, int font_size);
 
 int sk_text_height(int font_size);
 SkSize sk_text_size(const char *text, int font_size);
+SkTextMetrics sk_text_metrics(int font_size);
 
 ColorRef sk_color_lerp(ColorRef a, ColorRef b, float t);
 ColorRef sk_color_from_hsv(float h, float s, float v);

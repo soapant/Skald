@@ -47,14 +47,18 @@ bool cover_scale(CoverScale *argspec) {
 Metrics *metrics_get(void) {
   static Metrics m = {0};
   static atomic_int cached_font_size = -1;
+  static char cached_font[128];
   int font_size = FontSize;
+  const char *font_name = UsedFont ? UsedFont : "";
   if (atomic_load_explicit(&cached_font_size, memory_order_relaxed) !=
-      font_size) {
+          font_size ||
+      strcmp(cached_font, font_name) != 0) {
     m.edit_cursor_width = 0;
     m.edit_cursor_height = prompt_caret_height();
     m.editbox_padding = PROMPT_EDIT_INSET;
     m.listbox_padding = prompt_list_bottom_margin();
     m.listbox_item_height = prompt_row_height();
+    snprintf(cached_font, sizeof(cached_font), "%s", font_name);
     atomic_store_explicit(&cached_font_size, font_size, memory_order_relaxed);
   }
   return &m;
@@ -899,13 +903,15 @@ int bg_tile_lru_pick(BgTileLruPick *argspec) {
   return oldest;
 }
 
+int text_centered_top(int y, int h, int line_h) { return y + (h - line_h) / 2; }
+
 void draw_text_centered_impl(const DrawTextCentered *spec, int line_height) {
   int tw = Platform_MeasureTextWidth(
       (MeasureTextWidth){.text = spec->text,
                          .len = (int)strlen(spec->text),
                          .font_size = spec->font_size});
   int tx = spec->x + (spec->w - tw) / 2;
-  int ty = spec->y + (spec->h - line_height) / 2;
+  int ty = text_centered_top(spec->y, spec->h, line_height);
   Platform_DrawTextRaw((DrawTextRaw){.x = tx,
                                      .y = ty,
                                      .text = spec->text,
@@ -934,14 +940,24 @@ int msg_stack_dir(int v_slot, bool outward) {
   return outward ? -dir : dir;
 }
 
-int prompt_row_height(void) { return FontSize + PROMPT_ROW_H_BONUS; }
+int prompt_row_height(void) {
+  FontMetrics m = Platform_GetFontMetrics(FontSize);
+  return m.line_height + PROMPT_ROW_H_BONUS;
+}
 
-int prompt_list_top(void) { return FontSize + PROMPT_LIST_TOP_BONUS; }
+int prompt_list_top(void) {
+  FontMetrics m = Platform_GetFontMetrics(FontSize);
+  return m.line_height + PROMPT_LIST_TOP_BONUS;
+}
 
-int prompt_caret_height(void) { return FontSize + PROMPT_CARET_H_BONUS; }
+int prompt_caret_height(void) {
+  FontMetrics m = Platform_GetFontMetrics(FontSize);
+  return m.ascent > 0 ? m.ascent : FontSize;
+}
 
 int prompt_custom_edit_height(void) {
-  return FontSize + PROMPT_CUSTOM_EDIT_H_BONUS;
+  FontMetrics m = Platform_GetFontMetrics(FontSize);
+  return m.line_height + PROMPT_CUSTOM_EDIT_H_BONUS;
 }
 
 int prompt_list_bottom_margin(void) { return 40; }

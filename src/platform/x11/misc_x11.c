@@ -410,17 +410,24 @@ void Platform_DirClose(DirIter *it) {
   free(it);
 }
 
-int Platform_GetTextLineHeight(int font_size) {
+FontMetrics Platform_GetFontMetrics(int font_size) {
   if (font_size <= 0)
     font_size = FontSize;
   Display *dpy = x11_get_display();
   if (!dpy)
-    return font_size;
+    return Platform_FontMetricsFallback(font_size);
   FontHandle font = x11_create_font_on_display(dpy, font_size, UsedFont);
   const XftFont *xf = FH_TO_XFT(font);
-  int r = xf ? xf->ascent + xf->descent : font_size;
+  FontMetrics m =
+      xf ? Platform_FontMetricsMake(xf->ascent, xf->descent,
+                             xf->height - (xf->ascent + xf->descent))
+         : Platform_FontMetricsFallback(font_size);
   Platform_DestroyFont(font);
-  return r;
+  return m;
+}
+
+int Platform_GetTextLineHeight(int font_size) {
+  return Platform_GetFontMetrics(font_size).line_height;
 }
 
 void Platform_PrewarmBackgroundPixmap(void) {

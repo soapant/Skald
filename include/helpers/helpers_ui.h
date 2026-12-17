@@ -231,6 +231,7 @@ typedef struct {
 int bg_tile_lru_pick(BgTileLruPick *argspec);
 
 void draw_text_centered_impl(const DrawTextCentered *spec, int line_height);
+int text_centered_top(int y, int h, int line_h);
 
 typedef struct {
   int rect;

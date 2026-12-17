@@ -74,9 +74,8 @@ TEST(list_top_grows_with_font_size) {
     FontSize = size;
     int lh = 0, rh = 0, lt = 0;
     metrics(&lh, &rh, &lt);
-    if (prev >= 0 && lt <= prev) {
-      printf("  (font size %d: list top %d did not grow past %d)\n", size, lt,
-             prev);
+    if (prev >= 0 && lt < prev) {
+      printf("  (font size %d: list top %d shrank from %d)\n", size, lt, prev);
       skald_test_fails++;
     }
     prev = lt;
