@@ -2063,7 +2063,7 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
   bool far_fits = cursor + CC_TYPE_GAP <= type_x - right_w;
   int hk_right = (far_fits ? type_x - right_w - CC_TYPE_GAP : type_x) - 4;
   int hk_y = text_y + sk_text_metrics(FontSize).ascent -
-             sk_text_metrics(hk_font).ascent;
+             sk_text_metrics(hk_font).ascent - 3;
   if (has_hotkey && cursor + CC_TYPE_GAP + hk_w <= hk_right)
     cc_draw_hotkey_chip(hotkey, hk_right, hk_y);
   if (far_fits)
