@@ -402,9 +402,7 @@ static bool settings_place_editbox_impl(const SettingsPlaceEditbox *spec) {
                                    .ascent = (line_h * 3) / 4,
                                    .descent = line_h - (line_h * 3) / 4,
                                    .font = FH_NULL}});
-  int y_off = Platform_EditboxPlaceholderOffset();
   eb.placeholder_dy = 0;
-  eb.caret_y += y_off;
   int parts =
       active ? EDITBOX_PART_ALL : (EDITBOX_PART_TINT | EDITBOX_PART_TEXT);
   EditboxLayout lay;

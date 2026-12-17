@@ -2062,8 +2062,10 @@ static void cc_draw_row(const SkListItemCtx *ctx, const ListBox *lb, int row,
 
   bool far_fits = cursor + CC_TYPE_GAP <= type_x - right_w;
   int hk_right = (far_fits ? type_x - right_w - CC_TYPE_GAP : type_x) - 4;
+  int hk_y = text_y + sk_text_metrics(FontSize).ascent -
+             sk_text_metrics(hk_font).ascent;
   if (has_hotkey && cursor + CC_TYPE_GAP + hk_w <= hk_right)
-    cc_draw_hotkey_chip(hotkey, hk_right, text_y);
+    cc_draw_hotkey_chip(hotkey, hk_right, hk_y);
   if (far_fits)
     sk_text_draw(.x = type_x, .y = text_y, .text = right_label,
                  .align = "RIGHT", .pad = 0, .color = CC_TYPE_COLOR);

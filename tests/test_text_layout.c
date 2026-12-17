@@ -108,6 +108,17 @@ TEST(caret_stays_within_the_line_box) {
   ASSERT_EQ_INT(editbox_caret_y(20, 0, 0, 20), 20);
 }
 
+TEST(caret_covers_the_baseline) {
+  for (int size = SIZES_MIN; size <= SIZES_MAX; size++) {
+    FontMetrics m = Platform_GetFontMetrics(size);
+    int caret_h = m.ascent > 0 ? m.ascent : size;
+    int top = editbox_caret_y(20, m.ascent, m.descent, size);
+    int baseline = 20 + m.ascent;
+    ASSERT_TRUE(top <= baseline);
+    ASSERT_TRUE(top + caret_h >= baseline);
+  }
+}
+
 TEST(centered_text_top_centers_the_line_box) {
   static const int heights[] = {16, 20, 40, 64};
   static const int lines[] = {8, 16, 23, 40};
@@ -171,6 +182,7 @@ int main(void) {
   RUN(row_height_exceeds_the_line_box);
   RUN(caret_stays_within_the_line_box);
   RUN(centered_text_top_centers_the_line_box);
+  RUN(caret_covers_the_baseline);
   RUN(layout_dump_for_cross_platform_diffing);
   FontSize = saved_font_size;
   return TEST_SUMMARY() != 0 ? 1 : 0;

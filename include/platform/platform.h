@@ -215,7 +215,6 @@ void Platform_MessagePopup_PurgeOwner(const char *path_a, const char *path_b);
 
 FontHandle Platform_CreateFont(int size, const char *face_name);
 void Platform_DestroyFont(FontHandle font);
-int Platform_EditboxPlaceholderOffset(void);
 
 typedef struct {
   FontHandle font;

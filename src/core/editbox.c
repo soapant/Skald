@@ -179,7 +179,7 @@ void editbox_build_spec(EditboxSpec *out, const EditboxInit *in) {
   out->scroll = in->state ? in->state->eb->scroll_offset : 0;
   out->cursor_x = in->cursor_x;
   out->text_w = in->text_w;
-  out->text_y = in->y + Platform_EditboxPlaceholderOffset();
+  out->text_y = in->y;
   int caret_auto_y =
       editbox_caret_y(in->y, in->ascent, in->descent,
                       in->font_size > 0 ? in->font_size : FontSize);
@@ -273,7 +273,7 @@ void editbox_spec_fill_from_prompt(EditboxSpec *spec, PromptState *state,
   spec->scroll = state->eb->scroll_offset;
   spec->cursor_x = cursor_x;
   spec->text_w = text_w;
-  spec->text_y = edit_y + Platform_EditboxPlaceholderOffset();
+  spec->text_y = edit_y;
   spec->caret_y = editbox_caret_y(edit_y, ascent, descent, FontSize);
   spec->caret_h = prompt_caret_height();
   spec->placeholder_dy = 0;
@@ -1028,8 +1028,7 @@ static bool editbox_wrap_caret_from_point(PromptState *state,
     return false;
   int line_h = cache->line_h;
   int x0 = entry->x + PROMPT_EDIT_INSET;
-  int y0 = (entry->y > 0 ? entry->y : PROMPT_EDIT_INSET) +
-           Platform_EditboxPlaceholderOffset();
+  int y0 = entry->y > 0 ? entry->y : PROMPT_EDIT_INSET;
   int cursor = state->eb->cursor;
   if (cursor < 0)
     cursor = 0;
