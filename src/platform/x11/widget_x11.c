@@ -4,6 +4,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xft/Xft.h>
 #include <X11/X.h>
+#include <X11/extensions/shape.h>
 #include <stdbool.h>
 
 #include "platform/widget.h"
@@ -12,6 +13,7 @@
 #include "helpers/helpers_ui.h"
 #include "helpers/x11/drawing_x11.h"
 #include "helpers/x11/window_factory_x11.h"
+#include "helpers/x11/env_helpers_x11.h"
 #include "deps/log.h"
 #include "config_values.h"
 #include "core/types/color.h"
@@ -26,6 +28,12 @@ struct PlatformWidget {
   Pixmap pm;
   int pm_w;
   int pm_h;
+  Pixmap mask_pm;
+  GC mask_gc;
+  int mask_w;
+  int mask_h;
+  bool shaped;
+  Atom cm_atom;
   int depth;
   Visual *vis;
   Colormap cmap;
@@ -76,6 +84,82 @@ static long long widget_now_ms(void) {
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
   return (long long)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
+}
+
+static bool widget_compositor_running(PlatformWidget *widget) {
+  Display *dpy = widget->dpy;
+  if (!dpy || x11_env_is_wayland()) {
+    return true;
+  }
+  if (!widget->cm_atom) {
+    char name[32];
+    snprintf(name, sizeof(name), "_NET_WM_CM_S%d", DefaultScreen(dpy));
+    widget->cm_atom = XInternAtom(dpy, name, False);
+  }
+  return widget->cm_atom != None &&
+         XGetSelectionOwner(dpy, widget->cm_atom) != None;
+}
+
+static void widget_apply_content_shape(PlatformWidget *widget) {
+  Display *dpy = widget->dpy;
+  int w = widget->base.w, h = widget->base.h;
+  if (!dpy || !widget->pm || w <= 0 || h <= 0) {
+    return;
+  }
+  if (!widget->mask_pm || widget->mask_w != w || widget->mask_h != h) {
+    if (widget->mask_pm) {
+      XFreePixmap(dpy, widget->mask_pm);
+    }
+    widget->mask_pm = XCreatePixmap(dpy, widget->win, w, h, 1);
+    widget->mask_w = w;
+    widget->mask_h = h;
+  }
+  if (!widget->mask_pm) {
+    return;
+  }
+  if (!widget->mask_gc) {
+    widget->mask_gc = XCreateGC(dpy, widget->mask_pm, 0, NULL);
+  }
+  if (!widget->mask_gc) {
+    return;
+  }
+  XImage *img = XGetImage(dpy, widget->pm, 0, 0, w, h, AllPlanes, ZPixmap);
+  if (!img) {
+    return;
+  }
+  XSetForeground(dpy, widget->mask_gc, 0);
+  XFillRectangle(dpy, widget->mask_pm, widget->mask_gc, 0, 0, w, h);
+  XSetForeground(dpy, widget->mask_gc, 1);
+  bool has_alpha = img->depth >= 32;
+  for (int y = 0; y < h; y++) {
+    int run = -1;
+    for (int x = 0; x <= w; x++) {
+      bool on = false;
+      if (x < w) {
+        unsigned long px = XGetPixel(img, x, y);
+        on = has_alpha ? (px >> 24) != 0 : px != 0;
+      }
+      if (on) {
+        if (run < 0) {
+          run = x;
+        }
+      } else if (run >= 0) {
+        XFillRectangle(dpy, widget->mask_pm, widget->mask_gc, run, y, x - run,
+                       1);
+        run = -1;
+      }
+    }
+  }
+  XDestroyImage(img);
+  XShapeCombineMask(dpy, widget->win, ShapeBounding, 0, 0, widget->mask_pm,
+                    ShapeSet);
+  widget->shaped = true;
+}
+
+static void widget_reset_shape(PlatformWidget *widget) {
+  x11_apply_shape_rounded_window(widget->dpy, widget->win, widget->base.w,
+                                 widget->base.h);
+  widget->shaped = false;
 }
 
 static void x11_widget_frame(void *ud) {
@@ -151,6 +235,12 @@ static void x11_widget_frame(void *ud) {
   if (widget->base.fn)
     widget->base.fn(widget->base.ud);
   Platform_FlushDraw();
+
+  if (widget->base.no_bg && !widget_compositor_running(widget)) {
+    widget_apply_content_shape(widget);
+  } else if (widget->shaped) {
+    widget_reset_shape(widget);
+  }
 
   GC blit = XCreateGC(dpy, widget->win, 0, NULL);
   XCopyArea(dpy, widget->pm, widget->win, blit, 0, 0, widget->base.w,
@@ -257,6 +347,14 @@ void Platform_Widget_Destroy(PlatformWidget *widget) {
     if (widget->pm) {
       XFreePixmap(dpy, widget->pm);
       widget->pm = None;
+    }
+    if (widget->mask_pm) {
+      XFreePixmap(dpy, widget->mask_pm);
+      widget->mask_pm = None;
+    }
+    if (widget->mask_gc) {
+      XFreeGC(dpy, widget->mask_gc);
+      widget->mask_gc = NULL;
     }
     XDestroyWindow(dpy, widget->win);
     XFlush(dpy);
