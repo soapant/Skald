@@ -481,8 +481,14 @@ static int x11_clip_read_wait_event(Display *dpy, XEvent *ev,
   long deadline = x11_clip_now_ms() + (long)tries * 5;
   struct pollfd pfd = {fd, POLLIN, 0};
   for (;;) {
-    if (XCheckIfEvent(dpy, ev, pred, (XPointer)w))
-      return 1;
+    while (XPending(dpy) > 0) {
+      XEvent e;
+      XNextEvent(dpy, &e);
+      if (pred(dpy, &e, (XPointer)w)) {
+        *ev = e;
+        return 1;
+      }
+    }
     long remain = deadline - x11_clip_now_ms();
     if (remain <= 0)
       return 0;
