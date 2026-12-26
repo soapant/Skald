@@ -3,24 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-
-typedef enum {
-  CLIPBOARD_TEXT,
-  CLIPBOARD_IMAGE,
-} ClipboardType;
-
-typedef struct {
-  ClipboardType type;
-  uint64_t timestamp;
-  char *text;
-  char *image_path;
-} ClipboardEntry;
-
-typedef struct {
-  ClipboardEntry *entries;
-  size_t count;
-  size_t capacity;
-} ClipboardHistory;
+#include "core/types/skapi_public_types.h"
 
 extern const unsigned char PNG_MAGIC[8];
 

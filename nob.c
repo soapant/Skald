@@ -922,99 +922,39 @@ static bool stale(const char *src, const char *obj) {
   return stale_with_dep(src, obj);
 }
 
-static const char *sdk_files[] = {
-    "config.h",
-    "config_defs.h",
-    "config_values.h",
-    "core/cc_registry.h",
-    "core/checkbox.h",
-    "core/slider.h",
-    "core/settings_registry.h",
-    "core/search_index.h",
-    "core/clipboard_history.h",
-    "core/context.h",
-    "core/draw_state.h",
-    "core/skapi.h",
-    "core/skapi_input.h",
-    "core/types.h",
-    "core/types/color.h",
-    "core/types/file.h",
-    "core/types/keys.h",
-    "core/types/prompt.h",
-    "core/types/skapi_types.h",
-    "core/types/window.h",
-    "core/owner_registry.h",
-    "core/widget_registry.h",
-    "core/window_manager.h",
-    "helpers/helpers_owner.h",
-    "helpers/helpers_misc.h",
-    "helpers/helpers_render_thread.h",
-    "helpers/helpers_text.h",
-    "helpers/helpers_ui.h",
-    "platform/draw.h",
-    "platform/platform.h",
-    "platform/widget.h",
-    "deps/sqlite3.h",
-    "deps/sqlite3ext.h",
+static const char *sdk_gen_inputs[] = {
+    "include/core/types/color.h",
+    "include/core/types/keys.h",
+    "include/core/types/file.h",
+    "include/core/types/window.h",
+    "include/core/types/skapi_public_types.h",
+    "include/core/types/prompt.h",
+    "include/core/skapi_input.h",
+    "include/deps/sqlite3.h",
+    "include/core/types/skapi_types.h",
+    "include/config_defs.h",
+    "include/config_values.h",
+    "include/core/skapi.h",
 };
 
+static const char *sdk_generated_header = BUILD_FOLDER "/sdk_gen/skald.h";
+
+static bool delete_sdk_walk(Nob_Walk_Entry entry) {
+  if (entry.type == NOB_FILE_REGULAR) {
+    const char *base = nob_path_name(entry.path);
+    if (strcmp(base, "skapi.lua") == 0)
+      return true;
+    return nob_delete_file(entry.path);
+  }
+  return true;
+}
+
 static bool emit_sdk(const char *dst_sdk) {
-  char dirs[6][512];
-  snprintf(dirs[0], sizeof(dirs[0]), "%s", dst_sdk);
-  snprintf(dirs[1], sizeof(dirs[1]), "%s/core", dst_sdk);
-  snprintf(dirs[2], sizeof(dirs[2]), "%s/core/types", dst_sdk);
-  snprintf(dirs[3], sizeof(dirs[3]), "%s/helpers", dst_sdk);
-  snprintf(dirs[4], sizeof(dirs[4]), "%s/platform", dst_sdk);
-  snprintf(dirs[5], sizeof(dirs[5]), "%s/deps", dst_sdk);
-  for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); ++i) {
-    if (!nob_mkdir_if_not_exists(dirs[i]))
-      return false;
-  }
-  bool ok = true;
-  for (size_t i = 0; i < sizeof(sdk_files) / sizeof(sdk_files[0]); ++i) {
-    char src[512], dst[512];
-    snprintf(src, sizeof(src), "include/%s", sdk_files[i]);
-    snprintf(dst, sizeof(dst), "%s/%s", dst_sdk, sdk_files[i]);
-    {
-      bool need_copy = !nob_file_exists(dst);
-      if (!need_copy) {
-        FILE *fs = fopen(src, "rb");
-        FILE *fd = fopen(dst, "rb");
-        if (!fs || !fd) {
-          need_copy = true;
-        } else {
-          if (fseek(fs, 0, SEEK_END) == 0 && fseek(fd, 0, SEEK_END) == 0) {
-            long ss = ftell(fs), sd = ftell(fd);
-            if (ss != sd)
-              need_copy = true;
-            else {
-              rewind(fs);
-              rewind(fd);
-              char *bs = (char *)malloc((size_t)ss ? (size_t)ss : 1);
-              char *bd = (char *)malloc((size_t)sd ? (size_t)sd : 1);
-              if (!bs || !bd)
-                need_copy = true;
-              else if (fread(bs, 1, (size_t)ss, fs) == (size_t)ss &&
-                       fread(bd, 1, (size_t)sd, fd) == (size_t)sd)
-                need_copy = memcmp(bs, bd, (size_t)ss) != 0;
-              else
-                need_copy = true;
-              free(bs);
-              free(bd);
-            }
-          } else
-            need_copy = true;
-        }
-        if (fs)
-          fclose(fs);
-        if (fd)
-          fclose(fd);
-      }
-      if (need_copy && !nob_copy_file(src, dst))
-        ok = false;
-    }
-  }
-  return ok;
+  if (!nob_mkdir_if_not_exists(dst_sdk))
+    return false;
+  nob_walk_dir(dst_sdk, delete_sdk_walk);
+  return nob_copy_file(sdk_generated_header,
+                       nob_temp_sprintf("%s/skald.h", dst_sdk));
 }
 
 static void append_plugin_build_cmd(Nob_Cmd *cmd, const char *src,
@@ -1079,7 +1019,9 @@ static bool build_features(void) {
       if (target_win32) {
         need_rebuild = nob_needs_rebuild1(so, src) != 0 ||
                        (nob_file_exists(main_implib) &&
-                        nob_needs_rebuild1(so, main_implib) != 0);
+                        nob_needs_rebuild1(so, main_implib) != 0) ||
+                       (nob_file_exists(sdk_generated_header) &&
+                        nob_needs_rebuild1(so, sdk_generated_header) != 0);
       } else {
         need_rebuild = stale_with_dep_file(src, so, feature_dep_path(src));
       }
@@ -2106,7 +2048,7 @@ static void chk_feature_include_check(const char *path, char *line,
     return;
   char norm[1024];
   check_norm_path(file, norm, sizeof(norm));
-  if (strcmp(norm, "core/skapi.h") == 0)
+  if (strcmp(norm, "skald.h") == 0)
     return;
   if (!check_include_from_source_tree(norm))
     return;
@@ -2115,7 +2057,7 @@ static void chk_feature_include_check(const char *path, char *line,
   char msg[512];
   snprintf(msg, sizeof(msg),
            "feature includes source header '%s'; features may only include "
-           "core/skapi.h from the SDK",
+           "<skald.h> from the SDK",
            file);
   check_violation(path, lineno, msg);
 }
@@ -2413,7 +2355,7 @@ int main(int argc, char **argv) {
       printf(
           "  -c, --check    Check for skapi includes outside features/tests,\n"
           "                 feature includes from source headers (only "
-          "core/skapi.h allowed),\n"
+          "<skald.h> allowed),\n"
           "                 function naming in platform/ and helpers/ (.c and "
           ".h;\n"
           "                 .c externs must match the directory prefix or be\n"
@@ -2602,6 +2544,45 @@ int main(int argc, char **argv) {
     }
   }
 
+  {
+    const char *gen_bin = BUILD_FOLDER "/gen_skapi_sdk";
+    if (!nob_file_exists(gen_bin) ||
+        nob_needs_rebuild1(gen_bin, "tools/gen_skapi_sdk.c") != 0) {
+      Nob_Cmd gen = {0};
+      append_cc(&gen);
+      nob_cmd_append(&gen, CC_FLAGS);
+      nob_cmd_append(&gen, "-o", gen_bin, "tools/gen_skapi_sdk.c");
+      if (!nob_cmd_run(&gen)) {
+        nob_log(NOB_ERROR, "Failed to build skapi sdk generator");
+        return 1;
+      }
+    }
+    if (!nob_mkdir_if_not_exists(BUILD_FOLDER "/sdk_gen"))
+      return 1;
+    const char *stamp = BUILD_FOLDER "/gen_skapi_sdk.stamp";
+    bool need_gen = !nob_file_exists(sdk_generated_header) ||
+                    !nob_file_exists(stamp);
+    if (!need_gen) {
+      Nob_File_Paths inputs = {0};
+      nob_da_append(&inputs, strdup("tools/gen_skapi_sdk.c"));
+      for (size_t i = 0; i < sizeof(sdk_gen_inputs) / sizeof(sdk_gen_inputs[0]);
+           i++)
+        nob_da_append(&inputs, strdup(sdk_gen_inputs[i]));
+      need_gen = nob_needs_rebuild(stamp, (const char **)inputs.items,
+                                    inputs.count) != 0;
+      nob_da_free(inputs);
+    }
+    if (need_gen) {
+      Nob_Cmd run = {0};
+      nob_cmd_append(&run, gen_bin);
+      if (!nob_cmd_run(&run)) {
+        nob_log(NOB_ERROR, "Failed to generate skald.h");
+        return 1;
+      }
+      write_gen_stamp(stamp);
+    }
+  }
+
   if (!nob_walk_dir(SRC_FOLDER, collect_source)) {
     nob_log(NOB_ERROR, "Failed to walk " SRC_FOLDER);
     return 1;
@@ -2640,7 +2621,6 @@ int main(int argc, char **argv) {
     nob_log(NOB_ERROR, "Failed to emit release/build/sdk");
     return 1;
   }
-
   bool any_compiled = false;
   if (!compile_all(&any_compiled))
     return 1;

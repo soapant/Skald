@@ -7,7 +7,7 @@ Skald is a native C project. To keep the codebase fast, maintainable, and consis
 ## Architecture Rules
 
 * **Separation of layers:**
-  * `skapi.h` is the public API for features.
+  * `<skald.h>` (generated from `skapi.h`) is the public API for features.
   * Core files must **not** include `skapi.h`.
   * If core needs something that is also exposed to features, put the implementation in a core function and make the `skapi` function a thin wrapper around it.
   * This is enforced by `./nob --check`.

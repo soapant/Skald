@@ -44,7 +44,7 @@ jobs:
           ./nob --release --dynamic
           test -x release/skald
           test -f release/config/config.toml
-          test -f release/build/sdk/core/skapi.h
+          test -f release/build/sdk/skald.h
           test -f release/build/features/control_center.so
           test -f release/build/features/settings.so
           test -f release/build/features/clipboard_history.so

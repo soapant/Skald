@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
-#include "core/types/prompt.h"
+typedef struct ListBox ListBox;
 #if defined(__linux__)
 typedef struct _XDisplay Display;
 typedef struct _XftFont XftFont;

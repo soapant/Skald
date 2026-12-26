@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include "core/types.h"
+#include "core/types/skapi_public_types.h"
 #include "core/owner_registry.h"
 #include "platform/widget.h"
 
@@ -11,58 +12,6 @@
 #define WIDGET_PROVISIONAL_W 160
 #define WIDGET_PROVISIONAL_H 48
 #define WIDGET_KEY_QUEUE_MAX 64
-
-typedef struct {
-  int vk;
-  int mods;
-  bool down;
-  bool repeat;
-} WidgetKey;
-
-typedef enum {
-  WIDGET_SLOT_TOP_LEFT,
-  WIDGET_SLOT_TOP_RIGHT,
-  WIDGET_SLOT_BOTTOM_LEFT,
-  WIDGET_SLOT_BOTTOM_RIGHT,
-  WIDGET_SLOT_COUNT,
-  WIDGET_FREE = 99,
-  WIDGET_MAX_MONITORS = 16
-} WidgetSlot;
-
-typedef struct WidgetState WidgetState;
-typedef void (*WidgetRenderFn)(WidgetState *state);
-
-typedef struct {
-  const char *name;
-  int w;
-  int h;
-  int slot;
-  int order;
-  int gap;
-  int pad;
-  int fps;
-  ColorRef color;
-  bool no_bg;
-  bool capture_keys;
-  void (*on_click)(void);
-  void (*on_hover)(void);
-  WidgetRenderFn render;
-  int x;
-  int y;
-  int monitor;
-  const char *monitor_name;
-} WidgetSpec;
-
-typedef struct Widget Widget;
-
-typedef struct WidgetState {
-  int width;
-  int height;
-  unsigned long frame;
-  double elapsed;
-  bool hovered;
-  Widget *widget;
-} WidgetState;
 
 struct Widget {
   char name[WIDGET_NAME_MAX];

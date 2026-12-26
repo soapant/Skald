@@ -4,16 +4,11 @@
 #include <stdatomic.h>
 
 #include "core/types.h"
+#include "core/types/skapi_public_types.h"
 #include "core/context.h"
 
 typedef struct Popup Popup;
 typedef struct WindowManager WindowManager;
-
-typedef enum {
-  EVENT_PROMPT_OPEN,
-  EVENT_PROMPT_CLOSE,
-  EVENT_COUNT,
-} Event;
 
 typedef struct {
   void (*on_show)(Popup *self);

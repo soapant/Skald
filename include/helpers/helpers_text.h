@@ -5,13 +5,7 @@
 #include "core/types/prompt.h"
 #include "core/types/window.h"
 #include "core/types/keys.h"
-
-typedef int (*TextWrapMeasureFn)(void *ctx, const char *text, int len);
-
-typedef struct {
-  const char *text;
-  ColorRef color;
-} TextSegment;
+#include "core/types/skapi_public_types.h"
 
 typedef struct {
   char text[256];
@@ -61,11 +55,6 @@ typedef struct {
 } TextWrapLayout;
 
 int text_wrap_layout(TextWrapLayout *argspec);
-
-typedef struct {
-  char **items;
-  size_t count;
-} StringList;
 
 StringList String_Split(const char *string, const char *delimiter);
 void string_list_free(StringList *list);

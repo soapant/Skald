@@ -12,6 +12,12 @@ It is highly recommended that you only use the API for basic system control. Thi
 
 Along with that, the platform files must not `#include "core/skapi.h"`. The `sk_*_platform` hook declarations live in `core/types/skapi_types.h`. They use `platform.h` and the `core/types/*` headers instead. If removing an include breaks the build, treat it as a bug: the platform layer is not supposed to depend on the public feature API.
 
+## The Public Header (`<skald.h>`)
+
+Features must include only `<skald.h>`. That file is **generated** (`tools/gen_skapi_sdk.c` → `build/sdk_gen/skald.h`, staged alone into the SDK dir by `emit_sdk`): it inlines the public leaf headers, `prompt.h`, `skapi_input.h`, `sqlite3.h`, the config externs, and `core/skapi.h`. The canonical declaration source remains `include/core/skapi.h`, which only `skapi`-layer implementation files and tests may include. Never edit, commit, or internally include the generated header; `nob -c` enforces the include rules, and nob syntax-compiles `tests/fixtures/sdk_probe.c` against only the staged SDK on every build.
+
+Public types that features construct or pass by value (spec structs, enums, value types) live in the leaf header `include/core/types/skapi_public_types.h`. Add new public types there and alias them as `Sk*` in `core/skapi.h` if needed; internal registry headers include the leaf instead of defining public specs themselves. `PromptState` and `ListBox` definitions stay in `core/types/prompt.h` and are inlined into `<skald.h>` because existing features dereference them; treat them as de-facto public until accessors replace that use. When adding a header to the generated output, update both the input list in `tools/gen_skapi_sdk.c` and `sdk_gen_inputs` in `nob.c`.
+
 ## How to Learn the API
 If you already know how to program in C, the best way to learn is to read the code itself. **Code is documentation.** You can skip the rest of this file and dive straight into the source code of the core features in the future will have a dedicated feature for documentation.
 

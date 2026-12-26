@@ -2,31 +2,7 @@
 #define CORE_SEARCH_INDEX_H
 
 #include <stdbool.h>
-
-typedef enum {
-  SEARCH_KIND_TEXT = 0,
-  SEARCH_KIND_BUTTON,
-  SEARCH_KIND_CHECKBOX,
-  SEARCH_KIND_SLIDER,
-  SEARCH_KIND_EDITBOX,
-  SEARCH_KIND_DROPDOWN,
-  SEARCH_KIND_CUSTOM
-} SearchKind;
-
-typedef struct {
-  int source_id;
-  SearchKind kind;
-  char text[256];
-  char context[128];
-  char widget_name[128];
-  int score;
-} SearchHit;
-
-typedef struct SearchIndex SearchIndex;
-
-typedef void (*SearchRenderFn)(void *ud);
-typedef void (*SearchActivateFn)(void *ud, int source_id, SearchKind kind,
-                                 const char *widget_name);
+#include "core/types/skapi_public_types.h"
 
 SearchIndex *search_index_create(void);
 void search_index_destroy(SearchIndex *idx);

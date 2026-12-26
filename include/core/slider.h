@@ -2,54 +2,7 @@
 #define SLIDER_H
 
 #include <stdbool.h>
-
-#include "core/types.h"
-#include "core/types/color.h"
-#include "core/types/window.h"
-
-#define SLIDER_HORIZONTAL 0
-#define SLIDER_VERTICAL 1
-
-typedef struct {
-  DrawRect rect;
-  const char *name;
-  int orientation;
-  bool hovered;
-  bool dragging;
-  bool clicked;
-  float value;
-  float fraction;
-} SliderState;
-
-typedef struct {
-  const char *name;
-  int x;
-  int y;
-  int w;
-  int h;
-  int orientation;
-  float min_value;
-  float max_value;
-  float step;
-  float value;
-  int thickness;
-  ColorRef fill_color;
-  ColorRef thumb_color;
-  ColorRef bg_color;
-  ColorRef hovered_color;
-  ColorRef clicked_color;
-  bool border;
-  bool no_bg;
-  bool hovered;
-  bool dragging;
-  bool clicked;
-  bool was_down;
-  bool focused;
-  void (*on_input)(float value);
-  void (*on_change)(float value);
-  void (*on_hover)(void);
-  void (*render)(SliderState state);
-} Slider;
+#include "core/types/skapi_public_types.h"
 
 void slider_frame_begin(void);
 bool slider_is_hovered(const char *name);

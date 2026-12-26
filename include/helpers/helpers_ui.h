@@ -8,6 +8,7 @@
 #include "core/draw_state.h"
 #include "platform/draw.h"
 #include "platform/platform.h"
+#include "core/types/skapi_public_types.h"
 
 unsigned long rgb_to_hex(unsigned long win_color);
 unsigned short opacity_alpha16(void);
@@ -76,34 +77,7 @@ typedef struct {
 
 void populate_listbox_ranked(PopulateListboxRanked *argspec);
 
-typedef enum {
-  AUTO = 0,
-  TOP_LEFT,
-  TOP_CENTER,
-  TOP_RIGHT,
-  LEFT,
-  CENTER,
-  RIGHT,
-  BOTTOM_LEFT,
-  BOTTOM_CENTER,
-  BOTTOM_RIGHT,
-  TOP_LEFT_RELATIVE,
-  TOP_CENTER_RELATIVE,
-  TOP_RIGHT_RELATIVE,
-  LEFT_RELATIVE,
-  CENTER_RELATIVE,
-  RIGHT_RELATIVE,
-  BOTTOM_LEFT_RELATIVE,
-  BOTTOM_CENTER_RELATIVE,
-  BOTTOM_RIGHT_RELATIVE,
-  FREE
-} MessageSlot;
-
 void update_text_caret(void);
-
-#define MSG_PROMPT_GAP_DEFAULT 300
-#define MSG_TIMEOUT_INDEFINITE 6969.0
-#define MsgTimeoutIsIndefinite(t) ((t) == MSG_TIMEOUT_INDEFINITE || (t) <= 0.0)
 
 typedef struct WindowManager WindowManager;
 

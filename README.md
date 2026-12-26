@@ -40,7 +40,7 @@ goal. It's early, so expect rough edges.
 - **No Runtime Dependencies:** A release runs without installing anything. (For now, writing or installing features needs a C compiler.)
 
 > ⚠️ **Early Development Warning:**
-> Skald is evolving rapidly. The public API (`skapi.h`) is currently **unstable** and changes frequently. If you write your own features right now, be prepared to update your code often as the API matures. After the stable release, Skald will maintain backwards compatibility.
+> Skald is evolving rapidly. The public API (`<skald.h>`, generated from `skapi.h`) is currently **unstable** and changes frequently. If you write your own features right now, be prepared to update your code often as the API matures. After the stable release, Skald will maintain backwards compatibility.
 >
 > If you are a C developer and want to help build the GUI or refine the features or just help in general, see [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -53,8 +53,6 @@ typedef struct {
 
 bool Platform_DrawImageBuffer(PlatformDrawImageBuffer *argspec);
 
-#define COLOR_AUTO (~0UL)
-
 typedef struct {
   int x, y, w, h;
   unsigned long color;

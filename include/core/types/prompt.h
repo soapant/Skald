@@ -3,36 +3,18 @@
 
 #define LISTBOX_SEPARATOR_MIN_LIST_H 70
 
-typedef struct {
-  int x;
-  int y;
-} Pos;
-
 #include <stddef.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include "core/types/skapi_public_types.h"
 
 #ifndef MAX_VISIBLE_ITEMS
 #define MAX_VISIBLE_ITEMS 10000
 #endif
 
-typedef struct ListBox ListBox;
-typedef struct PromptState PromptState;
 typedef struct PromptCallbacks PromptCallbacks;
 
-#include "core/types/color.h"
-
-typedef void (*RenderCallback)(PromptState *state);
-
 #define LISTBOX_ROW_BYTES 512
-
-typedef struct {
-  int edit_cursor_width;
-  int edit_cursor_height;
-  int editbox_padding;
-  int listbox_padding;
-  int listbox_item_height;
-} Metrics;
 
 typedef struct {
   char filter[512];
@@ -107,24 +89,6 @@ struct PromptState {
   long long last_frame_ticks;
 };
 
-typedef void (*RefreshCallback)(PromptState *state);
-
-typedef bool (*EnterCallback)(PromptState *state);
-
-typedef bool (*CtrlEnterCallback)(PromptState *state);
-
-typedef bool (*ShiftEnterCallback)(PromptState *state);
-
-typedef bool (*CtrlShiftEnterCallback)(PromptState *state);
-
-typedef bool (*CtrlAltEnterCallback)(PromptState *state);
-
-typedef bool (*ShiftAltEnterCallback)(PromptState *state);
-
-typedef void (*EditCallback)(PromptState *state);
-
-typedef void (*FilterCallback)(const char *item, const char *filter);
-
 typedef struct PromptCallbacks {
   RefreshCallback refresh;
   EnterCallback enter;
@@ -150,49 +114,6 @@ bool listbox_info_ensure_matches(ListBox *lb, int n);
 const char *listbox_info_row(const ListBox *lb, int idx);
 void listbox_info_init(ListBox *lb);
 void editbox_wrap_cache_free(EditboxWrapCache *cache);
-
-typedef struct {
-  const char *title;
-  const char **items;
-  RefreshCallback refresh;
-  EnterCallback enter;
-  CtrlEnterCallback ctrl_enter;
-  ShiftEnterCallback shift_enter;
-  CtrlShiftEnterCallback ctrl_shift_enter;
-  CtrlAltEnterCallback ctrl_alt_enter;
-  ShiftAltEnterCallback shift_alt_enter;
-  RenderCallback render;
-  EditCallback edit;
-  FilterCallback filter;
-  void (*help)(void);
-  void (*on_close)(void);
-  void *render_data;
-  int fps;
-  bool auto_scale;
-  bool no_bg;
-  bool password_mode;
-  ColorRef bg_color;
-  int w;
-  int h;
-  int x;
-  int y;
-  bool subwindow;
-  bool no_separators;
-  bool anchor_y_to_prompt_h;
-  bool rounded;
-  int radius;
-} PromptSpec;
-
-typedef struct {
-  const char *initial_text;
-  const char *placeholder;
-  const char *title;
-  bool password_mode;
-  int x;
-  int y;
-  int w;
-  int h;
-} PopupSpec;
 
 typedef struct {
   const char *name;
