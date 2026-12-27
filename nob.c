@@ -838,13 +838,29 @@ static bool install_skald(const char *output) {
   if (!nob_file_exists(sdk_header) ||
       !nob_copy_file(sdk_header, nob_temp_sprintf("%s/skald.h", incdir)))
     return false;
-  const char *exts[] = {".a", ".so", ".dylib", ".dll"};
-  for (size_t i = 0; i < sizeof(exts) / sizeof(exts[0]); i++) {
-    const char *src = nob_temp_sprintf("build/libskald_client%s", exts[i]);
-    if (nob_file_exists(src) &&
-        !nob_copy_file(src, nob_temp_sprintf("%s/libskald_client%s", libdir,
-                                             exts[i])))
-      return false;
+  if (!nob_copy_file("build/libskald_client.a",
+                     nob_temp_sprintf("%s/libskald_client.a", libdir)))
+    return false;
+  const char *shared_ext = feature_ext();
+  const char *shared_src =
+      nob_temp_sprintf("build/libskald_client%s", shared_ext);
+  if (nob_file_exists(shared_src) &&
+      !nob_copy_file(shared_src,
+                     nob_temp_sprintf("%s/libskald_client%s", libdir,
+                                      shared_ext)))
+    return false;
+  if (strcmp(shared_ext, ".dll") == 0 &&
+      nob_file_exists("build/libskald_client.dll.a") &&
+      !nob_copy_file("build/libskald_client.dll.a",
+                     nob_temp_sprintf("%s/libskald_client.dll.a", libdir)))
+    return false;
+  if (!root) {
+    const char *pv = prefix ? prefix : "/usr/local";
+    if (strcmp(pv, "/usr") == 0 || strcmp(pv, "/usr/local") == 0) {
+      Nob_Cmd ld = {0};
+      nob_cmd_append(&ld, "ldconfig");
+      (void)nob_cmd_run(&ld);
+    }
   }
   return true;
 }
