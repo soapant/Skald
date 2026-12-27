@@ -726,6 +726,129 @@ static void append_dep_cflags(Nob_Cmd *cmd) { (void)cmd; }
 static void append_dep_ldflags(Nob_Cmd *cmd) { (void)cmd; }
 #endif
 
+
+static const char *client_transport_src(void) {
+#if defined(_WIN32)
+  return "client/ipc_client_win32.c";
+#elif defined(__APPLE__)
+  return "client/ipc_client_macos.c";
+#else
+  return target_win32 ? "client/ipc_client_win32.c"
+                      : "client/ipc_client_x11.c";
+#endif
+}
+
+static bool build_client_lib(void) {
+  const char *srcs[] = {"client/client.c",
+                        "src/ipc/ipc_proto.c",
+                        client_transport_src(),
+                        "build/gen/ipc_client_generated.c"};
+  const char *objs[] = {"build/obj/ipc_client_main.c.o",
+                        "build/obj/ipc_client_proto.c.o",
+                        "build/obj/ipc_client_transport.c.o",
+                        "build/obj/ipc_client_generated.c.o"};
+  if (!nob_mkdir_if_not_exists("build/obj"))
+    return false;
+  for (int i = 0; i < 4; i++) {
+    Nob_Cmd cmd = {0};
+    if (target_win32) {
+      nob_cmd_append(&cmd, CROSS_CC, "-std=gnu17", "-DCOBJMACROS", "-I",
+                     "include", "-I", "client", "-I", "build", "-I", sdk_dir,
+                     "-c", srcs[i], "-o", objs[i], "-Os",
+                     "-ffunction-sections", "-fdata-sections");
+    } else {
+      append_cc(&cmd);
+      nob_cmd_append(&cmd, "-std=gnu17", "-DCOBJMACROS", "-I", "include",
+                     "-I", "client", "-I", "build", "-I", sdk_dir, "-c",
+                     srcs[i], "-o", objs[i], "-Os", "-ffunction-sections",
+                     "-fdata-sections");
+#if !defined(_WIN32)
+      nob_cmd_append(&cmd, "-fPIC");
+#endif
+    }
+    if (!nob_cmd_run(&cmd))
+      return false;
+  }
+  if (nob_file_exists("build/libskald_client.a"))
+    nob_delete_file("build/libskald_client.a");
+  Nob_Cmd ar = {0};
+  if (target_win32)
+    nob_cmd_append(&ar, "x86_64-w64-mingw32-ar", "rcs",
+                   "build/libskald_client.a", objs[0], objs[1], objs[2],
+                   objs[3]);
+  else
+    nob_cmd_append(&ar, "ar", "rcs", "build/libskald_client.a", objs[0],
+                   objs[1], objs[2], objs[3]);
+  if (!nob_cmd_run(&ar))
+    return false;
+  const char *shared = nob_temp_sprintf("build/libskald_client%s", feature_ext());
+  Nob_Cmd so = {0};
+  if (target_win32) {
+    nob_cmd_append(&so, CROSS_CC, "-shared", "-o", shared, objs[0], objs[1],
+                   objs[2], objs[3]);
+  } else {
+    append_cc(&so);
+#if defined(__APPLE__)
+    nob_cmd_append(&so, "-dynamiclib", "-o", shared, objs[0], objs[1],
+                   objs[2], objs[3]);
+#else
+    nob_cmd_append(&so, "-shared", "-o", shared, objs[0], objs[1], objs[2],
+                   objs[3]);
+#endif
+  }
+  if (!nob_cmd_run(&so))
+    return false;
+  return true;
+}
+
+static bool install_skald(const char *output) {
+  const char *root = getenv("DESTDIR");
+  const char *prefix = getenv("PREFIX");
+  char bindir[512], incdir[512], libdir[512];
+  snprintf(bindir, sizeof(bindir), "%s%s/bin", root ? root : "",
+           prefix ? prefix : "/usr/local");
+  snprintf(incdir, sizeof(incdir), "%s%s/include", root ? root : "",
+           prefix ? prefix : "/usr/local");
+  snprintf(libdir, sizeof(libdir), "%s%s/lib", root ? root : "",
+           prefix ? prefix : "/usr/local");
+  char pfxdir[512];
+  snprintf(pfxdir, sizeof(pfxdir), "%s%s", root ? root : "",
+           prefix ? prefix : "/usr/local");
+  for (size_t i = 1; pfxdir[i]; i++) {
+    if (pfxdir[i] != '/')
+      continue;
+    char partial[512];
+    snprintf(partial, sizeof(partial), "%.*s", (int)i, pfxdir);
+    if (!nob_mkdir_if_not_exists(partial))
+      return false;
+  }
+  if (!nob_mkdir_if_not_exists(pfxdir))
+    return false;
+  if (!nob_mkdir_if_not_exists(bindir))
+    return false;
+  if (!nob_mkdir_if_not_exists(incdir))
+    return false;
+  if (!nob_mkdir_if_not_exists(libdir))
+    return false;
+  const char *exe_name = target_win32 ? "skald.exe" : "skald";
+  if (!nob_file_exists(output) ||
+      !nob_copy_file(output, nob_temp_sprintf("%s/%s", bindir, exe_name)))
+    return false;
+  const char *sdk_header = nob_temp_sprintf("%s/skald.h", sdk_dir);
+  if (!nob_file_exists(sdk_header) ||
+      !nob_copy_file(sdk_header, nob_temp_sprintf("%s/skald.h", incdir)))
+    return false;
+  const char *exts[] = {".a", ".so", ".dylib", ".dll"};
+  for (size_t i = 0; i < sizeof(exts) / sizeof(exts[0]); i++) {
+    const char *src = nob_temp_sprintf("build/libskald_client%s", exts[i]);
+    if (nob_file_exists(src) &&
+        !nob_copy_file(src, nob_temp_sprintf("%s/libskald_client%s", libdir,
+                                             exts[i])))
+      return false;
+  }
+  return true;
+}
+
 static void append_wayland_session_flags(Nob_Cmd *cmd) {
 #if !defined(_WIN32)
   if (wayland_session_active())
@@ -1316,7 +1439,8 @@ static bool run_tests(void) {
         Nob_Cmd ccmd = {0};
         nob_cmd_append(&ccmd, CROSS_CC);
         nob_cmd_append(
-            &ccmd, "-I", "include", "-I", "tests", "-Wall", "-MMD", "-MP",
+            &ccmd, "-I", "include", "-I", "build", "-I", "tests", "-Wall",
+            "-MMD", "-MP",
             "-MF", test_dep, "-c", src,
             nob_temp_sprintf("-DTEST_BUILD_DIR=\"%s\"", test_build_folder),
             "-o", test_obj);
@@ -1377,7 +1501,8 @@ static bool run_tests(void) {
       Nob_Cmd ccmd = {0};
       append_cc(&ccmd);
       nob_cmd_append(
-          &ccmd, "-I", "include", "-I", "tests", "-Wall", "-Wextra", "-Wshadow",
+          &ccmd, "-I", "include", "-I", "build", "-I", "tests", "-Wall",
+          "-Wextra", "-Wshadow",
           "-Wmissing-prototypes", "-Wstrict-prototypes", "-Wformat=2",
           "-Wundef", "-Wvla", "-Wno-override-init", "-MMD", "-MP", "-MF",
           test_dep, "-c", src,
@@ -2325,11 +2450,13 @@ int main(int argc, char **argv) {
   int do_test = 0;
   int do_check = 0;
   int do_all = 0;
+  int do_client = 0;
+  int do_install = 0;
   for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
       printf("Usage: %s [-a|--all] [-w|--win32] [-r|--run] [-R|--release] "
              "[-t|--test] [-A|--asan] [-T|--tsan] [-c|--check] [-W|--werror] "
-             "[-D|--dynamic] [--wayland]\n",
+             "[-D|--dynamic] [--wayland] [--client] [--install]\n",
              argv[0]);
       printf("  -a, --all      Run nob, nob -t, nob -w and nob -c\n");
       printf("  -w, --win32    Cross compile for Windows using MinGW\n");
@@ -2390,6 +2517,10 @@ int main(int argc, char **argv) {
       want_wayland = true;
     if (strcmp(argv[i], "-a") == 0 || strcmp(argv[i], "--all") == 0)
       do_all = 1;
+    if (strcmp(argv[i], "--client") == 0)
+      do_client = 1;
+    if (strcmp(argv[i], "--install") == 0 || strcmp(argv[i], "-i") == 0)
+      do_install = 1;
   }
 
   if (do_all) {
@@ -2523,6 +2654,8 @@ int main(int argc, char **argv) {
     const char *stamp = BUILD_FOLDER "/gen_skapi_lua.stamp";
     bool need_gen = !nob_file_exists("src/skapi.lua") ||
                     !nob_file_exists("include/core/skapi_lua_generated.h") ||
+                    !nob_file_exists("build/gen/ipc_client_generated.c") ||
+                    !nob_file_exists("build/gen/ipc_dispatch.inc") ||
                     !nob_file_exists(stamp);
     if (!need_gen) {
       Nob_File_Paths inputs = {0};
@@ -2534,6 +2667,8 @@ int main(int argc, char **argv) {
       nob_da_free(inputs);
     }
     if (need_gen) {
+      if (!nob_mkdir_if_not_exists("build/gen"))
+        return 1;
       Nob_Cmd run = {0};
       nob_cmd_append(&run, gen_bin);
       if (!nob_cmd_run(&run)) {
@@ -2621,6 +2756,10 @@ int main(int argc, char **argv) {
     nob_log(NOB_ERROR, "Failed to emit release/build/sdk");
     return 1;
   }
+  if ((do_client || do_install) && !build_client_lib())
+    return 1;
+  if (do_client && !do_install && !do_run && !do_test && !release)
+    return 0;
   bool any_compiled = false;
   if (!compile_all(&any_compiled))
     return 1;
@@ -2685,6 +2824,8 @@ int main(int argc, char **argv) {
     if (!build_features())
       return 1;
     release_finalize();
+    if (do_install && !install_skald(output))
+      return 1;
     if (do_run && !run_output(output))
       return 1;
     return 0;
@@ -2750,5 +2891,7 @@ int main(int argc, char **argv) {
     nob_log(NOB_INFO, "Done: %s (copy to a Windows machine and run)", output);
   }
 
+  if (do_install && !install_skald(output))
+    return 1;
   return 0;
 }

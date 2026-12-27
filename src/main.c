@@ -11,6 +11,7 @@
 #include "core/feature_loader.h"
 #include "core/window_manager.h"
 #include "core/audio.h"
+#include "ipc/ipc_server.h"
 
 int main(void) {
   srand((unsigned)time(NULL));
@@ -41,7 +42,10 @@ int main(void) {
 
   log_info("entering main loop");
 
+  if (!ipc_server_start())
+    log_warn("external ipc server unavailable");
   window_manager_run(wm);
+  ipc_server_stop();
   window_manager_destroy(wm);
 
   feature_loader_shutdown();

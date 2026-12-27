@@ -41,6 +41,7 @@
 #include "platform/lib.h"
 #include "core/clipboard_history.h"
 #include "core/skapi.h"
+#include "ipc/ipc.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "deps/stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -4974,3 +4975,5 @@ unsigned char *sk_base64_decode(const char *text, size_t *out_len) {
     *out_len = o;
   return out;
 }
+
+#include "gen/ipc_dispatch.inc"

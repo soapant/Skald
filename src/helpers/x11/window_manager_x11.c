@@ -38,6 +38,7 @@
 #include "helpers/helpers_render_thread.h"
 #include "platform/widget.h"
 #include "core/remap_manager.h"
+#include "ipc/ipc_server.h"
 #include "config_values.h"
 
 static bool x11_autorepeat_saved = false;
@@ -424,9 +425,9 @@ int window_manager_run(WindowManager *wm) {
 
   while (window_manager_is_running(wm)) {
     Display *rdpy = (Display *)render_thread_display();
-    struct pollfd xfds[3];
+    struct pollfd xfds[4];
     int nfds = 0;
-    int main_idx = -1, render_idx = -1, wake_idx = -1;
+    int main_idx = -1, render_idx = -1, wake_idx = -1, ipc_idx = -1;
     int hk_fd = hotkey_wake_fd();
     if (hk_fd >= 0) {
       wake_idx = nfds;
@@ -453,6 +454,14 @@ int window_manager_run(WindowManager *wm) {
       xfds[0].revents = 0;
       nfds = 1;
     }
+    int ipc_fd = ipc_server_wake_fd();
+    if (ipc_fd >= 0) {
+      ipc_idx = nfds;
+      xfds[nfds].fd = ipc_fd;
+      xfds[nfds].events = POLLIN;
+      xfds[nfds].revents = 0;
+      nfds++;
+    }
     int poll_ms = 50;
     Popup *anim_popup = window_manager_get_top_popup(wm);
     if (anim_popup && prompt_popup_resize_animating(anim_popup))
@@ -462,6 +471,8 @@ int window_manager_run(WindowManager *wm) {
       unsigned long long v;
       read(hk_fd, &v, sizeof(v));
     }
+    (void)ipc_idx;
+    ipc_server_drain();
     if (poll_res < 0)
       break;
     if (main_idx >= 0 && (xfds[main_idx].revents & POLLIN)) {

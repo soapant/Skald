@@ -5,6 +5,7 @@
 #include <sys/stat.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
 #include <stdlib.h>
 
 #define MAX_LINES 16384
@@ -2258,6 +2259,1047 @@ static int gen_struct_header(void) {
   return 0;
 }
 
+enum {
+  IPCK_UNSUP = 0,
+  IPCK_I64 = 1,
+  IPCK_U64 = 2,
+  IPCK_F64 = 3,
+  IPCK_STR = 4,
+  IPCK_SPECPTR = 5,
+  IPCK_SPECVAL = 6,
+};
+enum {
+  IRK_UNSUP = 0,
+  IRK_V = 1,
+  IRK_I64 = 2,
+  IRK_U64 = 3,
+  IRK_F64 = 4,
+  IRK_STR = 5,
+};
+enum {
+  FK_SKIP = 0,
+  FK_STR = 1,
+  FK_STRARR = 2,
+  FK_I64 = 3,
+  FK_U64 = 4,
+  FK_F64 = 5,
+  FK_STRUCTVAL = 6,
+  FK_STRUCTPTR = 7,
+  FK_ARR_I64 = 8,
+  FK_ARR_U64 = 9,
+  FK_ARR_F64 = 10,
+  FK_ARR_STRUCT = 11,
+};
+
+typedef struct {
+  int kind;
+  char type[256];
+  char name[NAME_SZ];
+  char sname[NAME_SZ];
+} IpcParam;
+
+typedef struct {
+  const FuncDesc *fd;
+  bool supported;
+  int retkind;
+  IpcParam params[16];
+  int nparams;
+  uint32_t hash;
+} IpcFunc;
+
+static IpcFunc ipc_funcs[4096];
+static int ipc_func_count;
+static uint32_t ipc_table_hash_val;
+
+typedef struct {
+  char name[NAME_SZ];
+  char fields[512][512];
+  int nfields;
+} IpcStruct;
+
+static IpcStruct ipc_structs[2048];
+static int ipc_struct_count;
+static char ipc_refs[512][NAME_SZ];
+static int ipc_ref_count;
+
+static uint32_t ipc_fnv_bytes(uint32_t hash, const char *text) {
+  for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
+    hash ^= *p;
+    hash *= 16777619u;
+  }
+  return hash;
+}
+
+static bool ipc_is_single_ident(const char *text) {
+  if (!text || !*text)
+    return false;
+  if (!isalpha((unsigned char)text[0]) && text[0] != '_')
+    return false;
+  for (const char *p = text; *p; p++)
+    if (!isalnum((unsigned char)*p) && *p != '_')
+      return false;
+  return true;
+}
+
+static int ipc_count_char(const char *text, char wanted) {
+  int count = 0;
+  for (const char *p = text; *p; p++)
+    if (*p == wanted)
+      count++;
+  return count;
+}
+
+static bool ipc_struct_public(const char *sname) {
+  for (int i = 0; i < struct_name_count; i++) {
+    if (strcmp(struct_names[i], sname) != 0)
+      continue;
+    const char *src = struct_sources[i];
+    return strncmp(src, "include/core/types/", 19) == 0 ||
+           strcmp(src, "include/core/skapi.h") == 0 ||
+           strcmp(src, "include/core/skapi_input.h") == 0;
+  }
+  return false;
+}
+
+static bool ipc_public_struct_for_type(const char *type, char *sname,
+                                       size_t cap) {
+  const char *sn = struct_name_for_type(type);
+  if (!sn || !ipc_struct_public(sn))
+    return false;
+  snprintf(sname, cap, "%s", sn);
+  return true;
+}
+
+static IpcStruct *ipc_find_struct(const char *name) {
+  for (int i = 0; i < ipc_struct_count; i++)
+    if (strcmp(ipc_structs[i].name, name) == 0)
+      return &ipc_structs[i];
+  return NULL;
+}
+
+static void ipc_collect_structs(void) {
+  if (ipc_struct_count)
+    return;
+  for (int h = 0; h < header_count; h++) {
+    char *buf = read_all(header_paths[h]);
+    if (!buf)
+      continue;
+    char *p = buf;
+    while ((p = strstr(p, "struct")) != NULL) {
+      if (p > buf && (isalnum((unsigned char)p[-1]) || p[-1] == '_')) {
+        p += 6;
+        continue;
+      }
+      char *q = p + 6;
+      while (*q && isspace((unsigned char)*q))
+        q++;
+      char tag[NAME_SZ] = {0};
+      int tag_i = 0;
+      while (*q && (isalnum((unsigned char)*q) || *q == '_')) {
+        if (tag_i < NAME_SZ - 1)
+          tag[tag_i++] = *q;
+        q++;
+      }
+      tag[tag_i] = '\0';
+      while (*q && isspace((unsigned char)*q))
+        q++;
+      if (*q != '{') {
+        p = q;
+        continue;
+      }
+      char *open = q;
+      char *close = strchr(open, '}');
+      if (!close)
+        break;
+      char *after = strchr(close, ';');
+      if (!after)
+        break;
+      bool conditional = false;
+      for (char *d = open + 1; d < close; d++)
+        if (*d == '#')
+          conditional = true;
+      char name[NAME_SZ] = {0};
+      if (tag[0]) {
+        snprintf(name, sizeof(name), "%s", tag);
+      } else {
+        char *np = close + 1;
+        while (*np && isspace((unsigned char)*np))
+          np++;
+        int name_i = 0;
+        while (*np && (isalnum((unsigned char)*np) || *np == '_')) {
+          if (name_i < NAME_SZ - 1)
+            name[name_i++] = *np;
+          np++;
+        }
+        name[name_i] = '\0';
+      }
+      if (conditional || !name[0] || !ipc_struct_public(name) ||
+          ipc_find_struct(name) || ipc_struct_count >= 2048) {
+        p = after + 1;
+        continue;
+      }
+      IpcStruct *st = &ipc_structs[ipc_struct_count++];
+      snprintf(st->name, sizeof(st->name), "%s", name);
+      char *body = open + 1;
+      while (body < close && st->nfields < 512) {
+        char *semi = strchr(body, ';');
+        if (!semi || semi > close)
+          break;
+        char raw_decl[512] = {0};
+        size_t dn = (size_t)(semi - body);
+        if (dn > sizeof(raw_decl) - 1)
+          dn = sizeof(raw_decl) - 1;
+        memcpy(raw_decl, body, dn);
+        raw_decl[dn] = '\0';
+        clean(raw_decl);
+        char decls[16][512];
+        int decl_count = split_decls(raw_decl, decls);
+        for (int di = 0; di < decl_count && st->nfields < 512; di++)
+          if (decls[di][0])
+            snprintf(st->fields[st->nfields++], 512, "%s", decls[di]);
+        body = semi + 1;
+      }
+      p = after + 1;
+    }
+    free(buf);
+  }
+}
+
+static int ipc_field_kind(const char *decl, char *type_out, size_t type_cap,
+                          char *name_out, size_t name_cap, char *sname_out,
+                          size_t sname_cap) {
+  char work[512];
+  snprintf(work, sizeof(work), "%s", decl);
+  clean(work);
+  type_out[0] = '\0';
+  name_out[0] = '\0';
+  sname_out[0] = '\0';
+  if (strstr(work, "(*"))
+    return FK_SKIP;
+  char *colon = strchr(work, ':');
+  if (colon)
+    *colon = '\0';
+  bool has_array = false;
+  char *bracket = strchr(work, '[');
+  if (bracket) {
+    has_array = true;
+    *bracket = '\0';
+  }
+  char *end = work + strlen(work);
+  while (end > work && (isspace((unsigned char)end[-1]) || end[-1] == '*'))
+    end--;
+  char *start = end;
+  while (start > work &&
+         (isalnum((unsigned char)start[-1]) || start[-1] == '_'))
+    start--;
+  if (start == end)
+    return FK_SKIP;
+  size_t name_len = (size_t)(end - start);
+  if (name_len >= name_cap)
+    name_len = name_cap - 1;
+  memcpy(name_out, start, name_len);
+  name_out[name_len] = '\0';
+  size_t type_len = (size_t)(start - work);
+  if (type_len >= type_cap)
+    type_len = type_cap - 1;
+  memcpy(type_out, work, type_len);
+  type_out[type_len] = '\0';
+  clean(type_out);
+  int stars = ipc_count_char(type_out, '*');
+  bool is_float = strstr(type_out, "float") != NULL ||
+                  strstr(type_out, "double") != NULL;
+  bool is_unsigned = strstr(type_out, "unsigned") != NULL;
+  char sn[NAME_SZ] = {0};
+  bool pub_struct = ipc_public_struct_for_type(type_out, sn, sizeof(sn));
+  bool any_struct = struct_name_for_type(type_out) != NULL;
+  bool is_handle = is_handle_type(type_out);
+  if (has_array) {
+    if (stars > 0)
+      return FK_SKIP;
+    if (strstr(type_out, "char"))
+      return FK_STRARR;
+    if (pub_struct) {
+      snprintf(sname_out, sname_cap, "%s", sn);
+      return FK_ARR_STRUCT;
+    }
+    if (is_float)
+      return FK_ARR_F64;
+    if (any_struct || is_handle)
+      return FK_SKIP;
+    if (is_scalar_type(type_out) || ipc_is_single_ident(type_out))
+      return is_unsigned ? FK_ARR_U64 : FK_ARR_I64;
+    return FK_SKIP;
+  }
+  if (stars == 1) {
+    if (strstr(type_out, "char"))
+      return FK_STR;
+    if (pub_struct) {
+      snprintf(sname_out, sname_cap, "%s", sn);
+      return FK_STRUCTPTR;
+    }
+    return FK_SKIP;
+  }
+  if (stars > 1)
+    return FK_SKIP;
+  if (is_float)
+    return FK_F64;
+  if (pub_struct) {
+    snprintf(sname_out, sname_cap, "%s", sn);
+    return FK_STRUCTVAL;
+  }
+  if (any_struct || is_handle)
+    return FK_SKIP;
+  if (is_scalar_type(type_out) || ipc_is_single_ident(type_out))
+    return is_unsigned ? FK_U64 : FK_I64;
+  return FK_SKIP;
+}
+
+static void ipc_emit_field_enc(FILE *out, const char *decl) {
+  char type[256] = {0};
+  char name[NAME_SZ] = {0};
+  char sname[NAME_SZ] = {0};
+  int kind = ipc_field_kind(decl, type, sizeof(type), name, sizeof(name),
+                            sname, sizeof(sname));
+  if (!name[0] || kind == FK_SKIP)
+    return;
+  switch (kind) {
+  case FK_STR:
+  case FK_STRARR:
+    fprintf(out, "  ipc_buf_put_str(b, v->%s);\n", name);
+    break;
+  case FK_I64:
+    fprintf(out, "  ipc_buf_put_i64(b, (int64_t)v->%s);\n", name);
+    break;
+  case FK_U64:
+    fprintf(out, "  ipc_buf_put_u64(b, (uint64_t)v->%s);\n", name);
+    break;
+  case FK_F64:
+    fprintf(out, "  ipc_buf_put_f64(b, (double)v->%s);\n", name);
+    break;
+  case FK_STRUCTVAL:
+    fprintf(out, "  ipc_enc_%s(b, &v->%s);\n", sname, name);
+    break;
+  case FK_STRUCTPTR:
+    fprintf(out, "  ipc_buf_put_u8(b, v->%s != NULL);\n", name);
+    fprintf(out, "  if (v->%s) ipc_enc_%s(b, v->%s);\n", name, sname, name);
+    break;
+  case FK_ARR_I64:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) ipc_buf_put_i64(b, (int64_t)v->%s[i_]);\n",
+            name, name, name);
+    break;
+  case FK_ARR_U64:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) ipc_buf_put_u64(b, (uint64_t)v->%s[i_]);\n",
+            name, name, name);
+    break;
+  case FK_ARR_F64:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) ipc_buf_put_f64(b, (double)v->%s[i_]);\n",
+            name, name, name);
+    break;
+  case FK_ARR_STRUCT:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) ipc_enc_%s(b, &v->%s[i_]);\n",
+            name, name, sname, name);
+    break;
+  default:
+    break;
+  }
+}
+
+static void ipc_emit_field_dec(FILE *out, const char *decl) {
+  char type[256] = {0};
+  char name[NAME_SZ] = {0};
+  char sname[NAME_SZ] = {0};
+  int kind = ipc_field_kind(decl, type, sizeof(type), name, sizeof(name),
+                            sname, sizeof(sname));
+  if (!name[0] || kind == FK_SKIP)
+    return;
+  switch (kind) {
+  case FK_STR:
+    fprintf(out, "  v->%s = ipc_rd_str(r);\n", name);
+    break;
+  case FK_STRARR:
+    fprintf(out,
+            "  { char *tmp_ = ipc_rd_str(r); if (tmp_) { "
+            "snprintf(v->%s, sizeof(v->%s), \"%%s\", tmp_); free(tmp_); } }\n",
+            name, name);
+    break;
+  case FK_I64:
+    fprintf(out,
+            "  { int64_t tmp_ = 0; ipc_rd_i64(r, &tmp_); v->%s = (%s)tmp_; }\n",
+            name, type);
+    break;
+  case FK_U64:
+    fprintf(out,
+            "  { uint64_t tmp_ = 0; ipc_rd_u64(r, &tmp_); v->%s = (%s)tmp_; }\n",
+            name, type);
+    break;
+  case FK_F64:
+    fprintf(out,
+            "  { double tmp_ = 0; ipc_rd_f64(r, &tmp_); v->%s = (%s)tmp_; }\n",
+            name, type);
+    break;
+  case FK_STRUCTVAL:
+    fprintf(out, "  ipc_dec_%s(r, &v->%s);\n", sname, name);
+    break;
+  case FK_STRUCTPTR:
+    fprintf(out,
+            "  { uint8_t has_ = 0; ipc_rd_u8(r, &has_); if (has_) { "
+            "%s *tmp_ = (%s *)calloc(1, sizeof(%s)); if (tmp_) "
+            "ipc_dec_%s(r, tmp_); v->%s = tmp_; } }\n",
+            sname, sname, sname, sname, name);
+    break;
+  case FK_ARR_I64:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) { int64_t tmp_ = 0; ipc_rd_i64(r, &tmp_); v->%s[i_] = "
+            "(%s)tmp_; }\n",
+            name, name, name, type);
+    break;
+  case FK_ARR_U64:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) { uint64_t tmp_ = 0; ipc_rd_u64(r, &tmp_); v->%s[i_] = "
+            "(%s)tmp_; }\n",
+            name, name, name, type);
+    break;
+  case FK_ARR_F64:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) { double tmp_ = 0; ipc_rd_f64(r, &tmp_); v->%s[i_] = "
+            "(%s)tmp_; }\n",
+            name, name, name, type);
+    break;
+  case FK_ARR_STRUCT:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) ipc_dec_%s(r, &v->%s[i_]);\n",
+            name, name, sname, name);
+    break;
+  default:
+    break;
+  }
+}
+
+static void ipc_emit_field_free(FILE *out, const char *decl) {
+  char type[256] = {0};
+  char name[NAME_SZ] = {0};
+  char sname[NAME_SZ] = {0};
+  int kind = ipc_field_kind(decl, type, sizeof(type), name, sizeof(name),
+                            sname, sizeof(sname));
+  if (!name[0] || kind == FK_SKIP)
+    return;
+  switch (kind) {
+  case FK_STR:
+    fprintf(out, "  free((void *)v->%s); v->%s = NULL;\n", name, name);
+    break;
+  case FK_STRUCTVAL:
+    fprintf(out, "  ipc_free_%s(&v->%s);\n", sname, name);
+    break;
+  case FK_STRUCTPTR:
+    fprintf(out,
+            "  if (v->%s) { ipc_free_%s((%s *)v->%s); free(v->%s); v->%s = "
+            "NULL; }\n",
+            name, sname, sname, name, name, name);
+    break;
+  case FK_ARR_STRUCT:
+    fprintf(out,
+            "  for (size_t i_ = 0; i_ < sizeof(v->%s) / sizeof(v->%s[0]); "
+            "i_++) ipc_free_%s(&v->%s[i_]);\n",
+            name, name, sname, name);
+    break;
+  default:
+    break;
+  }
+}
+
+static void ipc_emit_struct_helpers(FILE *out) {
+  for (int i = 0; i < ipc_ref_count; i++) {
+    fprintf(out, "static void ipc_enc_%s(IpcBuf *b, const %s *v);\n",
+            ipc_refs[i], ipc_refs[i]);
+    fprintf(out, "static void ipc_dec_%s(IpcReader *r, %s *v);\n",
+            ipc_refs[i], ipc_refs[i]);
+    fprintf(out, "static void ipc_free_%s(%s *v);\n", ipc_refs[i],
+            ipc_refs[i]);
+  }
+  for (int i = 0; i < ipc_ref_count; i++) {
+    IpcStruct *st = ipc_find_struct(ipc_refs[i]);
+    if (!st)
+      continue;
+    fprintf(out, "static void ipc_enc_%s(IpcBuf *b, const %s *v) {\n  if "
+                 "(!v) return;\n",
+            st->name, st->name);
+    for (int fi = 0; fi < st->nfields; fi++)
+      ipc_emit_field_enc(out, st->fields[fi]);
+    fprintf(out, "}\n");
+    fprintf(out, "static void ipc_dec_%s(IpcReader *r, %s *v) {\n  "
+                 "if (!r || !v) return;\n",
+            st->name, st->name);
+    for (int fi = 0; fi < st->nfields; fi++)
+      ipc_emit_field_dec(out, st->fields[fi]);
+    fprintf(out, "}\n");
+    fprintf(out, "static void ipc_free_%s(%s *v) {\n  if (!v) return;\n",
+            st->name, st->name);
+    for (int fi = 0; fi < st->nfields; fi++)
+      ipc_emit_field_free(out, st->fields[fi]);
+    fprintf(out, "}\n");
+  }
+}
+
+static bool ipc_classify_ret(IpcFunc *func) {
+  char resolved[256];
+  snprintf(resolved, sizeof(resolved), "%s",
+           resolve_alias_base(func->fd->ret));
+  clean(resolved);
+  if (strcmp(resolved, "void") == 0) {
+    func->retkind = IRK_V;
+    return true;
+  }
+  int stars = ipc_count_char(resolved, '*');
+  if (stars >= 1) {
+    if (stars == 1 && strstr(resolved, "char")) {
+      func->retkind = IRK_STR;
+      return true;
+    }
+    return false;
+  }
+  if (is_handle_type(func->fd->ret))
+    return false;
+  if (is_struct_type(resolved))
+    return false;
+  if (strstr(resolved, "float") || strstr(resolved, "double")) {
+    func->retkind = IRK_F64;
+    return true;
+  }
+  if (is_simple_type(resolved) || is_scalar_type(resolved) ||
+      ipc_is_single_ident(resolved)) {
+    func->retkind =
+        strstr(resolved, "unsigned") ? IRK_U64 : IRK_I64;
+    return true;
+  }
+  return false;
+}
+
+static bool ipc_classify_func(IpcFunc *func) {
+  const FuncDesc *fd = func->fd;
+  if (fd->varargs || strstr(fd->params, "..."))
+    return false;
+  if (strchr(fd->params, '['))
+    return false;
+  if (!ipc_classify_ret(func))
+    return false;
+  ParamDesc parsed[16];
+  int count = parse_params(fd->params, parsed);
+  char segs[16][512];
+  int seg_count = split_decls(fd->params, segs);
+  int expected = seg_count;
+  if (seg_count == 1 && strcmp(segs[0], "void") == 0)
+    expected = 0;
+  if (expected != count || count > 16)
+    return false;
+  func->nparams = count;
+  for (int i = 0; i < count; i++) {
+    IpcParam *param = &func->params[i];
+    memset(param, 0, sizeof(*param));
+    snprintf(param->type, sizeof(param->type), "%s", parsed[i].type);
+    clean(param->type);
+    snprintf(param->name, sizeof(param->name), "%s", parsed[i].name);
+    if (!param->type[0] || !param->name[0])
+      return false;
+    if (strstr(param->type, "**") || strstr(param->type, "(*"))
+      return false;
+    if (callback_kind_for_type(param->type) >= 0)
+      return false;
+    if (is_handle_type(param->type))
+      return false;
+    int stars = ipc_count_char(param->type, '*');
+    bool is_unsigned = strstr(param->type, "unsigned") != NULL;
+    if (stars == 1) {
+      if (strstr(param->type, "char")) {
+        param->kind = IPCK_STR;
+      } else {
+        char sn[NAME_SZ] = {0};
+        if (!ipc_public_struct_for_type(param->type, sn, sizeof(sn)))
+          return false;
+        if (is_out_struct_param(param->type, param->name))
+          return false;
+        param->kind = IPCK_SPECPTR;
+        snprintf(param->sname, sizeof(param->sname), "%s", sn);
+      }
+    } else if (stars == 0) {
+      if (strstr(param->type, "float") || strstr(param->type, "double")) {
+        param->kind = IPCK_F64;
+      } else {
+        char sn[NAME_SZ] = {0};
+        if (ipc_public_struct_for_type(param->type, sn, sizeof(sn))) {
+          param->kind = IPCK_SPECVAL;
+          snprintf(param->sname, sizeof(param->sname), "%s", sn);
+        } else if (struct_name_for_type(param->type)) {
+          return false;
+        } else if (is_simple_type(param->type) ||
+                   is_scalar_type(param->type) ||
+                   ipc_is_single_ident(param->type)) {
+          param->kind = is_unsigned ? IPCK_U64 : IPCK_I64;
+        } else {
+          return false;
+        }
+      }
+    } else {
+      return false;
+    }
+  }
+  for (int i = 0; i < count; i++) {
+    IpcParam *param = &func->params[i];
+    if (param->kind != IPCK_STR || strstr(param->type, "const"))
+      continue;
+    if (strncmp(param->name, "out", 3) == 0 ||
+        strncmp(param->name, "buf", 3) == 0 ||
+        strncmp(param->name, "dst", 3) == 0 ||
+        strstr(param->name, "buffer") || strstr(param->name, "output"))
+      return false;
+    for (int j = 0; j < count; j++) {
+      if (j == i)
+        continue;
+      IpcParam *other = &func->params[j];
+      if ((other->kind == IPCK_I64 || other->kind == IPCK_U64) &&
+          (strstr(other->name, "len") || strstr(other->name, "size") ||
+           strstr(other->name, "cap") || strstr(other->name, "max")))
+        return false;
+    }
+  }
+  return true;
+}
+
+static void ipc_build_funcs(void) {
+  ipc_table_hash_val = 2166136261u;
+  for (int i = 0; i < func_count; i++) {
+    const FuncDesc *fd = &funcs[i];
+    bool duplicate = false;
+    for (int j = 0; j < i; j++)
+      if (strcmp(funcs[j].name, fd->name) == 0) {
+        duplicate = true;
+        break;
+      }
+    if (duplicate)
+      continue;
+    if (ipc_func_count >= 4096)
+      break;
+    IpcFunc *func = &ipc_funcs[ipc_func_count];
+    memset(func, 0, sizeof(*func));
+    func->fd = fd;
+    func->hash = ipc_fnv_bytes(2166136261u, fd->name);
+    for (int j = 0; j < ipc_func_count; j++) {
+      if (ipc_funcs[j].hash == func->hash &&
+          strcmp(ipc_funcs[j].fd->name, fd->name) != 0)
+        gen_error("ipc: hash collision between generated commands");
+    }
+    ipc_table_hash_val = ipc_fnv_bytes(ipc_table_hash_val, fd->name);
+    ipc_table_hash_val = ipc_fnv_bytes(ipc_table_hash_val, "|");
+    ipc_table_hash_val = ipc_fnv_bytes(ipc_table_hash_val, fd->ret);
+    ipc_table_hash_val = ipc_fnv_bytes(ipc_table_hash_val, "|");
+    ipc_table_hash_val = ipc_fnv_bytes(ipc_table_hash_val, fd->params);
+    ipc_table_hash_val = ipc_fnv_bytes(ipc_table_hash_val, "\n");
+    func->supported = ipc_classify_func(func);
+    ipc_func_count++;
+  }
+}
+
+static void ipc_ref_add(const char *sname) {
+  if (!sname || !sname[0] || ipc_ref_count >= 512)
+    return;
+  for (int i = 0; i < ipc_ref_count; i++)
+    if (strcmp(ipc_refs[i], sname) == 0)
+      return;
+  snprintf(ipc_refs[ipc_ref_count++], NAME_SZ, "%s", sname);
+}
+
+static void ipc_collect_refs(void) {
+  ipc_collect_structs();
+  for (int i = 0; i < ipc_func_count; i++) {
+    IpcFunc *func = &ipc_funcs[i];
+    if (!func->supported)
+      continue;
+    for (int j = 0; j < func->nparams; j++)
+      if (func->params[j].kind == IPCK_SPECPTR ||
+          func->params[j].kind == IPCK_SPECVAL)
+        ipc_ref_add(func->params[j].sname);
+  }
+  for (int i = 0; i < ipc_ref_count; i++) {
+    IpcStruct *st = ipc_find_struct(ipc_refs[i]);
+    if (!st)
+      continue;
+    for (int fi = 0; fi < st->nfields; fi++) {
+      char type[256] = {0};
+      char pname[NAME_SZ] = {0};
+      char sn[NAME_SZ] = {0};
+      int kind = ipc_field_kind(st->fields[fi], type, sizeof(type), pname,
+                                sizeof(pname), sn, sizeof(sn));
+      if (kind == FK_STRUCTVAL || kind == FK_STRUCTPTR ||
+          kind == FK_ARR_STRUCT)
+        ipc_ref_add(sn);
+    }
+  }
+}
+
+static void ipc_upper_name(const char *name, char *out, size_t cap) {
+  size_t n = 0;
+  for (const char *p = name; *p && n < cap - 1; p++)
+    out[n++] = (char)toupper((unsigned char)*p);
+  out[n] = '\0';
+}
+
+static const char *ipc_default_return(IpcFunc *func, char *buf, size_t cap) {
+  if (func->retkind == IRK_V)
+    return "";
+  if (func->retkind == IRK_STR || strchr(func->fd->ret, '*'))
+    return "return NULL;";
+  if (is_struct_type(func->fd->ret) ||
+      struct_name_for_type(func->fd->ret) ||
+      is_handle_type(func->fd->ret)) {
+    snprintf(buf, cap, "return (%s){0};", func->fd->ret);
+    return buf;
+  }
+  return "return 0;";
+}
+
+static void ipc_emit_param_enc(FILE *out, IpcParam *param) {
+  switch (param->kind) {
+  case IPCK_I64:
+    fprintf(out, "  ipc_buf_put_i64(&ipc_b_, (int64_t)(%s));\n", param->name);
+    break;
+  case IPCK_U64:
+    fprintf(out, "  ipc_buf_put_u64(&ipc_b_, (uint64_t)(%s));\n", param->name);
+    break;
+  case IPCK_F64:
+    fprintf(out, "  ipc_buf_put_f64(&ipc_b_, (double)(%s));\n", param->name);
+    break;
+  case IPCK_STR:
+    fprintf(out, "  ipc_buf_put_str(&ipc_b_, %s);\n", param->name);
+    break;
+  case IPCK_SPECPTR:
+    fprintf(out, "  ipc_buf_put_u8(&ipc_b_, %s != NULL);\n", param->name);
+    fprintf(out, "  if (%s) ipc_enc_%s(&ipc_b_, %s);\n", param->name,
+            param->sname, param->name);
+    break;
+  case IPCK_SPECVAL:
+    fprintf(out, "  ipc_enc_%s(&ipc_b_, &%s);\n", param->sname, param->name);
+    break;
+  default:
+    break;
+  }
+}
+
+static void ipc_emit_param_dec(FILE *out, IpcParam *param, int index) {
+  switch (param->kind) {
+  case IPCK_I64:
+    fprintf(out, "  int64_t tmp%d = 0; ipc_rd_i64(r, &tmp%d);\n", index,
+            index);
+    break;
+  case IPCK_U64:
+    fprintf(out, "  uint64_t tmp%d = 0; ipc_rd_u64(r, &tmp%d);\n", index,
+            index);
+    break;
+  case IPCK_F64:
+    fprintf(out, "  double tmp%d = 0; ipc_rd_f64(r, &tmp%d);\n", index,
+            index);
+    break;
+  case IPCK_STR:
+    fprintf(out, "  char *a%d = ipc_rd_str(r);\n", index);
+    break;
+  case IPCK_SPECPTR:
+    fprintf(out, "  const %s *a%d = NULL; %s *sp%d = NULL; uint8_t has%d = "
+                 "0;\n",
+            param->sname, index, param->sname, index, index);
+    fprintf(out, "  ipc_rd_u8(r, &has%d);\n", index);
+    fprintf(out,
+            "  if (has%d && !r->err) { sp%d = (%s *)calloc(1, sizeof(%s)); "
+            "if (sp%d) { ipc_dec_%s(r, sp%d); a%d = sp%d; } }\n",
+            index, index, param->sname, param->sname, index, param->sname,
+            index, index, index);
+    break;
+  case IPCK_SPECVAL:
+    fprintf(out, "  %s a%d; memset(&a%d, 0, sizeof(a%d)); ipc_dec_%s(r, "
+                 "&a%d);\n",
+            param->sname, index, index, index, param->sname, index);
+    break;
+  default:
+    break;
+  }
+}
+
+static void ipc_emit_param_arg(FILE *out, IpcParam *param, int index,
+                               bool first) {
+  if (!first)
+    fprintf(out, ", ");
+  switch (param->kind) {
+  case IPCK_I64:
+  case IPCK_U64:
+  case IPCK_F64:
+    fprintf(out, "(%s)tmp%d", param->type, index);
+    break;
+  case IPCK_STR:
+  case IPCK_SPECPTR:
+  case IPCK_SPECVAL:
+    fprintf(out, "a%d", index);
+    break;
+  default:
+    fprintf(out, "0");
+    break;
+  }
+}
+
+static void ipc_emit_param_free(FILE *out, IpcParam *param, int index) {
+  switch (param->kind) {
+  case IPCK_STR:
+    fprintf(out, "  free(a%d);\n", index);
+    break;
+  case IPCK_SPECPTR:
+    fprintf(out,
+            "  if (sp%d) { ipc_free_%s(sp%d); free(sp%d); }\n", index,
+            param->sname, index, index);
+    break;
+  case IPCK_SPECVAL:
+    fprintf(out, "  ipc_free_%s(&a%d);\n", param->sname, index);
+    break;
+  default:
+    break;
+  }
+}
+
+static void ipc_emit_param_signature(char *out, size_t cap,
+                                     const FuncDesc *fd) {
+  if (fd->params[0])
+    snprintf(out, cap, "%s", fd->params);
+  else
+    snprintf(out, cap, "void");
+}
+
+static void ipc_emit_client_file(void) {
+  FILE *out = fopen(out_path("build/gen/ipc_client_generated.c.tmp"), "w");
+  if (!out) {
+    gen_error("cannot write ipc client generated file");
+    return;
+  }
+  fprintf(out, "#include \"skald.h\"\n");
+  fprintf(out, "#include \"ipc/ipc.h\"\n");
+  fprintf(out, "#include <stdio.h>\n");
+  fprintf(out, "#include <stdlib.h>\n");
+  fprintf(out, "#include <string.h>\n\n");
+  fprintf(out, "uint32_t ipc_table_hash(void) { return 0x%08xu; }\n",
+          ipc_table_hash_val);
+  fprintf(out, "uint32_t ipc_expected_table_hash(void) { return 0x%08xu; "
+               "}\n\n",
+          ipc_table_hash_val);
+  ipc_emit_struct_helpers(out);
+  for (int i = 0; i < ipc_func_count; i++) {
+    IpcFunc *func = &ipc_funcs[i];
+    char signature[2048];
+    char default_buf[512];
+    ipc_emit_param_signature(signature, sizeof(signature), func->fd);
+    fprintf(out, "%s %s(%s) {\n", func->fd->ret, func->fd->name, signature);
+    if (!func->supported) {
+      const char *statement = ipc_default_return(func, default_buf,
+                                                 sizeof(default_buf));
+      if (statement[0])
+        fprintf(out, "  %s\n", statement);
+      fprintf(out, "}\n\n");
+      continue;
+    }
+    fprintf(out, "  IpcBuf ipc_b_; ipc_buf_init(&ipc_b_);\n");
+    for (int j = 0; j < func->nparams; j++)
+      ipc_emit_param_enc(out, &func->params[j]);
+    fprintf(out, "  uint8_t *ipc_out_ = NULL; uint32_t ipc_outlen_ = 0;\n");
+    fprintf(out,
+            "  if (!ipc_call(0x%08xu, ipc_b_.data, ipc_b_.len, &ipc_out_, "
+            "&ipc_outlen_)) { ipc_buf_free(&ipc_b_); %s }\n",
+            func->hash, ipc_default_return(func, default_buf,
+                                           sizeof(default_buf)));
+    fprintf(out, "  IpcReader ipc_r_; ipc_reader_init(&ipc_r_, ipc_out_, ipc_outlen_);\n");
+    switch (func->retkind) {
+    case IRK_I64:
+      fprintf(out,
+              "  int64_t ipc_tmp_ = 0; ipc_rd_i64(&ipc_r_, &ipc_tmp_); %s "
+              "ipc_result_ = (%s)ipc_tmp_;\n",
+              func->fd->ret, func->fd->ret);
+      break;
+    case IRK_U64:
+      fprintf(out,
+              "  uint64_t ipc_tmp_ = 0; ipc_rd_u64(&ipc_r_, &ipc_tmp_); %s "
+              "ipc_result_ = (%s)ipc_tmp_;\n",
+              func->fd->ret, func->fd->ret);
+      break;
+    case IRK_F64:
+      fprintf(out,
+              "  double ipc_tmp_ = 0; ipc_rd_f64(&ipc_r_, &ipc_tmp_); %s "
+              "ipc_result_ = (%s)ipc_tmp_;\n",
+              func->fd->ret, func->fd->ret);
+      break;
+    case IRK_STR:
+      fprintf(out, "  char *ipc_result_ = ipc_rd_str(&ipc_r_);\n");
+      break;
+    default:
+      break;
+    }
+    fprintf(out, "  free(ipc_out_); ipc_buf_free(&ipc_b_);\n");
+    if (func->retkind == IRK_V)
+      fprintf(out, "}\n\n");
+    else
+      fprintf(out, "  return ipc_result_;\n}\n\n");
+  }
+  fclose(out);
+  write_if_changed(out_path("build/gen/ipc_client_generated.c"),
+                   out_path("build/gen/ipc_client_generated.c.tmp"));
+}
+
+static void ipc_emit_dispatch_file(void) {
+  FILE *out = fopen(out_path("build/gen/ipc_dispatch.inc.tmp"), "w");
+  if (!out) {
+    gen_error("cannot write ipc dispatch file");
+    return;
+  }
+  ipc_emit_struct_helpers(out);
+  for (int i = 0; i < ipc_func_count; i++) {
+    IpcFunc *func = &ipc_funcs[i];
+    if (!func->supported)
+      continue;
+    fprintf(out, "static bool ipc_inv_%s(IpcReader *r, IpcBuf *out) {\n",
+            func->fd->name);
+    fprintf(out, "  void *sym_ = Platform_GetMainSymbol(\"%s\");\n",
+            func->fd->name);
+    fprintf(out, "  if (!sym_) return false;\n");
+    fprintf(out, "  %s (*fn_)(", func->fd->ret);
+    if (!func->nparams)
+      fprintf(out, "void");
+    for (int j = 0; j < func->nparams; j++)
+      fprintf(out, "%s%s", j ? ", " : "", func->params[j].type);
+    fprintf(out, ") = (%s (*)(", func->fd->ret);
+    if (!func->nparams)
+      fprintf(out, "void");
+    for (int j = 0; j < func->nparams; j++)
+      fprintf(out, "%s%s", j ? ", " : "", func->params[j].type);
+    fprintf(out, "))sym_;\n");
+    for (int j = 0; j < func->nparams; j++)
+      ipc_emit_param_dec(out, &func->params[j], j);
+    fprintf(out, "  if (r->err) {\n");
+    for (int j = 0; j < func->nparams; j++)
+      ipc_emit_param_free(out, &func->params[j], j);
+    fprintf(out, "    return false;\n  }\n");
+    if (func->retkind == IRK_V) {
+      fprintf(out, "  fn_(");
+    } else {
+      fprintf(out, "  %s result = fn_(", func->fd->ret);
+    }
+    for (int j = 0; j < func->nparams; j++)
+      ipc_emit_param_arg(out, &func->params[j], j, j == 0);
+    fprintf(out, ");\n");
+    switch (func->retkind) {
+    case IRK_I64:
+      fprintf(out, "  ipc_buf_put_i64(out, (int64_t)result);\n");
+      break;
+    case IRK_U64:
+      fprintf(out, "  ipc_buf_put_u64(out, (uint64_t)result);\n");
+      break;
+    case IRK_F64:
+      fprintf(out, "  ipc_buf_put_f64(out, (double)result);\n");
+      break;
+    case IRK_STR:
+      fprintf(out, "  ipc_buf_put_str(out, result);\n");
+      break;
+    default:
+      break;
+    }
+    for (int j = 0; j < func->nparams; j++)
+      ipc_emit_param_free(out, &func->params[j], j);
+    fprintf(out, "  return !r->err && !out->err;\n}\n\n");
+  }
+  fprintf(out, "uint32_t ipc_table_hash(void) { return 0x%08xu; }\n\n",
+          ipc_table_hash_val);
+  fprintf(out, "bool ipc_invoke(uint32_t cmd, const uint8_t *args, "
+               "uint32_t args_len, uint8_t **out_data, uint32_t "
+               "*out_len) {\n");
+  fprintf(out, "  IpcReader r; ipc_reader_init(&r, args, args_len);\n");
+  fprintf(out, "  switch (cmd) {\n");
+  for (int i = 0; i < ipc_func_count; i++) {
+    IpcFunc *func = &ipc_funcs[i];
+    if (!func->supported)
+      continue;
+    fprintf(out, "  case 0x%08xu: {\n", func->hash);
+    fprintf(out, "    IpcBuf obuf; ipc_buf_init(&obuf);\n");
+    fprintf(out, "    if (ipc_inv_%s(&r, &obuf) && !obuf.err) { *out_data = "
+                 "obuf.data; *out_len = obuf.len; return true; }\n",
+            func->fd->name);
+    fprintf(out, "    ipc_buf_free(&obuf); return false;\n  }\n");
+  }
+  fprintf(out, "  default: return false;\n  }\n}\n");
+  fclose(out);
+  write_if_changed(out_path("build/gen/ipc_dispatch.inc"),
+                   out_path("build/gen/ipc_dispatch.inc.tmp"));
+}
+
+static void ipc_emit_cmds_file(void) {
+  FILE *out = fopen(out_path("build/gen/ipc_cmds.h.tmp"), "w");
+  if (!out) {
+    gen_error("cannot write ipc cmds file");
+    return;
+  }
+  fprintf(out, "#ifndef IPC_CMDS_H\n#define IPC_CMDS_H\n\n");
+  fprintf(out, "#include <stdint.h>\n\n");
+  for (int i = 0; i < ipc_func_count; i++) {
+    char upper[NAME_SZ];
+    ipc_upper_name(ipc_funcs[i].fd->name, upper, sizeof(upper));
+    fprintf(out, "#define IPC_CMD_%s 0x%08xu\n", upper,
+            ipc_funcs[i].hash);
+  }
+  fprintf(out, "\n#endif\n");
+  fclose(out);
+  write_if_changed(out_path("build/gen/ipc_cmds.h"),
+                   out_path("build/gen/ipc_cmds.h.tmp"));
+  FILE *report = fopen(out_path("build/gen/ipc_unsupported.txt.tmp"), "w");
+  if (!report)
+    return;
+  for (int i = 0; i < ipc_func_count; i++) {
+    if (!ipc_funcs[i].supported)
+      fprintf(report, "%s %s(%s)\n", ipc_funcs[i].fd->ret,
+              ipc_funcs[i].fd->name, ipc_funcs[i].fd->params);
+  }
+  fclose(report);
+  write_if_changed(out_path("build/gen/ipc_unsupported.txt"),
+                   out_path("build/gen/ipc_unsupported.txt.tmp"));
+}
+
+static bool ipc_bare_type_line(const char *text) {
+  int tokens = 0;
+  bool in_token = false;
+  for (const char *p = text; *p; p++) {
+    if (isalnum((unsigned char)*p) || *p == '_') {
+      if (!in_token) {
+        tokens++;
+        in_token = true;
+      }
+    } else if (*p == ' ' || *p == '\t' || *p == '*') {
+      in_token = false;
+    } else {
+      return false;
+    }
+  }
+  return tokens == 1;
+}
+
+static void gen_ipc_outputs(void) {
+  ipc_build_funcs();
+  ipc_collect_refs();
+  ipc_emit_cmds_file();
+  ipc_emit_client_file();
+  ipc_emit_dispatch_file();
+}
+
+
 static void validate_ret_kinds(void) {
   for (int i = 0; i < func_count; i++) {
     const char *t = funcs[i].ret;
@@ -2316,7 +3358,8 @@ int main(int argc, char **argv) {
         s++;
       bool preproc = *s == '#';
       bool join = *s != '\0' && !preproc && strchr(buf, ';') == NULL &&
-                  (strchr(buf, '(') != NULL || strncmp(s, "typedef", 7) == 0);
+                  (strchr(buf, '(') != NULL || strncmp(s, "typedef", 7) == 0 ||
+                   ipc_bare_type_line(s));
       cur = in_macro ? -1 : (join ? cur : -1);
       if (cur < 0)
         in_macro = false;
@@ -2325,6 +3368,7 @@ int main(int argc, char **argv) {
   fclose(in);
   collect_rets(lines, line_count);
   int gen_rc = gen_struct_header();
+  gen_ipc_outputs();
   validate_ret_kinds();
 
   fprintf(
