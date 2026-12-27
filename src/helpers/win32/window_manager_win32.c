@@ -12,6 +12,7 @@
 #include "core/feature_loader.h"
 #include "core/widget_registry.h"
 #include "helpers/win32/raw_input_core_win32.h"
+#include "ipc/ipc_server.h"
 
 int window_manager_run(WindowManager *wm) {
   if (!wm)
@@ -33,6 +34,7 @@ int window_manager_run(WindowManager *wm) {
       DispatchMessage(&msg);
     }
     Platform_Widget_DrainClicks();
+    ipc_server_drain();
     widget_hover_service();
     win32_poll_global_keys();
     hotkey_drain_pending();
@@ -62,6 +64,7 @@ void window_manager_process_events(WindowManager *wm) {
   win32_poll_global_keys();
   widget_hover_service();
   hotkey_drain_pending();
+  ipc_server_drain();
   {
     int mx = 0, my = 0;
     if (Platform_GetMousePos(&mx, &my))

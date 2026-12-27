@@ -9,8 +9,8 @@ static uint32_t client_req_id = 1;
 static bool ipc_roundtrip(uint32_t cmd, const uint8_t *args,
                           uint32_t args_len, uint8_t **out,
                           uint32_t *out_len) {
-  int fd = ipc_client_connect();
-  if (fd < 0)
+  intptr_t fd = ipc_client_connect();
+  if (fd == (intptr_t)-1)
     return false;
   uint32_t req = client_req_id++;
   if (!ipc_send_msg(fd,

@@ -454,7 +454,7 @@ int window_manager_run(WindowManager *wm) {
       xfds[0].revents = 0;
       nfds = 1;
     }
-    int ipc_fd = ipc_server_wake_fd();
+    int ipc_fd = (int)ipc_server_wake_fd();
     if (ipc_fd >= 0) {
       ipc_idx = nfds;
       xfds[nfds].fd = ipc_fd;

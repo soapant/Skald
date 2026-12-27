@@ -8,7 +8,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-int ipc_client_connect(void) {
+intptr_t ipc_client_connect(void) {
   signal(SIGPIPE, SIG_IGN);
   char path[256];
   const char *runtime = getenv("XDG_RUNTIME_DIR");
@@ -27,10 +27,10 @@ int ipc_client_connect(void) {
     close(fd);
     return -1;
   }
-  return fd;
+  return (intptr_t)fd;
 }
 
-void ipc_client_close(int fd) {
+void ipc_client_close(intptr_t fd) {
   if (fd >= 0)
-    close(fd);
+    close((int)fd);
 }

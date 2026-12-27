@@ -15,7 +15,7 @@
 #include <unistd.h>
 
 typedef struct IpcPending {
-  int fd;
+  intptr_t fd;
   IpcMsg msg;
   struct IpcPending *next;
 } IpcPending;
@@ -37,13 +37,13 @@ static void ipc_signal_wake(void) {
   (void)written;
 }
 
-int ipc_server_wake_fd(void) { return ipc_wake_fd; }
+intptr_t ipc_server_wake_fd(void) { return (intptr_t)ipc_wake_fd; }
 
-static void ipc_queue_push(int fd, IpcMsg *msg) {
+static void ipc_queue_push(intptr_t fd, IpcMsg *msg) {
   IpcPending *pending = (IpcPending *)calloc(1, sizeof(*pending));
   if (!pending) {
     ipc_msg_free(msg);
-    close(fd);
+    close((int)fd);
     return;
   }
   pending->fd = fd;
@@ -163,7 +163,7 @@ void ipc_server_drain(void) {
       free(out);
     }
     ipc_msg_free(msg);
-    close(pending->fd);
+    close((int)pending->fd);
     free(pending);
   }
   if (ipc_wake_fd >= 0) {

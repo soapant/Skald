@@ -3,7 +3,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if !defined(_WIN32)
+#if defined(_WIN32)
+#include <windows.h>
+#else
 #include <errno.h>
 #include <unistd.h>
 #endif
@@ -214,25 +216,39 @@ char *ipc_rd_str(IpcReader *reader) {
 
 #if defined(_WIN32)
 
-bool ipc_send_msg(int fd, const IpcMsg *msg) {
-  (void)fd;
-  (void)msg;
-  return false;
+static bool io_write_all(intptr_t fd, const uint8_t *data, uint32_t len) {
+  if (fd == (intptr_t)INVALID_HANDLE_VALUE)
+    return false;
+  uint32_t off = 0;
+  while (off < len) {
+    DWORD written = 0;
+    if (!WriteFile((HANDLE)fd, data + off, len - off, &written, NULL) ||
+        written == 0)
+      return false;
+    off += written;
+  }
+  return true;
 }
 
-bool ipc_recv_msg(int fd, IpcMsg *out) {
-  (void)fd;
-  if (out)
-    memset(out, 0, sizeof(*out));
-  return false;
+static bool io_read_all(intptr_t fd, uint8_t *data, uint32_t len) {
+  if (fd == (intptr_t)INVALID_HANDLE_VALUE)
+    return false;
+  uint32_t off = 0;
+  while (off < len) {
+    DWORD got = 0;
+    if (!ReadFile((HANDLE)fd, data + off, len - off, &got, NULL) || got == 0)
+      return false;
+    off += got;
+  }
+  return true;
 }
 
 #else
 
-static bool io_write_all(int fd, const uint8_t *data, uint32_t len) {
+static bool io_write_all(intptr_t fd, const uint8_t *data, uint32_t len) {
   uint32_t off = 0;
   while (off < len) {
-    ssize_t written = write(fd, data + off, (size_t)(len - off));
+    ssize_t written = write((int)fd, data + off, (size_t)(len - off));
     if (written < 0) {
       if (errno == EINTR)
         continue;
@@ -245,10 +261,10 @@ static bool io_write_all(int fd, const uint8_t *data, uint32_t len) {
   return true;
 }
 
-static bool io_read_all(int fd, uint8_t *data, uint32_t len) {
+static bool io_read_all(intptr_t fd, uint8_t *data, uint32_t len) {
   uint32_t off = 0;
   while (off < len) {
-    ssize_t got = read(fd, data + off, (size_t)(len - off));
+    ssize_t got = read((int)fd, data + off, (size_t)(len - off));
     if (got < 0) {
       if (errno == EINTR)
         continue;
@@ -261,7 +277,9 @@ static bool io_read_all(int fd, uint8_t *data, uint32_t len) {
   return true;
 }
 
-bool ipc_send_msg(int fd, const IpcMsg *msg) {
+#endif
+
+bool ipc_send_msg(intptr_t fd, const IpcMsg *msg) {
   if (!msg)
     return false;
   uint32_t cmd = msg->cmd;
@@ -289,7 +307,7 @@ bool ipc_send_msg(int fd, const IpcMsg *msg) {
   return true;
 }
 
-bool ipc_recv_msg(int fd, IpcMsg *out) {
+bool ipc_recv_msg(intptr_t fd, IpcMsg *out) {
   if (!out)
     return false;
   memset(out, 0, sizeof(*out));
@@ -322,8 +340,6 @@ bool ipc_recv_msg(int fd, IpcMsg *out) {
   }
   return true;
 }
-
-#endif
 
 void ipc_msg_free(IpcMsg *msg) {
   if (!msg)

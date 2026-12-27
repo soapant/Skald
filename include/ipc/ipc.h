@@ -59,8 +59,8 @@ char *ipc_rd_str(IpcReader *reader);
 bool ipc_rd_bytes(IpcReader *reader, void *out, uint32_t cap,
                   uint32_t *out_len);
 
-bool ipc_send_msg(int fd, const IpcMsg *msg);
-bool ipc_recv_msg(int fd, IpcMsg *out);
+bool ipc_send_msg(intptr_t fd, const IpcMsg *msg);
+bool ipc_recv_msg(intptr_t fd, IpcMsg *out);
 void ipc_msg_free(IpcMsg *msg);
 
 bool ipc_invoke(uint32_t cmd, const uint8_t *args, uint32_t args_len,
