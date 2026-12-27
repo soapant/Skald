@@ -22,10 +22,8 @@ Public types that features construct or pass by value (spec structs, enums, valu
 A separate process can call the running Skald daemon over IPC. Build the client with `./nob --client` (static `.a` plus shared library for the host platform), and compile external code against the generated `<skald.h>` only:
 
 ```sh
-gcc -std=gnu17 -Ibuild/sdk -Lbuild -o mytool mytool.c -lskald_client
+gcc -o mytool mytool.c -l:libskald_client.a ; ./mytool
 ```
-
-Client stubs and the daemon dispatch table are **generated** by `tools/gen_skapi_lua.c` from the declarations in `include/core/skapi.h` (`build/gen/ipc_client_generated.c`, `build/gen/ipc_dispatch.inc`): adding a normal function there automatically makes it callable externally, with no registration list to edit. Signatures that cannot be marshalled (callbacks, opaque pointers, out-parameters, varargs) get a stub returning a default value and are listed in `build/gen/ipc_unsupported.txt`. The daemon must be running; if it is not, calls return defaults instead of crashing. `./nob --install` also builds the client and stages `bin/skald`, `include/skald.h`, and `lib/libskald_client.*` under `$DESTDIR$PREFIX` (default prefix `/usr/local`; no pkg-config file is generated). After a system install (e.g. `sudo PREFIX=/usr/local ./nob --install`, best-effort `ldconfig` included), external programs build and run from any directory against the installed files, statically (`gcc -I/usr/local/include -o mytool mytool.c /usr/local/lib/libskald_client.a`) or shared (`-L/usr/local/lib -lskald_client`, resolved via the loader cache).
 
 ## How to Learn the API
 If you already know how to program in C, the best way to learn is to read the code itself. **Code is documentation.** You can skip the rest of this file and dive straight into the source code of the core features in the future will have a dedicated feature for documentation.
